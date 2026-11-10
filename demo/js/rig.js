@@ -320,7 +320,10 @@
     eye: '#1D1411', lip: '#A66B58'
   };
   /* varianti del corpo: una tavolozza propria e le parti da non disegnare ('barba', 'capelli', 'sopracciglio').
-   * Un abito sceglie la sua con outfit.body; altre si aggiungono da fuori in Rig.BODIES. */
+   * Una variante può avere una testa propria: `testa` è un elenco di poligoni (osso 'head') che prende il posto
+   * di quelli di base, `collo` fa lo stesso per l'osso 'neck'. Stesso formato di BODY; un colore che comincia
+   * con '#' vale così com'è, senza passare dalla tavolozza.
+   * Un abito sceglie la sua variante con outfit.body; altre si aggiungono da fuori in Rig.BODIES. */
   var BODIES = { base: { pal: BODY_PAL, senza: [] } };
 
   /* pezzi riusati da più capi */
@@ -472,7 +475,7 @@
       sides.forEach(function (s) {
         var layer = LAYERS.indexOf(region + s + ':' + part.g);
         if (layer < 0) throw new Error('layer mancante: ' + region + s + ':' + part.g);
-        var col = pal[part.fill]; if (!col) throw new Error('colore mancante: ' + part.fill);
+        var col = part.fill.charAt(0) === '#' ? part.fill : pal[part.fill]; if (!col) throw new Error('colore mancante: ' + part.fill);
         var j = JOINTS[part.bone];
         list.push({
           bone: part.bone + s, layer: layer, seq: seq++, fill: s === 'F' ? farColor(col) : col,
@@ -480,7 +483,12 @@
         });
       });
     }
-    BODY.forEach(function (p) { if (p.t && senza.indexOf(p.t) >= 0) return; add(p, bodyPal); });
+    function tolta(p) { return p.t && senza.indexOf(p.t) >= 0; }
+    BODY.forEach(function (p) {
+      if ((body.testa && p.bone === 'head') || (body.collo && p.bone === 'neck') || tolta(p)) return;
+      add(p, bodyPal);
+    });
+    (body.collo || []).concat(body.testa || []).forEach(function (p) { if (!tolta(p)) add(p, bodyPal); });
     SLOTS.forEach(function (s) { var g = GARMENTS[s] && GARMENTS[s][outfit[s]]; if (g) g.parts.forEach(function (p) { add(p, g.pal); }); });
     list.sort(function (a, b) { return a.layer - b.layer || a.seq - b.seq; });
     return (buildCache[key] = list);

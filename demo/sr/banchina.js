@@ -202,7 +202,7 @@
 
       /* ----- la gente del porto ----- */
       var A = P.attori;
-      A.pescivendolo = new K.Attore('pescivendolo', Costumi.facchino2); A.pescivendolo.entra(P, 1058, 1); A.pescivendolo.y = -6;
+      A.pescivendolo = new K.Attore('pescivendolo', Costumi.pescivendolo); A.pescivendolo.entra(P, 1058, 1); A.pescivendolo.y = -6;
       A.facchino = new K.Attore('facchino', Costumi.facchino); A.facchino.entra(P, 1186, -1);
       A.facchino2 = new K.Attore('facchino2', Costumi.facchino2); A.facchino2.entra(P, 1252, -1);
       L.q('#ban-dietroBanco').appendChild(A.pescivendolo.g); A.pescivendolo.ombra.setAttribute('visibility', 'hidden');

@@ -29,11 +29,8 @@ window.UI = (function () {
   }
 
   /* ---------- il dialogo: ritratto di profilo, nome, battuta ---------- */
-  function ritratto(abito, sfondo) {
-    var lista = Rig.polys(Rig.CLIPS.idle.pose(0), abito), s = '';
-    for (var i = 0; i < lista.length; i++) s += '<polygon fill="' + lista[i].fill + '" points="' + Rig.pointsAttr(lista[i].pts) + '"/>';
-    return '<svg viewBox="-26 -190 52 52" preserveAspectRatio="xMidYMid slice"><rect x="-26" y="-190" width="52" height="52" fill="' + sfondo + '"/>' + s + '</svg>';
-  }
+  /* il ritaglio lo fa sr/teste.js, lo stesso della pagina di confronto: sale quando c'è un cappello alto */
+  function ritratto(abito, sfondo) { return Teste.ritratto(abito, sfondo); }
   function dialogo(o) {
     var e = $('dialogo');
     if (!o) { e.hidden = true; return; }

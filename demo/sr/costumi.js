@@ -211,14 +211,26 @@
   R.GARMENTS.head.berretto_blu = berretto('Berretto blu', { main: '#46586E', dark: '#344355' });
 
   /* ---------------- chi indossa che cosa ---------------- */
+  /* abito, scala [larghezza, altezza]. `body` è la variante del corpo: quelle col nome del personaggio hanno una
+   * testa propria, copricapo compreso, e sono disegnate in sr/teste.js (da caricare dopo questo file).
+   * Le varianti anziano, grigio, nero, rasato e i cappelli del posto `head` non li porta più nessuno: restano
+   * per la riga «com'erano» di teste.html. */
   window.Costumi = {
-    /* abito, scala [larghezza, altezza] */
     io: { abito: { top: 'giubba', bottom: 'brache', shoes: 'scarpe', head: 'nuca', body: 'base' }, scala: [1, 1] },
-    bressan: { abito: { top: 'toga', bottom: 'gonna', shoes: 'scarpe', head: 'zucchetto', body: 'anziano' }, scala: [0.97, 0.95] },
-    capitano1: { abito: { top: 'giubba_blu', bottom: 'brache_stivali', shoes: 'stivali', head: 'cappello_piuma', body: 'grigio' }, scala: [1.05, 1.02] },
-    capitano2: { abito: { top: 'giubba_verde', bottom: 'brache_ocra', shoes: 'stivali', head: 'cappello', body: 'nero' }, scala: [1, 0.99] },
-    facchino: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto', body: 'rasato' }, scala: [1.14, 1.03] },
-    facchino2: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto_blu', body: 'nero' }, scala: [1.06, 0.98] },
-    carceriere: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'anziano' }, scala: [1, 0.96] }
+    bressan: { abito: { top: 'toga', bottom: 'gonna', shoes: 'scarpe', body: 'bressan' }, scala: [0.97, 0.95] },
+    capitano1: { abito: { top: 'giubba_blu', bottom: 'brache_stivali', shoes: 'stivali', body: 'capitano1' }, scala: [1.05, 1.02] },
+    capitano2: { abito: { top: 'giubba_verde', bottom: 'brache_ocra', shoes: 'stivali', body: 'capitano2' }, scala: [1, 0.99] },
+    facchino: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'facchino' }, scala: [1.14, 1.03] },
+    facchino2: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'facchino2' }, scala: [1.06, 0.98] },
+    /* veste e misure sono quelle che aveva quando usava il costume del secondo facchino */
+    pescivendolo: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'pescivendolo' }, scala: [1.06, 0.98] },
+    carceriere: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'carceriere' }, scala: [1, 0.96] },
+    /* non ancora in scena: la testa è la loro, abito e misure sono provvisori, presi da quelli che ci sono */
+    matteo: { abito: { top: 'giubba_blu', bottom: 'brache', shoes: 'scarpe', body: 'matteo' }, scala: [0.93, 0.98] },
+    lucia: { abito: { top: 'camiciotto', bottom: 'gonna', shoes: 'scarpe', body: 'lucia' }, scala: [0.9, 0.93] },
+    zeno: { abito: { top: 'camiciotto', bottom: 'brache', shoes: 'scarpe', body: 'zeno' }, scala: [1.14, 0.98] },
+    teodoro: { abito: { top: 'giubba_verde', bottom: 'brache_stivali', shoes: 'stivali', body: 'teodoro' }, scala: [0.97, 1] },
+    serra: { abito: { top: 'giubba_blu', bottom: 'brache_stivali', shoes: 'stivali', body: 'serra' }, scala: [1.02, 1] },
+    nostromo: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'nostromo' }, scala: [1.08, 1] }
   };
 })();
