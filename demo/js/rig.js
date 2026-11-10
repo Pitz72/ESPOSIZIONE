@@ -305,20 +305,23 @@
     { bone: 'head', g: 'skin', fill: 'skinDark', pts: [[-3.2, 169.4], [-0.6, 169.8], [0.3, 167.6], [-0.5, 164.8], [-2, 163.6], [-3.5, 166]] },
     { bone: 'head', g: 'skin', fill: 'skinDark', pts: [[5.2, 169.7], [9.5, 169.7], [8.7, 168.3], [9, 167.3], [5.9, 167.2]] },
     { bone: 'head', g: 'skin', fill: 'eye', pts: [[6.5, 169], [8.6, 169.1], [8.3, 168], [6.8, 167.9]] },
-    { bone: 'head', g: 'skin', fill: 'hairDark', pts: [[4.6, 170.6], [8.9, 170.9], [9.7, 169.9], [5, 169.7]] },
+    { bone: 'head', g: 'skin', fill: 'hairDark', t: 'sopracciglio', pts: [[4.6, 170.6], [8.9, 170.9], [9.7, 169.9], [5, 169.7]] },
     { bone: 'head', g: 'skin', fill: 'skinDark', pts: [[9.7, 162.3], [12.3, 163.5], [10.3, 164.5]] },
     { bone: 'head', g: 'skin', fill: 'lip', pts: [[8.5, 160.6], [10.3, 160.6], [10.1, 159.1], [8.6, 159.3]] },
-    { bone: 'head', g: 'skin', fill: 'hair', pts: [[0.1, 168.6], [2.3, 168.6], [2.6, 164.8], [5.4, 162.9], [9.3, 162.9], [10.7, 161.4], [10.3, 160.5], [8.4, 160.5], [8.6, 159.3], [10.1, 159.1], [9.7, 158.2], [10.4, 156], [7.8, 153.6], [2.2, 155], [-2.8, 158], [-3, 161.4], [-0.9, 164.4]] },
-    { bone: 'head', g: 'skin', fill: 'hairDark', pts: [[7.8, 153.6], [2.2, 155], [-2.8, 158], [-2.4, 160.2], [2.6, 157.6], [7.8, 155.9], [10.4, 156]] },
-    { bone: 'head', g: 'skin', fill: 'hair', pts: [[7.5, 176.2], [8.4, 178.8], [4.6, 181.4], [-2, 181.9], [-7.9, 179.3], [-11.5, 173.6], [-11.7, 168], [-9.7, 163], [-6.9, 161.8], [-5.2, 165.8], [-3.9, 170.4], [0.4, 170.9], [0.1, 168.2], [2.3, 168.2], [2.9, 172.4], [5.6, 174.4]] },
-    { bone: 'head', g: 'skin', fill: 'hairDark', pts: [[-11.5, 173.6], [-11.7, 168], [-9.7, 163], [-6.9, 161.8], [-5.2, 165.8], [-7.4, 170.2], [-8.6, 175.4]] },
-    { bone: 'head', g: 'skin', fill: 'hairLight', pts: [[8.4, 178.8], [4.6, 181.4], [-2, 181.9], [-3.2, 179.2], [3.4, 177.8], [7.5, 176.2]] }
+    { bone: 'head', g: 'skin', fill: 'hair', t: 'barba', pts: [[0.1, 168.6], [2.3, 168.6], [2.6, 164.8], [5.4, 162.9], [9.3, 162.9], [10.7, 161.4], [10.3, 160.5], [8.4, 160.5], [8.6, 159.3], [10.1, 159.1], [9.7, 158.2], [10.4, 156], [7.8, 153.6], [2.2, 155], [-2.8, 158], [-3, 161.4], [-0.9, 164.4]] },
+    { bone: 'head', g: 'skin', fill: 'hairDark', t: 'barba', pts: [[7.8, 153.6], [2.2, 155], [-2.8, 158], [-2.4, 160.2], [2.6, 157.6], [7.8, 155.9], [10.4, 156]] },
+    { bone: 'head', g: 'skin', fill: 'hair', t: 'capelli', pts: [[7.5, 176.2], [8.4, 178.8], [4.6, 181.4], [-2, 181.9], [-7.9, 179.3], [-11.5, 173.6], [-11.7, 168], [-9.7, 163], [-6.9, 161.8], [-5.2, 165.8], [-3.9, 170.4], [0.4, 170.9], [0.1, 168.2], [2.3, 168.2], [2.9, 172.4], [5.6, 174.4]] },
+    { bone: 'head', g: 'skin', fill: 'hairDark', t: 'capelli', pts: [[-11.5, 173.6], [-11.7, 168], [-9.7, 163], [-6.9, 161.8], [-5.2, 165.8], [-7.4, 170.2], [-8.6, 175.4]] },
+    { bone: 'head', g: 'skin', fill: 'hairLight', t: 'capelli', pts: [[8.4, 178.8], [4.6, 181.4], [-2, 181.9], [-3.2, 179.2], [3.4, 177.8], [7.5, 176.2]] }
   ];
   var BODY_PAL = {
     skin: '#C8956E', skinLight: '#D6A780', skinDark: '#A8744F',
     hair: '#5B3A22', hairLight: '#7A5131', hairDark: '#3A2515',
     eye: '#1D1411', lip: '#A66B58'
   };
+  /* varianti del corpo: una tavolozza propria e le parti da non disegnare ('barba', 'capelli', 'sopracciglio').
+   * Un abito sceglie la sua con outfit.body; altre si aggiungono da fuori in Rig.BODIES. */
+  var BODIES = { base: { pal: BODY_PAL, senza: [] } };
 
   /* pezzi riusati da più capi */
   var teeChest = P_(arc(C[0], C[1], 9.3, 180, 360, 4), [10.4, 116], [11.6, 126], [12.2, 133], [11, 140.5], [7.4, 146.8], [3.2, 150.4], [-5.6, 152], [-8.8, 150], [-11.2, 143.5], [-12, 134], [-10.8, 122], [-9.4, 113]);
@@ -459,7 +462,8 @@
   /* espande corpo + abiti in una lista ordinata di poligoni in coordinate locali dell'osso */
   var buildCache = {};
   function build(outfit) {
-    var key = SLOTS.map(function (s) { return outfit[s]; }).join('|');
+    var key = SLOTS.map(function (s) { return outfit[s]; }).join('|') + '|' + (outfit.body || 'base');
+    var body = BODIES[outfit.body] || BODIES.base, bodyPal = body.pal || BODY_PAL, senza = body.senza || [];
     if (buildCache[key]) return buildCache[key];
     var list = [], seq = 0;
     function add(part, pal) {
@@ -476,8 +480,8 @@
         });
       });
     }
-    BODY.forEach(function (p) { add(p, BODY_PAL); });
-    SLOTS.forEach(function (s) { var g = GARMENTS[s][outfit[s]]; if (g) g.parts.forEach(function (p) { add(p, g.pal); }); });
+    BODY.forEach(function (p) { if (p.t && senza.indexOf(p.t) >= 0) return; add(p, bodyPal); });
+    SLOTS.forEach(function (s) { var g = GARMENTS[s] && GARMENTS[s][outfit[s]]; if (g) g.parts.forEach(function (p) { add(p, g.pal); }); });
     list.sort(function (a, b) { return a.layer - b.layer || a.seq - b.seq; });
     return (buildCache[key] = list);
   }
@@ -548,7 +552,11 @@
     /* aggiunti per il gioco: gli strumenti di posa, per scrivere nuove animazioni fuori dal rig */
     legIK: legIK, arm: arm, armIK: armIK, armWrist: armWrist, headLook: headLook, shoulderPos: shoulderPos,
     lerp: lerp, lerp2: lerp2, ease: ease, clamp: clamp, rot: rot, dirDown: dirDown,
-    A1: A1, A2: A2, L1: L1, L2: L2, WALK_LENGTH: WALK.L
+    A1: A1, A2: A2, L1: L1, L2: L2, WALK_LENGTH: WALK.L,
+    /* per scrivere abiti e corpi fuori dal rig */
+    BODIES: BODIES, BODY_PAL: BODY_PAL, arc: arc, join: P_,
+    SHAPES: { teeChest: teeChest, teeHem: teeHem, sleeveUp: sleeveUp, sleeveUpBack: sleeveUpBack, sleeveFore: sleeveFore, sleeveForeBack: sleeveForeBack, cuff: cuff,
+      trThigh: trThigh, trThighBack: trThighBack, trShin: trShin, trShinBack: trShinBack, trCuff: trCuff, trPelvis: trPelvis, trPelvisBack: trPelvisBack }
   };
 });
 
