@@ -387,6 +387,8 @@
     /* al Gallo: { zeno: { sporge }, teodoro: 'esce' }; si somma a ciò che c'era */
     gallo: function (o) { var s = K.palchi.gallo.scena = K.palchi.gallo.scena || {}; for (var k in o) s[k] = o[k]; },
     /* in chiesa: { lucia: 'parla' } la fa voltare verso di me */
+    /* ai magazzini: { allarme: true, allarmeX } il guardiano si alza con la lanterna */
+    magazzini: function (o) { var s = K.palchi.magazzini.scena = K.palchi.magazzini.scena || {}; for (var k in o) s[k] = o[k]; },
     chiesa: function (o) { var s = K.palchi.chiesa.scena = K.palchi.chiesa.scena || {}; for (var k in o) s[k] = o[k]; },
     /* il tempo che passa: buio, una didascalia, di nuovo luce */
     passaTempo: function (testo) {

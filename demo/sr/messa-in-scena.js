@@ -21,6 +21,7 @@ window.MessaInScena = (function () {
     marinaio: { nome: 'Un marinaio della Santa Rita', costume: 'marinaio1', sfondo: '#3F4A5E' },
     compare: { nome: 'Il compare', costume: 'marinaio2', sfondo: '#4E5A48' },
     lucia: { nome: 'Lucia', costume: 'lucia', sfondo: '#6A4E5A' },
+    guardiano: { nome: 'Il guardiano', costume: 'guardiano', sfondo: '#4A4A3E' },
     guardia: { nome: 'La ronda' }
   };
 
@@ -46,7 +47,7 @@ window.MessaInScena = (function () {
   /* ---------------- la banchina ---------------- */
   S.banchina = {
     palco: 'banchina',
-    arrivo: function (c) { return { archivio: 'capitaneria', registro: 'capitaneria', archivio_notte: 'capitaneria', cella: 'capitaneria', cella_lunga: 'capitaneria', bressan_parla: 'capitaneria', bressan_mezzo: 'capitaneria', bressan_nega: 'capitaneria', bressan_rovinato: 'capitaneria', gallo: 'gallo', magazzini: 'vicolo', chiesa: 'scalinata', guardia: 'torre', passerella: 'passerella', respinto: 'passerella' }[c.da] || 'capitaneria'; },
+    arrivo: function (c) { return { archivio: 'capitaneria', registro: 'capitaneria', archivio_notte: 'capitaneria', cella: 'capitaneria', cella_lunga: 'capitaneria', bressan_parla: 'capitaneria', bressan_mezzo: 'capitaneria', bressan_nega: 'capitaneria', bressan_rovinato: 'capitaneria', gallo: 'gallo', magazzini: 'vicolo', dentro: 'vicolo', chiesa: 'scalinata', guardia: 'torre', passerella: 'passerella', respinto: 'passerella' }[c.da] || 'capitaneria'; },
     testo: function (c) {
       var r = [];
       if (c.stato('porto') === 'allarme') r.push({ io: 'Le guardie della capitaneria girano a due a due. Fermano chiunque abbia fretta.' });
@@ -258,6 +259,98 @@ window.MessaInScena = (function () {
       { chi: 'lucia', t: 'Ma se mi fai finire in cella, torno a lavare i panni e non mi vedi più.' },
       { fai: function (R) { R.chiesa({ lucia: null }); } }
     ]
+  };
+
+  /* ---------------- i magazzini: fuori e dentro il sette ---------------- */
+  var magazziniVisti = false, dentroVisto = false;
+  function trascorre(testo) { return function (R) { return R.passaTempo(testo); }; }
+  S.magazzini = {
+    palco: 'magazzini', arrivo: 'vicolo',
+    testo: function (c) {
+      var r = [];
+      if (!magazziniVisti) { magazziniVisti = true; r.push({ io: 'I magazzini: capannoni di pietra dietro il porto, coi numeri dipinti sopra le porte e vicoli stretti e bui fra l\'uno e l\'altro.' }); }
+      r.push({ io: c.momento === 'notte' ? 'Di notte è buio pesto. Solo la lanterna del guardiano si muove, laggiù in fondo al vicolo.' : 'I carri vanno e vengono. Il guardiano siede davanti al sette e fuma la pipa.' });
+      if (c.stato('tempo') === 'nebbia') r.push({ io: 'Nella nebbia i numeri sulle porte si leggono solo da vicino.' });
+      if (!c.sa('carico_grimani')) r.push({ io: 'I magazzini sono venti, e non so quale sia quello di Grimani.' });
+      if (c.sa('serratura_nuova')) r.push({ io: 'La serratura del sette è nuova, di Genova. Adesso so come si apre.' });
+      if (c.sa('lucernario_inchiodato')) r.push({ io: 'Il lucernario del sette è inchiodato dall\'interno.' });
+      return r;
+    },
+    punti: { vicolo: ['esci'], porte: ['cerca'], guardiano: ['osserva'], sette: ['forza'], grondaia: ['tetto'], servizio: ['aspetta'] },
+    dove: { forza: 1110, tetto: 1300, aspetta: 1370, osserva: 860, cerca: 680 },
+    gesti: { cerca: 'guarda', osserva: 'guarda', tetto: 'vai' },
+    guarda: {
+      porte: 'Il sei: corde e catrame. Non è quello che cerco.',
+      carro: 'Un carro a mano, con due barili. Lo spinge chi non ha un mulo.',
+      guardiano: function (c) { return c.momento === 'notte' ? 'La sedia è vuota. Il guardiano fa il giro con la lanterna.' : 'Vecchio, con la pipa fra i denti. Guarda chi passa, ma non si alza per nessuno.'; },
+      sette: 'Il sette. La porta è chiusa con una serratura nuova, lucida.',
+      casse: function (c) { return c.sa('carico_grimani') ? 'Il marchio di Grimani: una G dentro un cerchio. Le stesse casse che caricano sulla *Santa Rita*.' : 'Casse con un marchio dipinto: una G dentro un cerchio.'; },
+      grondaia: 'Sale fino al tetto. Di lassù si vede il lucernario del sette.',
+      servizio: 'In fondo al vicolo c\'è una porta più piccola. Quella che usa il guardiano.'
+    },
+    prima: {
+      cerca: trascorre('Tre ore dopo.'),
+      osserva: trascorre('Un\'ora dopo.'),
+      aspetta: trascorre('Quattro ore dopo. Il guardiano russa, con la pipa spenta in mano.')
+    },
+    pensa: {
+      forza: 'È una serratura nuova, di quelle che vengono da Genova. E il guardiano è a dieci passi.',
+      tetto: 'La grondaia regge, forse. Le tegole, di sicuro, scivolano.'
+    },
+    tenta: { forza: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [30, 104]); }; } }
+  };
+  S.porta_resiste = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { io: 'La serratura non cede. È nuova, pesante, e i perni si muovono in un modo che non conosco.' },
+      { io: 'Ma adesso che l\'ho sentita scattare a metà, so com\'è fatta.' }
+    ]
+  };
+  S.lucernario_fallito = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { fai: function (R) { return R.passaTempo('Le tegole sono viscide, e il lucernario è inchiodato dall\'interno.'); } },
+      { io: 'Torno giù prima che qualcuno mi veda.' }
+    ]
+  };
+  S.guardiano = {
+    palco: 'resta', sempre: true, auto: 'cella',
+    testo: [
+      { fai: function (R) { R.magazzini({ allarme: true, allarmeX: R.io.x + 70 }); } },
+      { did: 'Una lanterna mi acceca.' },
+      { chi: 'guardiano', t: 'Al ladro!' },
+      { did: 'Ha una voce che sveglia mezzo porto. In un momento sono circondato da scaricatori che non aspettavano altro.' },
+      { fai: function (R) { R.magazzini({ allarme: false }); } }
+    ]
+  };
+  S.dentro = {
+    palco: 'magazzino', arrivo: 'porta',
+    testo: function (c) {
+      var r = [];
+      if (!dentroVisto) {
+        dentroVisto = true;
+        r.push({ io: 'Dentro, il sette sa di catrame.' },
+          { io: 'Sulle casse c\'è scritto *tessuti*. Ma una è schiodata: sotto uno strato di lana grezza ci sono moschetti, lucidi di grasso.' },
+          { io: 'Sul tavolo, fra le carte, c\'è la bolla di carico della *Santa Rita*, firmata da Grimani e dal capitano Serra. Accanto, un biglietto.' },
+          { nota: '«Il mozzo resta in stiva fino a Tunisi.»' });
+      }
+      r.push({ io: c.vale({ proprieta: 'buio' }) ? 'Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c\'è, fra i barili.' : 'Alla luce della lanterna vedo anche il resto: barili, cime arrotolate, attrezzi appesi al muro.' });
+      return r;
+    },
+    punti: { porta: ['esci'], casse: ['prendi:moschetto'], tavolo: ['prendi:bolla'], barili: ['prendi:leva'] },
+    dove: { 'prendi:moschetto': 640, 'prendi:bolla': 860, 'prendi:leva': 1200 },
+    guarda: {
+      casse: 'Lana grezza sopra, moschetti sotto. *Tessuti*, dice la scritta.',
+      tavolo: 'Carte di carico, conti, una penna secca.',
+      attrezzi: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Al buio non vedo che sagome appese.' : 'Seghe, uncini, un martello. Attrezzi da scaricatore.'; },
+      cime: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Qualcosa di arrotolato, per terra.' : 'Cime arrotolate. Sanno di sale.'; },
+      barili: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Al buio non vedo che sagome. Ci vorrebbe una luce.' : 'Barili di pece. Puzzano di catrame.'; }
+    },
+    prima: {
+      'prendi:bolla': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 82], 60); }, 1.0); },
+      'prendi:moschetto': function (R) { return R.gesto(function (t) { return Poses.press(t, [34, 70], 50); }, 1.1); },
+      'prendi:leva': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 100], 70); }, 1.0); }
+    }
   };
 
   /* ---------------- l'archivio: di giorno il salone, di notte il cortile ---------------- */

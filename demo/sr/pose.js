@@ -166,5 +166,18 @@ window.SRPose = (function () {
     return P;
   }
 
-  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, prega: prega, gesto: gesto };
+  /* seduto su una sedia a fumare la pipa: ogni tanto la porta alla bocca. Restituisce la posa con .pipa (spazio del personaggio) */
+  function pipa(tempo, o) {
+    o = o || {};
+    var P = Poses.sit(1, 0, tempo + (o.fase || 0) * 10), rx = P.root[0], ry = P.root[1], ogni = 7;
+    var ph = (tempo % ogni) / ogni, su = gesto(clamp((ph - 0.6) / 0.4, 0, 1), 0.25, 0.3);
+    P.a.chest += 4; R.headLook(P, 4 + 6 * su);
+    var mano = lerp2([rx + 26, ry + 22], [rx + 26, ry + 66], su);
+    R.armIK(P, 'N', mano, lerp(40, 150, su));
+    R.armIK(P, 'F', [rx + 22, ry + 10], 30);
+    P.pipa = [mano[0] + 3, mano[1] + 2]; P.fumata = su;
+    return P;
+  }
+
+  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, prega: prega, pipa: pipa, gesto: gesto };
 })();
