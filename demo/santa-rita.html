@@ -75,11 +75,12 @@
   #scelte[hidden] { display: none; }
   .s-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: rgba(0, 0, 0, .55); }
   #scelte.a-destra .s-velo { display: none; }
-  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .4em; padding: .3em; scrollbar-width: thin; }
+  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .4em; padding: .3em; scrollbar-width: thin; scrollbar-color: rgba(233, 223, 198, .35) transparent; }
   #scelte.a-destra .s-fila { left: auto; right: 3%; transform: none; width: 46%; }
   .s-fila .capo { margin: 0; text-align: center; font: 1.2em 'IM Fell English SC', Georgia, serif; color: #E9DFC6; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
   .s-fila ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
-  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .45em .85em; background: #E9DFC6; color: #2E2620; border: 0; border-radius: .12em; box-shadow: 0 .25em .7em rgba(0, 0, 0, .5); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: esce .3s ease-out both; }
+  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .45em .85em; background: #E9DFC6; color: #2E2620; border: 0; border-radius: .12em; box-shadow: 0 .25em .7em rgba(0, 0, 0, .5); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: appare .3s ease-out both; }
+  @keyframes appare { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
   .s-fila li:nth-child(odd) button { rotate: -.35deg; } .s-fila li:nth-child(even) button { rotate: .3deg; }
   .s-fila li button:hover, .s-fila li button:focus-visible { background: #FFF6E0; outline: none; box-shadow: 0 0 0 .12em #8E3B2E, 0 .25em .7em rgba(0, 0, 0, .5); }
   .s-fila li.chiusa { opacity: .6; cursor: default; }
@@ -322,6 +323,7 @@
 <script src="sr/gallo.js"></script>
 <script src="sr/chiesa.js"></script>
 <script src="sr/magazzini.js"></script>
+<script src="sr/nave.js"></script>
 <script src="sr/luoghi.js"></script>
 <script src="sr/messa-in-scena.js"></script>
 <script src="sr/interfaccia.js"></script>

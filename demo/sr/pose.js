@@ -179,5 +179,17 @@ window.SRPose = (function () {
     return P;
   }
 
-  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, prega: prega, pipa: pipa, gesto: gesto };
+  /* seduto per terra con le ginocchia su e i polsi legati dietro, a un anello sulla trave. o.anello: [x, y] nello spazio del personaggio */
+  function incatenato(tempo, o) {
+    o = o || {};
+    var b = Math.sin(tempo * 1.3), P = R.newPose(), an = o.anello || [-30, 66];
+    P.root = [0, 20 + 0.3 * b];
+    P.a.pelvis = -8; P.a.chest = 6 + 0.6 * b;
+    R.headLook(P, o.alza ? 4 : -22 + 2 * Math.sin(tempo * 0.5));
+    R.legIK(P, 'N', [48, 8], 0, 0); R.legIK(P, 'F', [40, 9], 0, 0);
+    R.armIK(P, 'N', [an[0] + 2, an[1]], 200); R.armIK(P, 'F', [an[0] + 4, an[1] - 2], 205);
+    return P;
+  }
+
+  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, prega: prega, pipa: pipa, incatenato: incatenato, gesto: gesto };
 })();

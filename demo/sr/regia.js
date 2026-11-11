@@ -98,7 +98,8 @@
    * cammina quando lui cammina, si ferma e lo guarda quando lui si ferma. Sta dietro di lui nella scena. */
   var seguito = {}, giaCon = {};   // giaCon: chi era già con me, per sapere chi si è appena unito
   function compagni() {
-    var ids = Object.keys(partita.compagni || {}), P = K.attivo;
+    /* i compagni del motore, più chi la messa in scena fa seguire (Matteo, dopo che l'ho liberato) */
+    var ids = Object.keys(partita.compagni || {}).concat((corrente.ms && corrente.ms.segue) || []), P = K.attivo;
     Object.keys(seguito).forEach(function (id) { if (ids.indexOf(id) < 0 || seguito[id].P !== P) { seguito[id].a.esci(); delete seguito[id]; } });
     ids.forEach(function (id, i) {
       if (seguito[id] || !Costumi[id] || !P) return;
@@ -262,7 +263,9 @@
     var ms = corrente.ms;
     if (vista.finale) return;
     if (vista.sospeso || vista.confronto || !ms || ms.apriScelte) {
-      return chiedi(vista.scelte, { capo: vista.sospeso ? vista.sospeso.testo : vista.confronto ? '' : 'Che cosa fai?', confronto: vista.confronto }).then(function (s) { return avvia(s); });
+      /* nei luoghi disegnati gli oggetti si usano dall'inventario: «Accendo la lanterna» non sta fra le risposte di una conversazione */
+      var lista = ms ? vista.scelte.filter(function (s) { return s.id.indexOf('combina:') !== 0; }) : vista.scelte;
+      return chiedi(lista, { capo: vista.sospeso ? vista.sospeso.testo : vista.confronto ? '' : 'Che cosa fai?', confronto: vista.confronto }).then(function (s) { return avvia(s); });
     }
     var c = contesto(), m = mappa(c), attivi = {}, P = K.attivo;
     Object.keys(P.punti).forEach(function (pid) { if (m[pid] || guardaDi(pid, c)) attivi[pid] = true; });
@@ -355,7 +358,7 @@
       alTiro: function () { if (tenta) fissa(tenta(), 0.55); },
       alTimbro: function (fascia, grado) {
         gesto(function (t, tm) { return SRPose.reazione(fascia, t, tm); }, 1.8);
-        if (ms && ms.reagisce) ms.reagisce(R, fascia, grado);
+        if (ms && ms.reagisce) ms.reagisce(R, fascia, grado, base);
       }
     }).then(function (id) {
       if (id == null) return libero();
@@ -389,6 +392,9 @@
     /* in chiesa: { lucia: 'parla' } la fa voltare verso di me */
     /* ai magazzini: { allarme: true, allarmeX } il guardiano si alza con la lanterna */
     magazzini: function (o) { var s = K.palchi.magazzini.scena = K.palchi.magazzini.scena || {}; for (var k in o) s[k] = o[k]; },
+    /* sulla Santa Rita: { serraParla, prende: x, allarme, guardiaVoltata } sul ponte; { teodoro: 'in piedi' | 'dorme' | 'pagato', matteo: 'guarda' } in stiva */
+    ponte: function (o) { var s = K.palchi.ponte.scena = K.palchi.ponte.scena || {}; for (var k in o) s[k] = o[k]; },
+    stiva: function (o) { var s = K.palchi.stiva.scena = K.palchi.stiva.scena || {}; for (var k in o) s[k] = o[k]; },
     chiesa: function (o) { var s = K.palchi.chiesa.scena = K.palchi.chiesa.scena || {}; for (var k in o) s[k] = o[k]; },
     /* il tempo che passa: buio, una didascalia, di nuovo luce */
     passaTempo: function (testo) {

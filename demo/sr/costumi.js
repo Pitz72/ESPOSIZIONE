@@ -226,7 +226,8 @@
     pescivendolo: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'pescivendolo' }, scala: [1.06, 0.98] },
     carceriere: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'carceriere' }, scala: [1, 0.96] },
     /* non ancora in scena: la testa è la loro, abito e misure sono provvisori, presi da quelli che ci sono */
-    matteo: { abito: { top: 'giubba_blu', bottom: 'brache', shoes: 'scarpe', body: 'matteo' }, scala: [0.93, 0.98] },
+    /* prigioniero da giorni: in camicia, senza giubba */
+    matteo: { abito: { top: 'camiciotto', bottom: 'brache', shoes: 'scarpe', body: 'matteo' }, scala: [0.93, 0.98] },
     lucia: { abito: { top: 'camiciotto', bottom: 'gonna', shoes: 'scarpe', body: 'lucia' }, scala: [0.9, 0.93] },
     zeno: { abito: { top: 'camiciotto', bottom: 'brache', shoes: 'scarpe', body: 'zeno' }, scala: [1.14, 0.98] },
     teodoro: { abito: { top: 'giubba_verde', bottom: 'brache_stivali', shoes: 'stivali', body: 'teodoro' }, scala: [0.97, 1] },
@@ -235,7 +236,7 @@
     /* le comparse: gente di sfondo senza una testa propria (usano le varianti vecchie del corpo); non parlano da vicino */
     marinaio1: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto', body: 'rasato' }, scala: [1.08, 1] },
     marinaio2: { abito: { top: 'camiciotto', bottom: 'brache_ocra', shoes: 'scarpe', head: 'berretto_blu', body: 'nero' }, scala: [1, 0.97] },
-    marinaio3: { abito: { top: 'giubba_blu', bottom: 'braghe', shoes: 'stivali', head: 'zucchetto', body: 'grigio' }, scala: [1.04, 1.01] },
+    marinaio3: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'stivali', head: 'zucchetto', body: 'grigio' }, scala: [1.04, 1.01] },
     scaricatore1: { abito: { top: 'camiciotto_blu', bottom: 'brache', shoes: 'zoccoli', head: 'cappello', body: 'nero' }, scala: [1.12, 1.02] },
     scaricatore2: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'rasato' }, scala: [1.06, 0.98] },
     ubriaco: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'anziano' }, scala: [1.02, 0.96] },

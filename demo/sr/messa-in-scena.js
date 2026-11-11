@@ -22,6 +22,10 @@ window.MessaInScena = (function () {
     compare: { nome: 'Il compare', costume: 'marinaio2', sfondo: '#4E5A48' },
     lucia: { nome: 'Lucia', costume: 'lucia', sfondo: '#6A4E5A' },
     guardiano: { nome: 'Il guardiano', costume: 'guardiano', sfondo: '#4A4A3E' },
+    serra: { nome: 'Il capitano Serra', costume: 'serra', sfondo: '#3A4458' },
+    nostromo: { nome: 'Il nostromo', costume: 'nostromo', sfondo: '#3F4A5E' },
+    teodoro: { nome: 'Teodoro', costume: 'teodoro', sfondo: '#4E3A2E' },
+    matteo: { nome: 'Matteo', costume: 'matteo', sfondo: '#4A5A6A' },
     guardia: { nome: 'La ronda' }
   };
 
@@ -351,6 +355,154 @@ window.MessaInScena = (function () {
       'prendi:moschetto': function (R) { return R.gesto(function (t) { return Poses.press(t, [34, 70], 50); }, 1.1); },
       'prendi:leva': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 100], 70); }, 1.0); }
     }
+  };
+
+  /* ---------------- la Santa Rita: il ponte e la stiva ---------------- */
+  function avvertita(c) { return c.stato('santa_rita') === 'avvertita'; }
+  function forzaSu(punto) { return function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, punto); }; }; }
+  S.serra = {
+    palco: 'ponte', arrivo: 'poppa', sempre: true,
+    testo: function (c) {
+      return c.cambioScena ? [
+        { fai: function (R) { R.ponte({ serraParla: true }); } },
+        { did: 'Il capitano Serra mi riceve a poppa, sotto la tenda, con le mani dietro la schiena.' },
+        { io: 'È un uomo stanco, con la barba bianca e gli occhi di chi ha fatto troppi viaggi per conto d\'altri.' },
+        { chi: 'serra', t: 'Chi sei, e che cosa vuoi dalla mia nave?' }
+      ] : [];
+    },
+    punti: { serra: '*' }, apriScelte: true,
+    pensa: { convinci: 'È stanco, e non è cattivo. Ma ha più paura di Grimani che di me.' }
+  };
+  S.scoperto_a_bordo = {
+    palco: 'resta', sempre: true, auto: 'giu',
+    testo: [
+      { fai: function (R) { R.ponte({ prende: R.io.x + 58 }); } },
+      { did: 'A metà del ponte il nostromo mi afferra per il colletto.' },
+      { chi: 'nostromo', t: 'Guarda chi c\'è. La famiglia del copista.' },
+      { fai: function (R) { return R.passaTempo('Mi spingono giù per il boccaporto.'); } },
+      { fai: function (R) { R.ponte({ prende: null }); } }
+    ]
+  };
+  S.stiva = {
+    palco: 'stiva', arrivo: 'scala', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena) return [];
+      var r = [
+        { io: 'Scendo la scala del boccaporto. La stiva è buia, e puzza di catrame e d\'acqua ferma.' },
+        { io: 'In fondo, fra le casse, qualcuno si muove.' },
+        { fai: function (R) { R.stiva({ matteo: 'guarda' }); } },
+        { io: 'È Matteo. Ha i polsi legati a una catena e la faccia gonfia di lividi. Quando mi vede apre la bocca, e non dice niente.' }
+      ];
+      if (c.vale({ tratto: 'soffre_mare' })) r.push({ io: 'Anche ferma all\'ormeggio, la nave ondeggia. Mi si rivolta lo stomaco.' });
+      if (c.fatto('serra_complice')) r.push({ io: 'Sopra di me, il capitano Serra ha mandato il nostromo a controllare le cime di prua.' });
+      if (c.fatto('teodoro_fuori')) r.push({ io: 'Nessuno fa la guardia.' });
+      else r.push({ io: 'Seduto su una cassa, con un coltello da pesce sulle ginocchia, c\'è Teodoro il Pesce.' });
+      if (c.fatto('teodoro_comprato')) r.push({ io: 'Ha preso i miei soldi e quelli di Grimani. Sorride.' });
+      if (avvertita(c)) r.push({ io: 'Dal ponte arrivano passi e voci: la guardia è raddoppiata, e quaggiù ogni rumore sale fino a loro.' });
+      return r;
+    },
+    punti: { teodoro: ['affronta'], matteo: ['libera'], casse: ['aspetta'] },
+    dove: { affronta: 600, libera: 1075, aspetta: 520 },
+    gesti: { affronta: 'colpisci', libera: 'vai' },
+    guarda: {
+      scala: 'La scala del boccaporto. Di sopra, il ponte.',
+      ascia: 'L\'ascia del carpentiere, appesa a un chiodo.',
+      casse: 'Le casse di Grimani, col marchio e la scritta *tessuti*. Le stesse del magazzino sette.',
+      barili: 'Acqua dolce e gallette, per il viaggio fino a Tunisi.',
+      teodoro: 'Teodoro non si muove. Guarda la scala, e il coltello.',
+      matteo: 'Matteo. Mi guarda, e non dice niente.'
+    },
+    prima: {
+      aspetta: function (R) { return R.passaTempo('Tre ore dopo.').then(function () { R.stiva({ teodoro: 'dorme' }); }); }
+    }
+  };
+  S.stiva_teodoro = {
+    palco: 'stiva', arrivo: 'scala', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena) return [];
+      var r = [];
+      if (c.da === 'scoperto_a_bordo') r.push({ io: 'In fondo alla scala, seduto su una cassa, mi aspetta Teodoro il Pesce.' });
+      r.push({ fai: function (R) { R.stiva({ teodoro: 'in piedi' }); } },
+        { did: 'Teodoro si alza, senza fretta.' },
+        { chi: 'teodoro', t: 'Lo sapevo che saresti venuto.' },
+        { did: 'Il coltello gli pende dalla mano, basso. Fra noi ci sono tre casse e il respiro corto di Matteo.' });
+      return r;
+    },
+    punti: { teodoro: '*' }, apriScelte: true,
+    /* se lo pago, si fa da parte; se lo metto a terra, resta a terra */
+    reagisce: function (R, fascia, grado, scelta) { if (/parla/.test(scelta || '') && (fascia === 'riesci' || fascia === 'pieno')) R.stiva({ teodoro: 'pagato' }); }
+  };
+  S.liberare = {
+    palco: 'stiva', arrivo: 'scala', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena || c.da === 'liberare_fallito') return [];
+      var r = [
+        { fai: function (R) { R.stiva({ matteo: 'guarda' }); } },
+        { io: 'Matteo mi guarda come se non fosse sicuro che io sia vero.' },
+        { io: 'La catena gli stringe i polsi. È chiusa da un lucchetto vecchio e arrugginito, e inchiodata alla trave.' }
+      ];
+      if (c.sa('catena_trave')) r.push({ io: 'La trave è marcia: con la forza giusta, verrebbe via.' });
+      if (avvertita(c)) r.push({ io: 'Sopra di me passano passi pesanti: a bordo sono stati avvertiti. Se qualcuno mi nota quaggiù, la passerella non la scendo più senza che se ne accorgano.' });
+      return r;
+    },
+    punti: { matteo: ['forza', 'strappa'], teodoro: ['chiave'], ascia: ['ascia'] },
+    dove: { forza: 1075, strappa: 1075, chiave: 660, ascia: 330 },
+    gesti: { strappa: 'prendi', ascia: 'prendi' },
+    guarda: { scala: 'Prima Matteo. Poi la scala.', casse: 'Le casse di Grimani.', barili: 'Acqua e gallette.', teodoro: 'Teodoro.' },
+    pensa: {
+      forza: 'Un lucchetto vecchio, mangiato dalla ruggine. Se faccio troppo rumore, mi sentono di sopra.',
+      strappa: 'La trave è vecchia. Ma se cede, cede con uno schianto.',
+      chiave: 'Respira ancora. Se si sveglia mentre gli frugo nella giacca…'
+    },
+    tenta: { forza: forzaSu([46, 64]), strappa: forzaSu([46, 72]), chiave: forzaSu([30, 26]) },
+    prima: {
+      ascia: function (R) {
+        return R.gesto(function (t) { return Poses.press(t, [20, 128], 80); }, 1.0)
+          .then(function () { return R.cammina(1075, 1); })
+          .then(function () { return R.gesto(function (t, tm) { return SRPose.forza(t, tm, [48, 70]); }, 1.4); });
+      }
+    }
+  };
+  S.liberare_fallito = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [{ did: 'La catena tiene.' }, { did: 'Matteo mi sussurra di fare piano.' }]
+  };
+  S.fuga = {
+    palco: 'ponte', arrivo: 'boccaporto', segue: ['matteo'], sempre: true,
+    testo: function (c) {
+      var r = [{ io: 'Matteo si alza a fatica. Risaliamo la scala uno dietro l\'altro, e attraversiamo il ponte nell\'ombra delle vele serrate.' }];
+      if (c.traccia('nave') >= 2) r.push({ did: 'A poppa, qualcuno grida.' });
+      else if (avvertita(c) && c.traccia('nave') >= 1) r.push({ fai: function (R) { R.ponte({ guardiaVoltata: true }); } }, { io: 'La guardia della passerella si è voltata verso la stiva: ha sentito qualcosa, e non torna a guardare il molo.' });
+      return r;
+    },
+    punti: { passerella: ['scendi', 'corri'] },
+    guarda: { serra: 'Serra non guarda da questa parte.', nostromo: 'Il nostromo è all\'argano. Ancora non ci ha visti.', lancia: 'La lancia, appesa a poppa.', boccaporto: 'Di là siamo venuti.' }
+  };
+  S.allarme = {
+    palco: 'ponte', arrivo: 'boccaporto', segue: ['matteo'], sempre: true,
+    testo: function (c) {
+      var r = [
+        { fai: function (R) { R.ponte({ allarme: true }); } },
+        { chi: 'nostromo', t: 'All\'erta! A poppa!' },
+        { did: 'Le lanterne si accendono una dopo l\'altra. Il nostromo blocca la passerella con due uomini.' },
+        { io: 'Resta il parapetto, e sotto c\'è l\'acqua nera del porto. A poppa, appesa a due cime, oscilla la lancia.' }
+      ];
+      if (c.p.compagni && c.p.compagni.lucia) r.push({ did: 'Lucia è già sul parapetto.' }, { chi: 'lucia', t: 'Buttatevi! Vi tengo io!' });
+      return r;
+    },
+    punti: { lancia: '*' }, apriScelte: true,
+    pensa: {
+      tuffo: 'L\'acqua del porto è nera e fredda, e Matteo non ha più forze.',
+      salta: 'La lancia oscilla a due passi dalla poppa. Un salto, e siamo dentro.'
+    }
+  };
+  S.lancia = {
+    palco: 'resta', segue: ['matteo'], sempre: true,
+    testo: [
+      { did: 'Matteo scivola sul ponte bagnato. Lo trattengo per il braccio.' },
+      { io: 'Il parapetto è ancora lì, e il nostromo non ci ha ancora raggiunti. La lancia è a due passi, appesa alle sue cime.' }
+    ],
+    punti: { lancia: '*' }, apriScelte: true
   };
 
   /* ---------------- l'archivio: di giorno il salone, di notte il cortile ---------------- */
