@@ -129,6 +129,14 @@ window.MessaInScena = (function () {
       esci: function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); },
       facchino: function (R) { return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3); }
     },
+    /* che cosa pensa il protagonista prima di una prova: sta in alto, mentre decide se tirare */
+    pensa: {
+      chiedere: function (c) { return c.momento === 'alba' ? 'Bressan ha dieci capitani che gli urlano addosso. Forse mi risponde solo per togliermi di torno.' : 'Il salone è vuoto: Bressan avrà tutto il tempo di chiedersi perché lo voglio sapere.'; },
+      leggi: 'Da qui le righe sono capovolte e minute. Devo leggere senza che si veda dove guardo.',
+      sottrarre: 'Il registro è aperto a un braccio da me. Basta che Bressan si volti una volta.',
+      grondaia: 'La grondaia arriva sotto la finestra. Il ferro è vecchio, e di notte la pietra suda.',
+      portone: 'Il portone è di rovere, la serratura grossa come un pugno. Ci vuole forza, e nessun rumore.'
+    },
     /* che cosa fa il personaggio mentre i dadi rotolano */
     tenta: {
       leggi: function () { return function (tempo, k) { return SRPose.china(tempo, k, [32, 84]); }; },
@@ -262,6 +270,7 @@ window.MessaInScena = (function () {
     },
     punti: { sbarre: ['paga', 'convinci'], pancaCella: ['aspetta'] },
     guarda: { grata: 'Troppo alta, e troppo stretta.' },
+    pensa: { convinci: 'Questo vecchio ha sentito giurare innocenza da tutti i ladri del porto. Devo dirgli qualcosa che non ha mai sentito.' },
     prima: {
       aspetta: function (R) { return R.siedi(1.0).then(function () { return R.passaTempo('Nove ore dopo.'); }); },
       paga: function (R) { return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3); }
@@ -291,6 +300,7 @@ window.MessaInScena = (function () {
     punti: { armadio: ['armadio'], lavagna: ['lavagna'], finestra: ['esci'] },
     guarda: { scaffali: 'Al buio sono tutti uguali.', porta: 'Chiusa da fuori.', panca: null, banco: 'Vuoto.' },
     prima: { lavagna: function (R) { return R.passaTempo('Un\'ora dopo.'); } },
+    pensa: { armadio: 'Un lucchetto, e io al buio. Se salta di colpo, il rumore arriva fino alla banchina.' },
     tenta: { armadio: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [39, 120]); }; } }
   };
 

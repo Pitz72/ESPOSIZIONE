@@ -287,12 +287,14 @@
     return entra(da, annota(r.eventi));
   }
 
-  /* una prova: il quadro, i dadi, il timbro; intanto il personaggio ci prova, e poi reagisce */
+  /* una prova: il dubbio, i dadi, il timbro; intanto il personaggio ci prova, e poi reagisce.
+   * La scena resta al suo posto: la prova le sta sopra, e si vede il personaggio che tenta. */
   function prova(s) {
     var ms = corrente.ms, base = s.id.split('@')[0], tenta = ms && ms.tenta && ms.tenta[base], ris = null, da = corrente.id;
-    K.scosta(quantoScostare());
+    var pensa = ms && ms.pensa && ms.pensa[base];
+    rigaT = 0;
     return UI.quadro(s, {
-      intestazione: 'Capitaneria del porto · ' + MOMENTI[E.momentoDi(gioco, partita).id].toLowerCase() + ', ora ' + partita.ora,
+      pensiero: typeof pensa === 'function' ? pensa(contesto()) : pensa,
       nomeDi: function (id) { var chi = id.split(':')[1], pp = gioco.storia.persone.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.nome.split(',')[0] : chi; },
       tira: function (id) {
         ris = E.agisci(gioco, partita, id); partita = ris.partita;
@@ -305,7 +307,6 @@
         if (ms && ms.reagisce) ms.reagisce(R, fascia, grado);
       }
     }).then(function (id) {
-      K.scosta(0);
       if (id == null) return libero();
       return entra(da, annota(ris.eventi));
     });
@@ -409,18 +410,24 @@
   });
   svg.addEventListener('pointerleave', function () { UI.nome(''); });
   $('riquadro').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    /* col diario aperto la scena aspetta: il diario si sfoglia da sé, e si chiude */
+    if (UI.diarioAperto) { if (b && b.id === 'chiudi-diario') UI.diario(null); return; }
     if (modo === 'battute' && !ev.target.closest('#scena')) avanti();
-    var b = ev.target.closest('button'); if (!b) return;
+    if (!b) return;
     if (b.classList.contains('cosa')) cosaCliccata(b.getAttribute('data-cosa'), b.getAttribute('data-nome'));
     else if (b.id === 'b-scelte') tutteLeScelte();
-    else if (b.id === 'b-taccuino') UI.taccuino(vista);
-    else if (b.id === 'chiudi-taccuino') UI.taccuino(null);
+    else if (b.id === 'b-diario') UI.diario(vista);
   });
   $('cose').addEventListener('pointerover', function (ev) { var b = ev.target.closest('.cosa'); UI.nome(b ? b.getAttribute('data-nome') : ''); });
   $('cose').addEventListener('pointerleave', function () { UI.nome(''); });
+  $('b-diario').addEventListener('pointerover', function () { UI.nome('Il diario'); });
+  $('b-diario').addEventListener('pointerleave', function () { UI.nome(''); });
   document.addEventListener('keydown', function (ev) {
+    if (UI.diarioAperto) { if (ev.key === 'Escape' || ev.key === 'd' || ev.key === 'D') UI.diario(null); return; }
+    if ((ev.key === 'd' || ev.key === 'D') && !UI.foglioAperto) { UI.diario(vista); return; }
     if (ev.key === ' ' || ev.key === 'Enter') { if (modo === 'battute' && avanti()) ev.preventDefault(); return; }
-    if (ev.key === 'Escape') { if (UI.foglioAperto) UI.foglio.altra(); else if (UI.chiudibile) UI.scegli(-1); else UI.taccuino(null); return; }
+    if (ev.key === 'Escape') { if (UI.foglioAperto) UI.foglio.altra(); else if (UI.chiudibile) UI.scegli(-1); return; }
     if (/^[1-9]$/.test(ev.key) && UI.sceltaAperta && !UI.foglioAperto) UI.scegli(+ev.key - 1);
   });
 

@@ -23,7 +23,7 @@
       riga: $('riga').classList.contains('su') ? $('riga').textContent : '',
       dialogo: $('dialogo').hidden ? '' : $('dialogo').textContent,
       scelte: $('scelte').hidden ? null : [].map.call(document.querySelectorAll('#scelte li'), function (l) { return l.textContent.trim().slice(0, 90); }),
-      foglio: !$('foglio').hidden, errs: window.__errs
+      foglio: !$('prova').hidden, errs: window.__errs
     };
   };
   /* avanza di tanti secondi di gioco */
@@ -35,7 +35,7 @@
       Game.step(0.05);
       if (Game.modo === 'battute') { var s = window.stato(), t = s.dialogo || s.riga; if (t && window.dette[window.dette.length - 1] !== t) window.dette.push(t); Game.avanti(); }
       await respiro();
-      if ((Game.modo === 'libero' && Game.mov.tipo === 'fermo') || (Game.modo === 'scelta' && (!$('scelte').hidden || !$('foglio').hidden)) || Game.modo === 'fine') break;
+      if ((Game.modo === 'libero' && Game.mov.tipo === 'fermo') || (Game.modo === 'scelta' && (!$('scelte').hidden || !$('prova').hidden)) || Game.modo === 'fine') break;
     }
     for (var k = 0; k < 6; k++) { Game.step(0.05); await respiro(); }
     return window.stato();
