@@ -222,7 +222,7 @@
       p = p.then(function () { K.momento(c.momento); K.nebbia(c.stato('tempo') === 'nebbia'); corrente = { id: id, palco: palcoId, ms: ms }; bande(); });
     }
     return p.then(function () {
-      if (vista.finale) return finale();
+      if (vista.finale) return recita(ms && ms.testo ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo) : [], c).then(function () { return finale(ms, c); });
       if (!ms) { UI.lettura({ luogo: vista.scena.luogo, momento: vista.scena.momento.split(',')[0], titolo: vista.scena.titolo, testo: vista.scena.testo, nota: 'Questo luogo non è ancora disegnato: la scena si legge.' }); return libero(); }
       var righe = ms.sempre || cambio ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo || []) : [];
       return recita(righe, c).then(function () {
@@ -375,10 +375,11 @@
   }
 
   /* ---------- la fine ---------- */
-  function finale() {
-    modo = 'fine'; K.punti(null);
-    var titolo = { vittoria: 'Fine', sconfitta: 'Fine', morte: 'Fine' }[vista.finale];
-    return UI.cartello({ titolo: titolo, testo: vista.scena.testo, pulsante: 'Ricomincia' }).then(function () { location.reload(); });
+  /* un finale: la messa in scena può dare il titolo e il testo riscritto in prima persona; altrimenti resta quello del libro */
+  function finale(ms, c) {
+    modo = 'fine'; K.punti(null); UI.altre(0);
+    var f = ms && ms.finale ? (typeof ms.finale === 'function' ? ms.finale(c) : ms.finale) : {};
+    return UI.cartello({ titolo: f.titolo || 'Fine', testo: f.testo || vista.scena.testo, pulsante: 'Ricomincia' }).then(function () { location.reload(); });
   }
 
   /* ---------- ciò che la messa in scena può chiedere alla regia ---------- */
@@ -395,6 +396,9 @@
     /* sulla Santa Rita: { serraParla, prende: x, allarme, guardiaVoltata } sul ponte; { teodoro: 'in piedi' | 'dorme' | 'pagato', matteo: 'guarda' } in stiva */
     ponte: function (o) { var s = K.palchi.ponte.scena = K.palchi.ponte.scena || {}; for (var k in o) s[k] = o[k]; },
     stiva: function (o) { var s = K.palchi.stiva.scena = K.palchi.stiva.scena || {}; for (var k in o) s[k] = o[k]; },
+    /* sulla banchina: { teodoro: 'agguato' | 'a terra' | 'scappa' | 'conta' | 'via', teodoroX, teodoroDir, salpa }; nella torre: { alzato } */
+    banchina: function (o) { var s = K.palchi.banchina.scena = K.palchi.banchina.scena || {}; for (var k in o) s[k] = o[k]; },
+    torre: function (o) { var s = K.palchi.torre.scena = K.palchi.torre.scena || {}; for (var k in o) s[k] = o[k]; },
     chiesa: function (o) { var s = K.palchi.chiesa.scena = K.palchi.chiesa.scena || {}; for (var k in o) s[k] = o[k]; },
     /* il tempo che passa: buio, una didascalia, di nuovo luce */
     passaTempo: function (testo) {

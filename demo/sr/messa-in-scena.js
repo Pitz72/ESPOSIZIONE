@@ -26,6 +26,7 @@ window.MessaInScena = (function () {
     nostromo: { nome: 'Il nostromo', costume: 'nostromo', sfondo: '#3F4A5E' },
     teodoro: { nome: 'Teodoro', costume: 'teodoro', sfondo: '#4E3A2E' },
     matteo: { nome: 'Matteo', costume: 'matteo', sfondo: '#4A5A6A' },
+    ufficiale: { nome: 'L\'ufficiale', costume: 'ufficiale', sfondo: '#3E4650' },
     guardia: { nome: 'La ronda' }
   };
 
@@ -503,6 +504,178 @@ window.MessaInScena = (function () {
       { io: 'Il parapetto è ancora lì, e il nostromo non ci ha ancora raggiunti. La lancia è a due passi, appesa alle sue cime.' }
     ],
     punti: { lancia: '*' }, apriScelte: true
+  };
+
+  /* ---------------- la banchina: Teodoro, la passerella, la guardia ---------------- */
+  S.agguato = {
+    palco: 'resta', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena) return [];
+      var r = [
+        { fai: function (R) { R.banchina({ teodoro: 'agguato', teodoroX: Math.min(R.io.x + 95, R.palco.limiti[1] + 60), teodoroDir: -1, teodoroVia: false }); } },
+        { did: 'Teodoro il Pesce mi sbarra la strada. Ha in mano un coltello da pesce, e lo tiene basso, come chi sa usarlo.' },
+        { chi: 'teodoro', t: 'Niente di personale. Mi pagano.' },
+        { io: 'Tre passi ci separano.' }
+      ];
+      if (c.sa('taglia')) r.push({ io: 'È la taglia di cui parlava Zeno.' });
+      return r;
+    },
+    punti: {}, apriScelte: true
+  };
+  S.teodoro_a_terra = {
+    palco: 'resta', sempre: true, auto: 'via',
+    testo: [
+      { fai: function (R) { R.banchina({ teodoro: 'a terra' }); } },
+      { did: 'Teodoro scivola sui ciottoli bagnati e batte la testa contro una bitta. Non si rialza.' },
+      { io: 'Resto a guardarlo un istante di troppo, col fiato corto. Poi me ne vado, prima che arrivi qualcuno.' }
+    ]
+  };
+  S.teodoro_confessa = {
+    palco: 'resta', sempre: true, auto: 'via',
+    testo: [
+      { fai: function (R) { R.banchina({ teodoro: 'a terra' }); } },
+      { did: 'Lo tengo giù, a terra.' },
+      { chi: 'teodoro', t: 'Grimani. Paga Grimani. Il ragazzo ha visto le casse.' },
+      { chi: 'teodoro', t: 'Stanotte lo portano a Tunisi, e io dovevo badare che nessuno venisse a cercarlo.' },
+      { chi: 'teodoro', t: 'Il capitano non vuole morti sulla sua nave. Per questo è ancora vivo.' },
+      { fai: function (R) { R.banchina({ teodoro: 'scappa' }); return R.attendi(0.8); } },
+      { did: 'Poi si divincola e scappa, lasciando il coltello per terra.' }
+    ]
+  };
+  S.teodoro_comprato = {
+    palco: 'resta', sempre: true, auto: 'via',
+    testo: [
+      { fai: function (R) { R.banchina({ teodoro: 'conta' }); } },
+      { did: 'Teodoro conta le monete due volte, poi le fa sparire.' },
+      { chi: 'teodoro', t: 'Non ti ho visto.' },
+      { fai: function (R) { R.banchina({ teodoro: 'via' }); } },
+      { did: 'Se ne va fischiettando.' }
+    ]
+  };
+  var passerellaVista = false;
+  S.passerella = {
+    palco: 'banchina', arrivo: 'passerella', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena || c.da === 'respinto' || c.da === 'acqua_gelida') return [];
+      var r = [], notte = c.momento === 'notte';
+      if (!passerellaVista) {
+        passerellaVista = true;
+        r.push({ io: 'La *Santa Rita* è ormeggiata in fondo al molo. Una passerella di tavole sale fino al ponte.' });
+        r.push({ io: notte ? 'Di notte, ai piedi della passerella, c\'è solo la guardia.' : 'Ai piedi della passerella un nostromo con la barba grigia conta le casse che salgono a bordo.' });
+        r.push({ io: 'Sul fianco della nave c\'è un portello aperto, per far prendere aria al legno.' });
+      }
+      if (notte) r.push({ io: 'La cima dell\'ancora scende nell\'acqua nera, a poche braccia da me.' });
+      if (c.stato('tempo') === 'nebbia') r.push({ io: 'Nella nebbia la *Santa Rita* è un\'ombra, e il nostromo non vede più in là della passerella.' });
+      if (c.sa('grimani_armi')) r.push({ io: 'So che cosa c\'è davvero in quelle casse.' });
+      if (c.sa('nostromo_conta')) r.push({ io: 'Il nostromo guarda le casse, non le facce.' });
+      if (c.sa('nome_capitano')) r.push({ io: 'Da qualche parte a poppa, sotto una tenda, c\'è il capitano Nicolò Serra.' });
+      if (c.p.compagni && c.p.compagni.lucia) r.push({ did: 'Lucia mi tocca il braccio.' }, { chi: 'lucia', t: 'Il nostromo lo conosco io. Se c\'è da raccontargli una storia, lascia parlare me.' });
+      return r;
+    },
+    punti: { passerella: ['serra', 'attendi'], nostromo: ['mentire'], fila: ['facchini', 'lavora'], portello: ['portello'], cima: ['nuota'], torre: ['guardia'], indietro: ['via'] },
+    dove: { serra: 3822, attendi: 3822, mentire: 3822, facchini: 3700, lavora: 3700, portello: 4160, nuota: 4170, guardia: 2040, via: 2190 },
+    gesti: { facchini: 'prendi', lavora: 'prendi', mentire: 'parla', attendi: 'aspetta', portello: 'vai', nuota: 'vai' },
+    guarda: {
+      passerella: 'Tavole e due cime per corrimano. Sale fino al ponte.',
+      nostromo: function (c) { return c.momento === 'notte' ? 'La guardia. Sta piantata ai piedi della passerella e guarda il molo.' : 'Il nostromo conta le casse una per una, e non alza mai la testa.'; },
+      fila: 'Facchini con le casse in spalla. Salgono, scaricano, scendono.',
+      portello: 'Il portello è aperto. È stretto, ma un uomo ci passa.',
+      cima: 'La cima dell\'ancora. Sale dall\'acqua fino al ponte.'
+    },
+    prima: {
+      lavora: trascorre('Quattro ore dopo. Ho le spalle a pezzi, ma nessuno mi guarda più.'),
+      attendi: trascorre('Tre ore dopo. La guardia dorme in piedi, appoggiata al parapetto.')
+    },
+    pensa: {
+      facchini: 'Una cassa in spalla e la testa bassa. Fra tanti facchini, uno in più non lo conta nessuno.',
+      mentire: 'Grimani non sale mai a bordo. Il nostromo non sa che faccia abbia il suo uomo.',
+      portello: 'Il portello è stretto, e sotto c\'è l\'acqua.',
+      nuota: 'L\'acqua del porto è nera e fredda. La cima dell\'ancora sale fino al ponte.'
+    }
+  };
+  S.respinto = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { chi: 'nostromo', t: 'Tu non sei dei nostri.' },
+      { did: 'Mi spinge giù dalla passerella con una mano sola. Mezza banchina ride.' },
+      { io: 'Lui mi guarda finché non mi allontano.' }
+    ]
+  };
+  S.acqua_gelida = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { fai: function (R) { return R.passaTempo('L\'acqua è così fredda che mi toglie il fiato.'); } },
+      { io: 'Al buio non trovo la cima dell\'ancora. Torno a riva aggrappandomi agli scogli, tremando.' }
+    ]
+  };
+  S.guardia = {
+    palco: 'torre', arrivo: 'porta', sempre: true,
+    testo: function (c) {
+      if (!c.cambioScena) return [];
+      var r = [
+        { io: 'Il corpo di guardia sta nella torre in fondo alla banchina.' },
+        { io: 'L\'ufficiale di turno, un uomo stanco con gli stivali lucidi, ascolta mentre gli metto davanti la bolla.' }
+      ];
+      if (c.sa('grimani_armi')) r.push({ io: 'Quando gli parlo dei moschetti, smette di sembrare stanco.' });
+      if (c.sa('grimani_taglia')) r.push({ fai: function (R) { R.torre({ alzato: true }); } }, { io: 'Quando aggiungo che Grimani paga uomini col coltello per tenere nascosta la cosa, si alza in piedi.' });
+      if (c.sa('ufficiale_testimone')) r.push({ io: 'Mi ha detto che gli serve un testimone della capitaneria.' });
+      return r;
+    },
+    punti: { ufficiale: '*' }, apriScelte: true,
+    prima: { testimone: trascorre('Tre ore dopo.'), consegna: trascorre('Sei ore dopo.') },
+    pensa: { convinci: 'È stanco, e una carta da sola non basta. Ma se crede ai moschetti, stanotte si muove.' }
+  };
+  S.guardia_dubbia = {
+    palco: 'resta', sempre: true, auto: 'via',
+    testo: [
+      { did: 'L\'ufficiale gira e rigira la bolla.' },
+      { chi: 'ufficiale', t: 'Una carta si trova, una carta si scrive.' },
+      { chi: 'ufficiale', t: 'Portami qualcuno della capitaneria che giuri che è vera, e ne riparliamo.' }
+    ]
+  };
+
+  /* ---------------- i finali: il testo riscritto in prima persona; dove si vede, un movimento prima del cartello ---------------- */
+  S.finale_libero = {
+    palco: 'banchina', arrivo: 'passerella', segue: ['matteo'],
+    testo: [{ fai: function (R) { return R.cammina(R.io.x - 520, -1); } }],
+    finale: function (c) {
+      return { titolo: 'Liberi', testo: 'Tocchiamo la banchina e corriamo. Nessuno ci segue. Matteo si ferma solo quando le lanterne della *Santa Rita* sono lontane, e si piega in due a tossire, a ridere, a piangere, tutto insieme.\n\nPrima dell\'alba la *Santa Rita* salpa per Tunisi, con i moschetti di Grimani e senza il suo mozzo.' +
+        (c.ha('bolla') ? '\n\nSotto la giacca ho ancora la bolla di carico. Grimani non lo sa, ma questa storia non è finita.' : '') };
+    }
+  };
+  S.finale_acqua = {
+    palco: 'banchina', arrivo: 'passerella', segue: ['matteo'],
+    testo: [{ fai: function (R) { return R.cammina(R.io.x - 260, -1); } }],
+    finale: { titolo: 'A nuoto', testo: 'L\'acqua gelata ci strappa il fiato. Nuotiamo nel buio, e chi non sa nuotare si aggrappa a chi sa, finché non sbattiamo contro i pali del molo, coperti d\'alghe. Sopra di noi le lanterne corrono avanti e indietro sul ponte della *Santa Rita*, e nessuno pensa a guardare sotto.\n\nMatteo trema e batte i denti. Ma è vivo, ed è libero.' }
+  };
+  S.finale_lancia = {
+    palco: 'resta',
+    finale: { titolo: 'La lancia', testo: 'La lancia tocca l\'acqua con uno schianto che ci sbatte l\'uno contro l\'altro. Trovo un remo a tentoni, Matteo l\'altro, e remiamo verso il buio mentre sul ponte della *Santa Rita* le lanterne cercano nel posto sbagliato.\n\nQuando la chiglia gratta sui ciottoli di una spiaggia lontana dal molo, Matteo scoppia a ridere. È vivo, ed è libero.' }
+  };
+  S.finale_legge = {
+    palco: 'banchina', arrivo: 'passerella', segue: ['matteo'],
+    testo: [{ fai: function (R) { return R.attendi(2.2); } }],
+    finale: { titolo: 'La legge', testo: 'Le guardie salgono sulla *Santa Rita* con le lanterne e i fucili, prima che giri la marea. Dal molo sento gridare, poi un lungo silenzio. Quando Matteo scende dalla passerella, fra due soldati, ha i polsi segnati dalla catena e cerca la mia faccia fra la gente.\n\nQuella notte Ottavio Grimani non dorme a casa sua.' }
+  };
+  S.salpata = {
+    palco: 'banchina', arrivo: 'passerella',
+    testo: [{ fai: function (R) { R.banchina({ salpa: true }); return R.attendi(7); } }],
+    finale: function (c) {
+      return { titolo: 'Salpata', testo: 'La marea gira. Dal molo guardo la *Santa Rita* sciogliere gli ormeggi e scivolare fuori dal porto, con le vele grigie nella prima luce. Matteo è lì sotto, da qualche parte.' +
+        (c.sa('matteo_a_bordo') ? '\n\nAdesso almeno so dove lo portano: Tunisi. È poco, ma è qualcosa.' : '') };
+    }
+  };
+  S.annegato = {
+    palco: 'resta',
+    finale: { titolo: 'Sotto la chiglia', testo: 'La corrente mi tira sotto la chiglia. Per un attimo vedo le lanterne della *Santa Rita*, sfocate, sopra di me. Poi più niente.\n\nLa *Santa Rita* salpa prima dell\'alba, con Matteo nella stiva.' }
+  };
+  S.morte_ferite = {
+    palco: 'resta',
+    finale: { titolo: 'Le forze', testo: 'Le forze mi lasciano. Il porto continua a lavorare intorno a me, con le sue gru, le sue grida e le sue navi, come se niente fosse.\n\nLa *Santa Rita* salpa prima dell\'alba, con Matteo nella stiva.' }
+  };
+  S.ripresi = {
+    palco: 'resta',
+    finale: { titolo: 'Legati', testo: 'Ci legano insieme, schiena contro schiena, in fondo alla stiva. Prima dell\'alba la *Santa Rita* scioglie gli ormeggi. Matteo mi stringe la mano, al buio.\n\nTunisi è lontana, e il viaggio è lungo. Forse, da qualche parte, ci sarà un\'altra occasione.' }
   };
 
   /* ---------------- l'archivio: di giorno il salone, di notte il cortile ---------------- */

@@ -39,8 +39,15 @@
       reti: { x: 1450, y: -200, w: 230, h: 150, nome: 'Le reti', sta: 1560 },
       gru: { x: 1790, y: -310, w: 220, h: 300, nome: 'La gru', sta: 1760, dir: 1 },
       passerella: { x: 2486, y: -200, w: 136, h: 200, nome: 'La passerella della Santa Rita', sta: 2466, dir: 1 },
+      fila: { x: 2404, y: -132, w: 76, h: 132, nome: 'I facchini col carico', sta: 2392, dir: 1 },
+      nostromo: { x: 2524, y: -118, w: 46, h: 118, nome: 'Chi conta le casse', sta: 2470, dir: 1 },
+      portello: { x: 2752, y: -178, w: 42, h: 44, nome: 'Il portello sul fianco', sta: 2686, dir: 1 },
+      cima: { x: 2776, y: -118, w: 24, h: 156, nome: 'La cima dell\'ancora', sta: 2690, dir: 1 },
+      indietro: { x: 1376, y: -124, w: 72, h: 124, nome: 'Verso il porto', sta: 1410 },
       santarita: { x: 2250, y: -290, w: 230, h: 170, nome: 'La Santa Rita', sta: 2230, dir: 1 }
     }),
+    /* chi raggiungo qui parte da dove sta: Matteo, nel finale della legge, ai piedi della passerella */
+    posizioneDi: function (id) { return id === 'matteo' ? cm(2470) : null; },
     entra: arriviCm({ inizio: [820, 1], capitaneria: [242, 1], vicolo: [470, 1], gallo: [670, 1], scalinata: [950, 1], torre: [1315, 1], passerella: [2440, -1] }),
 
     costruisci: function (L, P) {
@@ -127,7 +134,8 @@
         '<path d="M1862 -134L1862 -22M1806 -78L1918 -78M1822 -118L1902 -38M1822 -38L1902 -118" stroke="#5A4030" stroke-width="4"/>' + ci(1862, -78, 7, '#3E3A36') +
         '<path d="M2002 -246L2002 -132" stroke="#2E2823" stroke-width="1.6"/><g id="ban-carico">' + pg('1986,-132 2018,-132 2026,-96 1978,-96', '#8E7A5A') + r(1978, -116, 48, 3, '#6E5E42') + '</g>' +
         botte(2040, -10, 50) + botte(2078, -10, 50) + botte(2058, -60, 44) + cassa(2180, -10, 60, 40) + cassa(2190, -50, 44, 30, '#7E6040');
-      /* la Santa Rita: la poppa verso terra, il resto dello scafo esce di scena */
+      /* la Santa Rita: la poppa verso terra, il resto dello scafo esce di scena. Sta in un gruppo suo: nel finale salpa */
+      s += '<g id="ban-nave">';
       s += r(2396, -330, 8, 60, '#3E2C20') + r(2684, -330, 12, 160, '#3E2C20') + r(2686, -330, 4, 160, '#553D2C') +
         r(2326, -324, 150, 5, '#3E2C20') + pg('2332,-319 2470,-319 2462,-304 2340,-304', '#D8CFB8') + r(2590, -300, 200, 6, '#3E2C20') + pg('2598,-294 2784,-294 2774,-274 2608,-274', '#D8CFB8') +
         '<path d="M2400 -330L2352 -284M2400 -330L2448 -276M2690 -330L2630 -182M2690 -330L2750 -180M2690 -330L2660 -182M2690 -330L2722 -180" stroke="#2B2622" stroke-width="1" fill="none"/>' +
@@ -141,9 +149,11 @@
       for (i = 0; i < 3; i++) s += r(2272 + i * 27, -216, 18, 22, '#B08A4A') + r(2274 + i * 27, -214, 14, 18, '#2B2622');
       s += r(2364, -214, 100, 18, '#33241A') + '<text x="2414" y="-201" text-anchor="middle" font-family="Georgia, serif" font-size="10.5" letter-spacing="1.4" fill="#D9B56A">SANTA RITA</text>' +
         r(2252, -318, 4, 30, '#33241A') + r(2246, -330, 16, 16, '#3E3A36') + r(2249, -327, 10, 11, '#6A5E4E') +
-        r(2700, -150, 22, 26, '#2B2622') + r(2760, -148, 22, 26, '#2B2622') +
+        r(2700, -150, 22, 26, '#2B2622') + r(2760, -148, 22, 26, '#141210') + pg('2760,-148 2782,-148 2788,-168 2766,-168', '#4A3526') +
+        '<path d="M2796 -118Q2799 -40 2800 40" stroke="#C9B892" stroke-width="1.4" fill="none"/>' + r(2790, -122, 10, 6, '#2B2622') +
         pg('2496,-2 2522,-2 2614,-178 2596,-184', '#8E6E4A') + '<path d="M2504 -18L2522 -22M2520 -50L2538 -54M2537 -84L2555 -88M2554 -116L2572 -120M2571 -148L2589 -152" stroke="#6E5236" stroke-width="2.4"/>' +
         '<path d="M2492 -74Q2550 -150 2606 -236" stroke="#3A2E26" stroke-width="1.6" fill="none"/>' + r(2488, -78, 5, 74, '#4A3828') + r(2602, -240, 4, 56, '#33241A');
+      s += '</g>';
 
       /* ----- il bordo della banchina e l'acqua ----- */
       s += r(0, 34, WD, 60, '#4F7FA6') + '<g id="ban-onde" fill="#8FB4D0" opacity=".5" transform="scale(' + (1 / D) + ')"></g>' +
@@ -214,6 +224,15 @@
       A.facchino = new K.Attore('facchino', Costumi.facchino); A.facchino.entra(P, cm(1186), -1);
       A.facchino2 = new K.Attore('facchino2', Costumi.facchino2); A.facchino2.entra(P, cm(1252), -1);
       L.q('#ban-dietroBanco').appendChild(A.pescivendolo.g); A.pescivendolo.ombra.setAttribute('visibility', 'hidden');
+      /* Teodoro, per l'agguato; il nostromo (di notte la guardia) ai piedi della passerella, dove conta le casse; i facchini in fila col carico */
+      A.teodoro = new K.Attore('ban-teodoro', Costumi.teodoro); A.teodoro.entra(P, cm(1500), -1);
+      A.teodoro.gOggetto.innerHTML = '<g id="ban-coltello"><rect x="-1" y="-1.6" width="9" height="3.2" fill="#4A3323"/><polygon points="8,-1.4 24,-0.4 8,1.4" fill="#C9C6BC"/></g>';
+      A.nostromo = new K.Attore('ban-nostromo', Costumi.nostromo); A.nostromo.entra(P, cm(2546), -1); A.nostromo.y = 6;
+      A.bordo = new K.Attore('ban-bordo', Costumi.marinaio3); A.bordo.entra(P, cm(2546), -1); A.bordo.y = 6;
+      A.carico1 = new K.Attore('ban-carico1', Costumi.scaricatore1); A.carico1.entra(P, cm(2420), 1);
+      A.carico2 = new K.Attore('ban-carico2', Costumi.scaricatore2); A.carico2.entra(P, cm(2350), 1);
+      [A.carico1, A.carico2].forEach(function (a) { a.gOggetto.innerHTML = '<g class="ban-cassa">' + r(-24, -30, 48, 30, '#8E6E4A') + r(-24, -30, 48, 3, '#A88660') + r(-10, -30, 3, 30, '#6E5236') + r(8, -30, 3, 30, '#6E5236') + '</g>'; });
+      P.teo = { x: cm(1500), clip: 0 }; P.salpa = 0;
     },
 
     aggiorna: function (S, L, P) {
@@ -259,6 +278,49 @@
       var gesto = P.scena && P.scena.facchino;   // la regia può far fare un gesto al facchino
       A.facchino.posa(gesto ? gesto(t) : SRPose.fermo(t, { braccia: 'conserte', fase: 0.1, testa: 1 })); A.facchino.metti();
       if (!notte) { A.facchino2.posa(SRPose.fermo(t, { braccia: 'fianchi', fase: 0.6 })); A.facchino2.metti(); }
+      var sc = P.scena || {}, salpa = !!sc.salpa;
+      /* la nave che salpa: scivola verso il largo, e coi suoi lumi spenti non resta che l'acqua */
+      if (salpa) P.salpa = Math.min(1, P.salpa + S.dt / 9); else P.salpa = 0;
+      L.q('#ban-nave').setAttribute('transform', P.salpa ? 'translate(' + (Rig.ease(P.salpa) * 700).toFixed(1) + ' 0)' : '');
+      if (P.salpa) { set(P.lumi[5].alone, 'opacity', 0); set(P.lumi[5].buco, 'opacity', 0); set(P.lumi[6].alone, 'opacity', 0); set(P.lumi[6].buco, 'opacity', 0); }
+      /* a bordo: di giorno il nostromo conta le casse, di notte c'è solo la guardia */
+      vedi(A.nostromo, !notte && !salpa); vedi(A.bordo, notte && !salpa);
+      if (!notte && !salpa) { A.nostromo.posa(SRPose.fermo(t, { fase: 0.2, testa: -8, braccia: 'conserte' })); A.nostromo.metti(); }
+      if (notte && !salpa) { A.bordo.posa(SRPose.fermo(t, { fase: 0.5, braccia: 'conserte' })); A.bordo.metti(); }
+      /* i facchini in fila ai piedi della passerella, con la cassa in spalla */
+      [A.carico1, A.carico2].forEach(function (a, k) {
+        var c = !notte && !salpa; vedi(a, c); if (!c) return;
+        var pz = SRPose.fermo(t, { fase: 0.3 + k * 0.4, curvo: 0.25 }), rx = pz.root[0], ry = pz.root[1];
+        Rig.armIK(pz, 'N', [rx + 8, ry + 78], 175); Rig.armIK(pz, 'F', [rx + 2, ry + 80], 170);
+        a.posa(pz); a.metti();
+        a.gOggetto.firstChild.setAttribute('transform', 'translate(' + (rx + 4).toFixed(1) + ' ' + (-(ry + 84)).toFixed(1) + ')');
+      });
+      /* Teodoro: l'agguato, a terra, che scappa o che se ne va contento */
+      var te = A.teodoro, ts = sc.teodoro;
+      vedi(te, !!ts && !sc.teodoroVia);
+      if (ts && !sc.teodoroVia) {
+        var col = L.q('#ban-coltello');
+        if (ts === 'a terra') {
+          te.posa(SRPose.fermo(0, { testa: -10 }));
+          te.g.setAttribute('transform', 'translate(' + (P.teo.x - 90).toFixed(1) + ' -16) rotate(90)');
+          te.ombra.setAttribute('cx', P.teo.x.toFixed(1)); te.ombra.setAttribute('rx', 60);
+          set(col, 'display', 'none');
+        } else if (ts === 'scappa' || ts === 'via') {
+          var corre = ts === 'scappa', v = corre ? 300 : 120;
+          P.teo.x += v * S.dt; P.teo.clip = (P.teo.clip + v * S.dt / (corre ? 210 : Rig.WALK_LENGTH)) % 1;
+          te.x = P.teo.x; te.dir = 1; te.posa(corre ? Rig.CLIPS.run.pose(P.teo.clip) : Rig.CLIPS.walk.pose(P.teo.clip)); te.ombra.setAttribute('rx', 27); te.metti();
+          set(col, 'display', 'none');
+          if (P.teo.x > S.cam + S.largo + 80) sc.teodoroVia = true;
+        } else {
+          if (sc.teodoroX != null) { P.teo.x = sc.teodoroX; sc.teodoroX = null; }
+          te.x = P.teo.x; te.dir = sc.teodoroDir || -1; te.ombra.setAttribute('rx', 27);
+          var pt = SRPose.fermo(t, { fase: 0.4, testa: ts === 'conta' ? -18 : 2 }), tx = pt.root[0], ty = pt.root[1];
+          if (ts === 'conta') { Rig.armIK(pt, 'N', [tx + 20, ty + 22], 70); Rig.armIK(pt, 'F', [tx + 22, ty + 20], 80); set(col, 'display', 'none'); }
+          else { Rig.armIK(pt, 'N', [tx + 18, ty + 6], 20); set(col, 'display', 'inline'); col.setAttribute('transform', 'translate(' + (tx + 18).toFixed(1) + ' ' + (-(ty + 4)).toFixed(1) + ') rotate(70)'); }
+          te.posa(pt); te.metti();
+        }
+      }
     }
   });
+  function vedi(a, si) { set(a.g, 'display', si ? 'inline' : 'none'); set(a.ombra, 'display', si ? 'inline' : 'none'); }
 })();
