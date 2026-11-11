@@ -41,48 +41,111 @@ window.UI = (function () {
     e.hidden = false;
   }
 
-  /* ---------- le scelte ---------- */
+  /* ---------- le scelte ----------
+   * Nella scena non c'è un elenco: si clicca su una persona o una cosa, e attorno si aprono i gesti
+   * (guardare, parlare, prendere, pagare, andare, aspettare). Passandoci sopra, un cartiglio dice l'azione;
+   * se è una prova c'è un dado piccolo e l'occhio di quanto ti vedranno.
+   * Quando la scena chiede di scegliere da sé (un «quasi», un confronto, un luogo non ancora disegnato),
+   * le scelte sono cartigli in fila sopra la scena, non più una colonna. */
   var sceltaAperta = null;
+  var GESTI = {
+    guarda: '<path d="M4 16Q16 5 28 16Q16 27 4 16Z"/><circle cx="16" cy="16" r="4.2"/><circle cx="16" cy="16" r="1.6" fill="currentColor" stroke="none"/>',
+    parla: '<path d="M6 8H26V21H15L9 26V21H6Z"/><path d="M10 13H22M10 17H18"/>',
+    prendi: '<path d="M10 17V8.5a1.8 1.8 0 0 1 3.6 0V15M13.6 14V6.5a1.8 1.8 0 0 1 3.6 0V15M17.2 14.5V7.5a1.8 1.8 0 0 1 3.6 0V16M20.8 16V10.5a1.8 1.8 0 0 1 3.6 0V19c0 5-3 8-8 8h-1c-3.5 0-5.5-2-7-4.5L5.6 18a1.9 1.9 0 0 1 3-2.2L10 17.5"/>',
+    paga: '<circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="6.5"/><path d="M16 12.5V19.5"/>',
+    vai: '<path d="M6 16H23M17 10L23 16L17 22"/><path d="M27 7V25"/>',
+    aspetta: '<path d="M9 5H23M9 27H23M10.5 5C10.5 12 21.5 12 21.5 16S10.5 20 10.5 27M21.5 5C21.5 12 10.5 12 10.5 16S21.5 20 21.5 27"/>',
+    colpisci: '<path d="M8 13.5a2.5 2.5 0 0 1 5 0V16M13 12.5a2.5 2.5 0 0 1 5 0V16M18 13a2.5 2.5 0 0 1 5 0V16M8 13.5V20c0 4 3 7 7 7h2c4 0 6-3 6-7V15"/><path d="M8 17.5H14.5"/>'
+  };
+  var GESTO_CAPACITA = { Battersi: 'colpisci', Persuadere: 'parla', Mentire: 'parla', Minacciare: 'parla', Osservare: 'guarda', Sapere: 'guarda', Muoversi: 'vai', Forzare: 'prendi', Sottrarre: 'prendi', Curare: 'prendi', Resistere: 'aspetta' };
+  function icona(g) { return '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (GESTI[g] || GESTI.prendi) + '</g></svg>'; }
+  /* il gesto di una scelta: lo dice la messa in scena, se vuole; altrimenti il verbo, se è chiaro,
+   * poi la capacità della prova, poi il suo ambito */
+  function gestoDi(s) {
+    if (s.gesto) return s.gesto;
+    var t = s.testo.toLowerCase(), q = s.quadro;
+    if (/^(offro|pago|compro|gli offro|lascio una moneta|gli lascio)/.test(t)) return 'paga';
+    if (/^(chiedo|le chiedo|gli chiedo|parlo|convinco|lo convinco|dico|gli dico|le dico|la saluto|lo ringrazio|mi offro|racconto)/.test(t)) return 'parla';
+    if (/^(lo colpisco|colpisco|affronto|gli rovescio|mi difendo|lo affronto)/.test(t)) return 'colpisci';
+    if (q) return GESTO_CAPACITA[q.capacita] || { voce: 'parla', mente: 'guarda', mano: 'prendi', corpo: 'vai' }[q.ambito] || 'prendi';
+    if (/^(leggo|osservo|guardo|lo guardo|copio|cerco|giro fra|esamino)/.test(t)) return 'guarda';
+    if (/^(aspetto|dormo|mi siedo|mi nascondo|riprendo fiato|resto)/.test(t)) return 'aspetta';
+    if (/^(vado|torno|esco|entro|salgo|risalgo|scendo|salto|corro|scappo|usciamo|ci buttiamo|mi avvicino|mi allontano|mi arrampico|mi infilo|lascio perdere)/.test(t)) return 'vai';
+    return 'prendi';
+  }
   function etichetta(s) {
     if (s.tipo === 'finestra') return 'finestra';
     if (s.tipo === 'difesa') return 'difesa';
     if (s.tipo === 'parlare' || (s.quadro && s.quadro.unColpoSolo)) return 'una volta sola';
     if (s.ripiego) return 'ripiego';
-    if (s.tipo === 'riprova') return 'ti costa un\'ora';
+    if (s.tipo === 'riprova') return 'mi costa un\'ora';
     return '';
   }
   function sceglibile(s) { return s.disponibile || !!(s.varianti && s.varianti.some(function (x) { return x.disponibile; })); }
-  /* o: { capo: la frase in testa, confronto: lo stato del confronto, chiudibile } → la scelta, o null se si chiude */
+  function richiede(s) { return s.chiusaDa === 'convinzione' ? inPrima(s.richiede || '') : 'Mi serve: ' + inPrima(s.richiede || 'qualcosa che non ho'); }
+  /* il dado piccolo e l'occhio di una prova */
+  function segnoProva(q) { return q ? '<span class="rischio o' + q.grado + '"><i class="dadino"></i>' + occhio(q.grado) + '</span>' : ''; }
+  function apri(e, voci, o, fatto) {
+    sceltaAperta = { aperte: voci, chiudibile: !!o.chiudibile, fatto: function (i) { e.hidden = true; e.innerHTML = ''; sceltaAperta = null; fatto(i < 0 ? null : voci[i]); } };
+  }
+
+  /* i gesti attorno a un punto della scena. dove: il rettangolo del punto sullo schermo; guarda: il cartiglio
+   * del «guardo», se c'è. Risolve con la scelta, con 'guarda', o con null se si clicca altrove. */
+  function gesti(lista, o) {
+    o = o || {};
+    return new Promise(function (fatto) {
+      var e = $('gesti'), R = $('riquadro').getBoundingClientRect(), d = o.dove, voci = (o.guarda ? ['guarda'] : []).concat(lista);
+      var cx = d ? (d.left + d.width / 2 - R.left) / R.width : 0.5, cy = d ? (d.top + Math.min(d.height * 0.25, 60) - R.top) / R.height : 0.4;
+      cx = Math.min(Math.max(cx, 0.12), 0.88); cy = Math.min(Math.max(cy, 0.3), 0.68);
+      var testi = voci.map(function (v) {
+        if (v === 'guarda') return '<b>' + esc(o.guarda) + '</b>';
+        var tag = etichetta(v);
+        return '<b>' + esc(v.testo) + '</b>' + (v.quadro ? '<span class="rischio-testo o' + v.quadro.grado + '">' + occhio(v.quadro.grado) + GRADI[v.quadro.grado] + (v.quadro.riesci.nonSiTira ? ', sicuro' : '') + '</span>' : '') +
+          (tag ? '<em>' + tag + '</em>' : '') + (v.costa ? '<small>' + esc(inPrima(v.costa)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
+      });
+      e.innerHTML = '<div class="g-fondo"></div><div class="g-gruppo" style="left:' + (cx * 100).toFixed(2) + '%;top:' + (cy * 100).toFixed(2) + '%"><p class="cartiglio" id="cartiglio">' + testi[0] + '</p><div class="g-tondi">' +
+        voci.map(function (v, i) {
+          var g = v === 'guarda' ? 'guarda' : gestoDi(v), chiusa = v !== 'guarda' && !sceglibile(v);
+          return '<button type="button" data-i="' + i + '" class="tondo' + (chiusa ? ' chiusa' : '') + '" style="animation-delay:' + (i * 0.04).toFixed(2) + 's" aria-label="' + esc(v === 'guarda' ? o.guarda : v.testo) + '">' + icona(g) + (v !== 'guarda' ? segnoProva(v.quadro) : '') + '</button>';
+        }).join('') + '</div></div>';
+      e.hidden = false;
+      var mostra = function (i) { $('cartiglio').innerHTML = testi[i]; };
+      e.onpointerover = function (ev) { var b = ev.target.closest('.tondo'); if (b) mostra(+b.getAttribute('data-i')); };
+      e.onfocusin = function (ev) { var b = ev.target.closest('.tondo'); if (b) mostra(+b.getAttribute('data-i')); };
+      apri(e, voci, { chiudibile: true }, fatto);
+      var b = e.querySelector('.tondo'); if (b) b.focus({ preventScroll: true });
+    });
+  }
+
+  /* le scelte in fila, sopra la scena: o = { capo, confronto, chiudibile }. Se si sta leggendo una scena
+   * non disegnata, la fila sta a destra del testo. */
   function scelte(lista, o) {
     o = o || {};
     return new Promise(function (fatto) {
-      var e = $('scelte'), n = 0, html = '';
+      var e = $('scelte'), html = '<div class="s-velo"></div><div class="s-fila">';
       if (o.confronto) {
         var c = o.confronto;
-        html += '<div class="confronto"><b>' + esc(c.avversario) + '</b><span>' + esc(c.natura) + '</span><div class="copertura">' +
-          GRADI.map(function (g) { return '<i class="' + (g === c.copertura ? 'qui' : '') + '">' + g + '</i>'; }).join('') + '</div>' +
-          (c.inDifesa ? '<p class="allarme">Ti attacca. Difenditi.</p>' : c.finestra ? '<p class="allarme">La finestra è aperta: decidi tu come finisce.</p>' : '') + '</div>';
+        html += '<div class="confronto"><b>' + esc(c.avversario) + '</b> <span>' + esc(c.natura) + '</span><div class="vista o' + GRADI.indexOf(c.copertura) + '">' + occhio(Math.max(GRADI.indexOf(c.copertura), 0)) + '<b>' + esc(c.copertura) + '</b></div>' +
+          (c.inDifesa ? '<p class="allarme">Mi attacca. Devo difendermi.</p>' : c.finestra ? '<p class="allarme">È il momento: decido io come finisce.</p>' : '') + '</div>';
       }
-      if (o.capo) html += '<p class="capo">' + esc(o.capo) + '</p>';
-      html += '<ol>';
+      if (o.capo) html += '<p class="capo">' + esc(inPrima(o.capo)) + '</p>';
       var aperte = lista.filter(sceglibile), chiuse = lista.filter(function (s) { return !sceglibile(s); });
-      aperte.forEach(function (s) {
-        n++;
+      html += '<ol>' + aperte.map(function (s, i) {
         var q = s.quadro, tag = etichetta(s);
-        html += '<li><button type="button" data-i="' + (n - 1) + '" class="' + (q ? 'prova' : '') + '"><span class="num">' + n + '</span><span class="t">' + esc(s.testo) +
-          (tag ? '<em>' + tag + '</em>' : '') + (s.costa ? '<small>Costa: ' + esc(s.costa) + '</small>' : '') + '</span>' +
-          (q ? '<span class="pill g' + q.grado + '">' + GRADI[q.grado] + '<b>' + (q.riesci.nonSiTira ? 'sicuro' : q.riesci.probabilita + '%') + '</b></span>' : '') + '</button></li>';
-      });
-      chiuse.forEach(function (s) {
-        html += '<li class="chiusa"><span class="num">·</span><span class="t">' + esc(s.testo) + '<small>' + (s.chiusaDa === 'convinzione' ? '' : 'Richiede: ') + esc(s.richiede || 'non disponibile') + '</small></span></li>';
-      });
-      html += '</ol>' + (o.chiudibile ? '<button type="button" class="via" data-i="-1">Niente, per ora</button>' : '');
+        return '<li><button type="button" data-i="' + i + '"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) +
+          (tag ? '<em>' + tag + '</em>' : '') + (s.costa ? '<small>' + esc(inPrima(s.costa)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
+      }).join('') + chiuse.map(function (s) {
+        return '<li class="chiusa"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) + '<small>' + esc(richiede(s)) + '</small></span></li>';
+      }).join('') + '</ol>' + (o.chiudibile ? '<button type="button" class="via" data-i="-1">Niente, per ora</button>' : '') + '</div>';
+      e.className = $('lettura').hidden ? '' : 'a-destra';
       e.innerHTML = html; e.hidden = false;
-      sceltaAperta = { aperte: aperte, chiudibile: !!o.chiudibile, fatto: function (i) { e.hidden = true; sceltaAperta = null; fatto(i < 0 ? null : aperte[i]); } };
-      var b = e.querySelector('button'); if (b) b.focus();
+      apri(e, aperte, o, fatto);
+      var b = e.querySelector('button'); if (b) b.focus({ preventScroll: true });
     });
   }
   function scegli(i) { if (sceltaAperta && (i < 0 ? sceltaAperta.chiudibile : i < sceltaAperta.aperte.length)) sceltaAperta.fatto(i); }
+  /* il tasto per le scelte che non stanno su nessun punto della scena */
+  function altre(n) { var b = $('b-scelte'); if (b) b.hidden = !n; }
 
   /* ---------- la prova: il dubbio, il tiro, l'esito ----------
    * Il dubbio: la scena si abbassa, in alto pensa il protagonista, al centro il numero che serve ai dadi,
@@ -217,7 +280,7 @@ window.UI = (function () {
   var momentoOra = '', note = [];
   var PRIMA = [[/\bAdesso sei\b/g, 'Adesso sono'], [/\bsei\b/g, 'sono'], [/\bhai\b/g, 'ho'], [/\bsai\b/g, 'so'], [/\bpuoi\b/g, 'posso'], [/\bdevi\b/g, 'devo'],
     [/\bcredi\b/g, 'credo'], [/\bTrovi\b/g, 'Trovo'], [/\bPrendi\b/g, 'Prendo'], [/\bporti\b/g, 'porto'], [/\bti\b/g, 'mi'], [/\bte\b/g, 'me'],
-    [/\btuo\b/g, 'mio'], [/\btua\b/g, 'mia'], [/\btuoi\b/g, 'miei'], [/\btue\b/g, 'mie']];
+    [/\bTi\b/g, 'Mi'], [/\b([Ss])cegli tu\b/g, '$1celgo io'], [/\btuo\b/g, 'mio'], [/\btua\b/g, 'mia'], [/\btuoi\b/g, 'miei'], [/\btue\b/g, 'mie']];
   function inPrima(t) { t = String(t == null ? '' : t); PRIMA.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
   function annotazione(t) {
     var m;
@@ -368,6 +431,7 @@ window.UI = (function () {
   function avvia(o) {
     attendi = o.attendi;
     $('scelte').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (b) scegli(+b.getAttribute('data-i')); });
+    $('gesti').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); scegli(b ? +b.getAttribute('data-i') : -1); });
     $('diario').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-pagina]'); if (b) { sfoglia(b.getAttribute('data-pagina')); return; }
       if (ev.target === ev.currentTarget) diario(null);
@@ -380,7 +444,7 @@ window.UI = (function () {
   }
 
   return {
-    avvia: avvia, nome: nome, riga: riga, tempo: tempo, dialogo: dialogo, scelte: scelte, scegli: scegli, quadro: quadro, avviso: avviso, cose: cose, diario: diario, sfoglia: sfoglia,
+    avvia: avvia, nome: nome, riga: riga, tempo: tempo, dialogo: dialogo, scelte: scelte, gesti: gesti, altre: altre, gestoDi: gestoDi, scegli: scegli, quadro: quadro, avviso: avviso, cose: cose, diario: diario, sfoglia: sfoglia,
     lettura: lettura, cartello: cartello, velo: velo, GRADI: GRADI, FASCE: FASCE,
     get sceltaAperta() { return !!sceltaAperta; }, get foglioAperto() { return !!foglio; }, get foglio() { return foglio; }, get diarioAperto() { return !!vistaDiario; }, get note() { return note.slice(); }, get chiudibile() { return !!(sceltaAperta && sceltaAperta.chiudibile); }
   };

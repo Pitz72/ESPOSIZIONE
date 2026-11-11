@@ -26,7 +26,7 @@
       lavagna: { x: 508, y: -294, w: 108, h: 98, nome: 'La lavagna delle partenze', sta: 562 },
       finestra: { x: 634, y: -390, w: 116, h: 248, nome: 'La finestra sul cortile', sta: 692 },
       capitani: { x: 772, y: -205, w: 106, h: 118, nome: 'I capitani', sta: 738, dir: 1 },
-      registro: { x: 884, y: -112, w: 76, h: 30, nome: 'Il registro degli imbarchi', sta: 738, dir: 1 },
+      registro: { x: 846, y: -124, w: 122, h: 62, nome: 'Il registro degli imbarchi', sta: 738, dir: 1 },
       bressan: { x: 972, y: -200, w: 84, h: 114, nome: 'L\'archivista', sta: 884, dir: 1 },
       scaffali: { x: 840, y: -384, w: 340, h: 176, nome: 'I registri', sta: 700, dir: 1 },
       armadio: { x: 1206, y: -260, w: 94, h: 244, nome: 'L\'armadio', sta: 1214, dir: 1 },

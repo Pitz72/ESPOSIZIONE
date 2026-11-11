@@ -209,14 +209,10 @@
     }
   }
 
-  /* quando un foglio copre la colonna di destra, di quanto far scivolare la scena perché il personaggio resti in vista */
-  function quantoScostare() { var lw = K.largo; return K.attivo.W <= lw ? lw * 0.21 : clamp(io.x - K.cam - lw * 0.3, 0, lw * 0.27); }
-
-  /* apre il foglio delle scelte nella colonna di destra, e scosta la scena perché si continui a vedere */
+  /* le scelte in fila sopra la scena: per un «quasi», un confronto, un luogo che si legge */
   function chiedi(lista, o) {
-    modo = 'scelta'; K.punti(null); UI.nome('');
-    K.scosta(quantoScostare());
-    return UI.scelte(lista, o).then(function (s) { K.scosta(0); return s; });
+    modo = 'scelta'; K.punti(null); UI.nome(''); UI.altre(0);
+    return UI.scelte(lista, o);
   }
 
   /* ---------- muoversi liberamente ---------- */
@@ -240,30 +236,53 @@
     Object.keys(P.punti).forEach(function (pid) { if (m[pid] || guardaDi(pid, c)) attivi[pid] = true; });
     K.punti(attivi);
     modo = 'libero';
+    UI.altre(altreScelte().length);
+  }
+  /* le scelte che non stanno su nessun punto della scena (e non sono un oggetto da usare): per loro resta un tasto */
+  function altreScelte() {
+    var m = mappa(contesto()), su = {};
+    Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.scelte.map(function (s) { return s.id; }) : m[pid]).forEach(function (id) { su[id] = true; }); });
+    if (partita.ritento) su.riprova = true;
+    return vista.scelte.filter(function (s) { return !su[s.id] && s.id.indexOf('combina:') !== 0 && sceglibile(s); });
   }
 
-  /* un punto cliccato: ci va, poi fa la cosa, o chiede quale */
+  /* un punto cliccato. Su una persona o una cosa si aprono i gesti lì dov'è il punto, anche se c'è una sola
+   * cosa da fare: così prima di agire si legge che cosa si farà. Il personaggio si muove solo dopo la scelta.
+   * Le porte e le uscite (un solo gesto, «vai») restano dirette; un punto senza niente da fare si guarda.
+   * Lo sguardo non diventa un gesto: in messa-in-scena.js «guarda» è ciò che si vede quando non resta niente da fare. */
+  function gestoMs(s) { var ms = corrente.ms, g = ms && ms.gesti && ms.gesti[s.id.split('@')[0]]; return g ? Object.assign({}, s, { gesto: g }) : s; }
   function punto(pid) {
     if (modo !== 'libero') return Promise.resolve();
     var mio = ++giro, P = K.attivo, def = P.punti[pid], ms = corrente.ms, c = contesto();
-    var lista = idsDi(pid, c).map(scelta).filter(Boolean), aperte = lista.filter(sceglibile);
-    var x = def.sta, verso = def.dir || (def.x + def.w / 2 >= def.sta ? 1 : -1);
-    if (aperte.length === 1 && ms.dove && ms.dove[aperte[0].id] != null) x = ms.dove[aperte[0].id];
-    return cammina(x, verso).then(function (ok) {
-      if (!ok || mio !== giro || modo !== 'libero') return;
-      if (!aperte.length) {
-        var chiusa = lista[0] && ms.chiusa && ms.chiusa[lista[0].id];
-        di(chiusa || guardaDi(pid, c) || (lista[0] && lista[0].richiede ? 'Mi serve: ' + lista[0].richiede + '.' : ''));
-        return;
-      }
-      if (lista.length === 1) return avvia(aperte[0]);
-      return chiedi(lista, { chiudibile: true }).then(function (s) { if (!s) return libero(); return avvia(s); });
+    var lista = idsDi(pid, c).map(scelta).filter(Boolean), aperte = lista.filter(sceglibile), guarda = guardaDi(pid, c);
+    var verso = def.dir || (def.x + def.w / 2 >= def.sta ? 1 : -1);
+    function doveDi(s) { var b = s.id.split('@')[0]; return ms.dove && ms.dove[b] != null ? ms.dove[b] : def.sta; }
+    function chiusaDi(s) { return (ms.chiusa && ms.chiusa[s.id]) || (s.richiede ? 'Mi serve: ' + s.richiede + '.' : ''); }
+    if (!lista.length || (lista.length === 1 && UI.gestoDi(gestoMs(lista[0])) === 'vai')) {
+      return cammina(aperte.length ? doveDi(aperte[0]) : def.sta, verso).then(function (ok) {
+        if (!ok || mio !== giro || modo !== 'libero') return;
+        if (!aperte.length) { di((lista[0] && chiusaDi(lista[0])) || guarda || ''); return; }
+        return avvia(aperte[0]);
+      });
+    }
+    var nodo = P.nodiPunti && P.nodiPunti[pid], dove = nodo ? nodo.getBoundingClientRect() : null;
+    modo = 'scelta'; K.punti(null); UI.nome(''); UI.riga(null); rigaT = 0;
+    return UI.gesti(lista.map(gestoMs), { dove: dove }).then(function (s) {
+      libero();
+      if (!s) return;
+      s = scelta(s.id) || s;
+      if (!sceglibile(s)) { di(chiusaDi(s)); return; }
+      var mio2 = ++giro;
+      return cammina(doveDi(s), verso).then(function (ok) {
+        if (!ok || mio2 !== giro || modo !== 'libero') return;
+        return avvia(s);
+      });
     });
   }
   function tutteLeScelte() {
     if (modo !== 'libero') return;
     giro++;
-    chiedi(vista.scelte, { capo: 'Che cosa fai?', chiudibile: true }).then(function (s) { if (!s) return libero(); return avvia(s); });
+    chiedi(altreScelte(), { capo: 'Che altro posso fare?', chiudibile: true }).then(function (s) { if (!s) return libero(); return avvia(s); });
   }
 
   /* ---------- fare una scelta ---------- */

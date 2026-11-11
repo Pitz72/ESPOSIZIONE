@@ -48,32 +48,55 @@
   .dialogo .battuta p { margin: 0; font-weight: 500; font-size: 1.06em; line-height: 1.3; }
   .dialogo .avanti { align-self: center; width: 2em; height: 2em; border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 1.1em; opacity: .85; }
 
-  /* le scelte: sopra la banda in basso */
-  /* le scelte stanno nella colonna di destra, come il quadro: la scena scivola a sinistra e resta visibile */
-  #scelte { position: absolute; right: 0; bottom: 20%; width: 41%; max-height: 66.67%; overflow: hidden auto; background: rgba(6, 8, 13, .94); border-left: 1px solid rgba(229, 233, 239, .16); border-top: 1px solid rgba(229, 233, 239, .16); padding: .8em .9em; }
+  /* i gesti: tondi attorno al punto cliccato, e sopra il cartiglio che dice l'azione */
+  #gesti { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
+  #gesti[hidden] { display: none; }
+  .g-fondo { position: absolute; inset: 0; }
+  .g-gruppo { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: .55em; }
+  .cartiglio { margin: 0; max-width: 26em; padding: .4em 1em .45em; background: #E9DFC6; color: #2E2620; text-align: center; border-radius: .12em; box-shadow: 0 .3em .9em rgba(0, 0, 0, .55); line-height: 1.25; animation: esce .25s ease-out both; }
+  .cartiglio b { font-weight: 400; font-size: 1.08em; }
+  .cartiglio em { margin-left: .5em; font: .78em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
+  .cartiglio small { display: block; font-style: italic; font-size: .85em; color: #7A6E58; }
+  .rischio-testo { display: inline-flex; align-items: center; gap: .3em; margin-left: .6em; font: .85em 'IM Fell English SC', Georgia, serif; vertical-align: middle; }
+  .rischio-testo .occhio { width: 1.7em; height: 1.05em; }
+  .rischio-testo.o0, .s-fila .rischio.o0 { color: #4A7655; } .rischio-testo.o1, .s-fila .rischio.o1 { color: #93661A; } .rischio-testo.o2, .s-fila .rischio.o2 { color: #9E3E2D; }
+  .g-tondi { display: flex; gap: .55em; }
+  .tondo { position: relative; width: 3.1em; height: 3.1em; padding: .6em; border-radius: 50%; background: rgba(14, 10, 7, .84); border: .1em solid rgba(233, 223, 198, .6); color: #E9DFC6; cursor: pointer; box-shadow: 0 .2em .6em rgba(0, 0, 0, .5); animation: tondo .3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .tondo svg { width: 100%; height: 100%; display: block; }
+  .tondo:hover, .tondo:focus-visible { background: #E9DFC6; color: #2E2620; border-color: #E9DFC6; outline: none; }
+  .tondo.chiusa { opacity: .45; }
+  @keyframes tondo { from { opacity: 0; transform: translateY(.8em) scale(.5); } to { opacity: 1; transform: none; } }
+  .tondo .rischio { position: absolute; right: -.3em; bottom: -.25em; }
+  .tondo .rischio .occhio { display: none; }
+  .tondo .rischio.o0 { color: #8FC0A0; } .tondo .rischio.o1 { color: #E8C06A; } .tondo .rischio.o2 { color: #EE8E80; }
+  .dadino { display: block; width: 1em; height: 1em; border-radius: .22em; background: #F2EBD8 radial-gradient(circle, #2B2622 0 20%, transparent 23%); box-shadow: 0 0 0 .12em currentColor; }
+  /* le scelte in fila sopra la scena: cartigli, uno per scelta */
+  #scelte { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
   #scelte[hidden] { display: none; }
-  #scelte .capo { margin: 0 0 .5em; font: 600 .86em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
-  #scelte ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
-  #scelte li button, #scelte li.chiusa { width: 100%; display: flex; align-items: center; gap: .7em; text-align: left; background: rgba(229, 233, 239, .05); border: 1px solid transparent; padding: .45em .6em; cursor: pointer; }
-  #scelte li button:hover, #scelte li button:focus-visible { background: rgba(210, 131, 90, .16); border-color: var(--accent); outline: none; }
-  #scelte li.chiusa { cursor: default; opacity: .5; }
-  #scelte .num { flex: 0 0 1.5em; height: 1.5em; display: grid; place-items: center; border: 1px solid rgba(229, 233, 239, .3); font: 600 .8em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; }
-  #scelte .t { flex: 1; font-weight: 500; line-height: 1.25; }
-  #scelte .t em { font-style: normal; margin-left: .6em; font: 500 .72em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  #scelte .t small { display: block; font-size: .82em; font-weight: 400; color: #B9C2CE; }
-  .pill { flex: none; display: inline-flex; gap: .5em; align-items: center; padding: .15em .55em; font: 600 .74em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff; }
-  .pill b { font-weight: 600; opacity: .9; }
-  .g0 { background: var(--g0); } .g1 { background: var(--g1); } .g2 { background: var(--g2); }
-  #scelte .via { margin-top: .5em; background: none; border: 1px solid rgba(229, 233, 239, .25); padding: .3em .8em; font-size: .86em; color: var(--muted); cursor: pointer; }
-  #scelte .via:hover { color: var(--ink); border-color: var(--ink); }
-  .confronto { display: flex; flex-wrap: wrap; gap: .3em .8em; align-items: baseline; margin-bottom: .5em; }
-  .confronto b { font: 600 1em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-  .confronto > span { color: var(--muted); font-size: .86em; }
-  .copertura { display: flex; gap: .3em; margin-left: auto; }
-  .copertura i { font-style: normal; font: 500 .72em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: .1em .5em; border: 1px solid rgba(229, 233, 239, .25); color: var(--muted); }
-  .copertura i.qui { background: var(--accent); border-color: var(--accent); color: #17110D; }
-  .allarme { flex-basis: 100%; margin: 0; color: #F3E7CF; }
-
+  .s-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: rgba(0, 0, 0, .55); }
+  #scelte.a-destra .s-velo { display: none; }
+  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .4em; padding: .3em; scrollbar-width: thin; }
+  #scelte.a-destra .s-fila { left: auto; right: 3%; transform: none; width: 46%; }
+  .s-fila .capo { margin: 0; text-align: center; font: 1.2em 'IM Fell English SC', Georgia, serif; color: #E9DFC6; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
+  .s-fila ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
+  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .45em .85em; background: #E9DFC6; color: #2E2620; border: 0; border-radius: .12em; box-shadow: 0 .25em .7em rgba(0, 0, 0, .5); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: esce .3s ease-out both; }
+  .s-fila li:nth-child(odd) button { rotate: -.35deg; } .s-fila li:nth-child(even) button { rotate: .3deg; }
+  .s-fila li button:hover, .s-fila li button:focus-visible { background: #FFF6E0; outline: none; box-shadow: 0 0 0 .12em #8E3B2E, 0 .25em .7em rgba(0, 0, 0, .5); }
+  .s-fila li.chiusa { opacity: .6; cursor: default; }
+  .g-icona { flex: none; width: 1.6em; height: 1.6em; color: #5A4E40; }
+  .g-icona svg { width: 100%; height: 100%; display: block; }
+  .s-fila .t { flex: 1; }
+  .s-fila .t em { margin-left: .5em; font: .75em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
+  .s-fila .t small { display: block; font-style: italic; font-size: .82em; color: #7A6E58; }
+  .s-fila .rischio { flex: none; display: inline-flex; align-items: center; gap: .35em; }
+  .s-fila .rischio .occhio { width: 1.8em; height: 1.1em; }
+  .s-fila .via { justify-self: center; margin-top: .2em; background: rgba(14, 10, 7, .75); border: 1px solid rgba(233, 223, 198, .45); color: #E9DFC6; padding: .3em 1.1em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .12em; }
+  .s-fila .via:hover, .s-fila .via:focus-visible { border-color: #E9DFC6; outline: none; }
+  .confronto { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; padding: .5em .85em; background: rgba(14, 10, 7, .82); color: #E9DFC6; border-radius: .12em; }
+  .confronto > b { font: 400 1.1em 'IM Fell English SC', Georgia, serif; }
+  .confronto > span { font-style: italic; color: #CBBB95; }
+  .confronto .vista { margin: 0 0 0 auto; }
+  .allarme { flex-basis: 100%; margin: 0; font-style: italic; color: #F2B8AC; }
   /* la lettura: una scena senza luogo */
   #lettura { position: absolute; left: 3%; top: 15.5%; width: 40%; max-height: 62%; overflow: auto; background: rgba(6, 8, 13, .86); padding: .8em 1.1em; }
   #lettura[hidden] { display: none; }
@@ -95,6 +118,8 @@
   .cosa b { position: absolute; right: .1em; bottom: 0; font: 600 .8em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; color: #F3E7CF; }
   @keyframes entra { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
   #tasti { display: flex; flex-direction: column; gap: .35em; }
+  #tasti button[hidden] { display: none; }
+  #tasti button { font: 1.05em 'IM Fell English SC', Georgia, serif !important; letter-spacing: 0 !important; text-transform: none !important; }
   #tasti button, .secondo { background: none; border: 1px solid rgba(229, 233, 239, .28); padding: .32em .9em; cursor: pointer;
     font: 500 .82em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
   #tasti button:hover, #tasti button:focus-visible, .secondo:hover { border-color: var(--accent); color: var(--accent); outline: none; }
@@ -245,7 +270,7 @@
   .strumenti { margin: 0; display: flex; gap: .8em; align-items: center; color: var(--muted); font-size: 13px; }
   .strumenti button { background: none; border: 1px solid rgba(229, 233, 239, .25); padding: 2px 10px; cursor: pointer; color: var(--ink); font-size: 13px; }
   .strumenti button:hover { border-color: var(--accent); color: var(--accent); }
-  @media (prefers-reduced-motion: reduce) { .riga, #velo, #cartello { transition: none; } .biglietto, .timbro, .p-esito .vista, .libro, .gira, .diario-icona.scrive { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .riga, #velo, #cartello { transition: none; } .biglietto, .timbro, .p-esito .vista, .libro, .gira, .diario-icona.scrive, .tondo, .cartiglio, .s-fila li button { animation: none; } }
 </style>
 </head>
 <body>
@@ -273,9 +298,10 @@
     <button type="button" id="b-diario" class="diario-icona" aria-label="Il diario"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="5" width="24" height="30" rx="2" fill="#6B3F26"/><rect x="8" y="5" width="4.5" height="30" rx="1.5" fill="#4E2C1A"/><rect x="31" y="7" width="2.4" height="26" fill="#E9DFC6"/><path d="M31 9.5H33.4M31 13H33.4M31 16.5H33.4M31 20H33.4M31 23.5H33.4M31 27H33.4M31 30.5H33.4" stroke="#B9AA86" stroke-width=".6"/><rect x="21" y="17.5" width="14" height="5" rx="1.2" fill="#3E2416"/><circle cx="33" cy="20" r="1.2" fill="#C9A45A"/><path d="M15 9H28" stroke="#8A5A3A" stroke-width=".8"/><path d="M15 31H28" stroke="#8A5A3A" stroke-width=".8"/></svg></button>
     <div id="cose"></div>
     <div></div>
-    <div id="tasti"><button type="button" id="b-scelte">Che cosa fai?</button></div>
+    <div id="tasti"><button type="button" id="b-scelte" hidden>Altro da fare</button></div>
   </div>
   <div id="biglietti" aria-live="polite"></div>
+  <div id="gesti" hidden></div>
   <div id="prova" hidden></div>
   <div id="diario" hidden></div>
   <div id="cartello" hidden></div>
