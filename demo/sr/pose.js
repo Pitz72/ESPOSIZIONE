@@ -155,5 +155,16 @@ window.SRPose = (function () {
     return P;
   }
 
-  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, gesto: gesto };
+  /* prega: le mani giunte davanti al petto, la testa china. o: { seduto: sulla panca (bacino a x=-24), fase } */
+  function prega(tempo, o) {
+    o = o || {};
+    var P = o.seduto ? Poses.sit(1, 0, tempo + (o.fase || 0) * 10) : fermo(tempo, { fase: o.fase || 0 }), rx = P.root[0], ry = P.root[1];
+    P.a.chest -= o.seduto ? 6 : 3;
+    R.headLook(P, -20 + 1.5 * Math.sin(tempo * 0.8 + (o.fase || 0) * 5));
+    var mani = o.seduto ? [rx + 20, ry + 40] : [rx + 15, ry + 44];
+    R.armIK(P, 'F', [mani[0] + 1, mani[1]], 105); R.armIK(P, 'N', [mani[0] + 2, mani[1] - 1], 100);
+    return P;
+  }
+
+  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, prega: prega, gesto: gesto };
 })();

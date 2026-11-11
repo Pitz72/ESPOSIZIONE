@@ -93,8 +93,40 @@
   function scelta(id) { return vista.scelte.filter(function (s) { return s.id === id; })[0]; }
   function sceglibile(s) { return !!s && (s.disponibile || !!(s.varianti && s.varianti.some(function (x) { return x.disponibile; }))); }
 
+  /* ---------- chi viene con me ----------
+   * Un compagno (Lucia) segue il protagonista da un luogo all'altro, un passo dietro di lui:
+   * cammina quando lui cammina, si ferma e lo guarda quando lui si ferma. Sta dietro di lui nella scena. */
+  var seguito = {}, giaCon = {};   // giaCon: chi era già con me, per sapere chi si è appena unito
+  function compagni() {
+    var ids = Object.keys(partita.compagni || {}), P = K.attivo;
+    Object.keys(seguito).forEach(function (id) { if (ids.indexOf(id) < 0 || seguito[id].P !== P) { seguito[id].a.esci(); delete seguito[id]; } });
+    ids.forEach(function (id, i) {
+      if (seguito[id] || !Costumi[id] || !P) return;
+      var a = new K.Attore('seg-' + id, Costumi[id]);
+      var x0 = !giaCon[id] && P.posizioneDi ? P.posizioneDi(id) : null;   // chi si è appena unito parte da dove stava (Lucia, in chiesa, da dove pregava)
+      a.entra(P, clamp(x0 != null ? x0 : io.x - io.dir * 72 * (i + 1), P.limiti[0], P.limiti[1]), io.dir);
+      P.L.attori.insertBefore(a.g, io.g);
+      seguito[id] = { a: a, P: P, i: i, clip: 0 };
+    });
+    giaCon = {}; ids.forEach(function (id) { giaCon[id] = true; });
+  }
+  function muoviCompagni(dt) {
+    var lim = K.attivo.limiti;
+    Object.keys(seguito).forEach(function (id) {
+      var s = seguito[id], a = s.a, meta = clamp(io.x - io.dir * 72 * (s.i + 1), lim[0], lim[1]), d = meta - a.x;
+      if (Math.abs(d) > 6 && (mov.tipo === 'cammina' || Math.abs(d) > 40)) {
+        var passo = (mov.corsa ? VEL_CORSA : VEL) * dt;
+        a.x += clamp(d, -passo, passo); a.dir = d > 0 ? 1 : -1;
+        s.clip = (s.clip + passo / (mov.corsa ? PASSO_CORSA : Rig.WALK_LENGTH)) % 1;
+        a.posa(mov.corsa ? Rig.CLIPS.run.pose(s.clip) : Rig.CLIPS.walk.pose(s.clip));
+      } else { a.dir = io.x >= a.x ? 1 : -1; a.posa(SRPose.fermo(tempo, { fase: 0.6 + s.i * 0.3 })); }
+      a.metti();
+    });
+  }
+
   /* ---------- le bande ---------- */
   function bande() {
+    compagni();
     var st = vista.stato, sc = gioco.storia.scadenze[0];
     UI.tempo({ momento: MOMENTI[E.momentoDi(gioco, partita).id], nave: { fatte: partita.scadenze[sc.id] || 0, su: sc.caselle, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
     UI.cose(st.cose);
@@ -354,6 +386,8 @@
     ronda: function (v) { K.palchi.cortile.scena = K.palchi.cortile.scena || {}; K.palchi.cortile.scena.ronda = v; },
     /* al Gallo: { zeno: { sporge }, teodoro: 'esce' }; si somma a ciò che c'era */
     gallo: function (o) { var s = K.palchi.gallo.scena = K.palchi.gallo.scena || {}; for (var k in o) s[k] = o[k]; },
+    /* in chiesa: { lucia: 'parla' } la fa voltare verso di me */
+    chiesa: function (o) { var s = K.palchi.chiesa.scena = K.palchi.chiesa.scena || {}; for (var k in o) s[k] = o[k]; },
     /* il tempo che passa: buio, una didascalia, di nuovo luce */
     passaTempo: function (testo) {
       UI.velo(true);
@@ -410,6 +444,7 @@
       }
       K.lumeAcceso(P.lumeMano, lanterna.accesa ? 1 : 0, tempo);
     }
+    muoviCompagni(dt);
     K.segui(io.x, dt);
     K.aggiorna(tempo, dt, { partita: partita, vista: vista });
   }

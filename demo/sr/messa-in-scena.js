@@ -20,6 +20,7 @@ window.MessaInScena = (function () {
     zeno: { nome: 'Zeno', costume: 'zeno', sfondo: '#5A4632' },
     marinaio: { nome: 'Un marinaio della Santa Rita', costume: 'marinaio1', sfondo: '#3F4A5E' },
     compare: { nome: 'Il compare', costume: 'marinaio2', sfondo: '#4E5A48' },
+    lucia: { nome: 'Lucia', costume: 'lucia', sfondo: '#6A4E5A' },
     guardia: { nome: 'La ronda' }
   };
 
@@ -189,6 +190,73 @@ window.MessaInScena = (function () {
     testo: [
       { did: 'Zeno fa finta di non sentire. Asciuga lo stesso boccale da un minuto.' },
       { io: 'Ma ogni volta che la porta si apre ed entra qualcuno della *Santa Rita*, lo vedo irrigidirsi.' }
+    ]
+  };
+
+  /* ---------------- la chiesa dei marinai ---------------- */
+  var chiesaVista = false;
+  function luciaCon(c) { return !!(c.p.compagni && c.p.compagni.lucia); }
+  function sullaPanca(testo) { return function (R) { return R.siedi(1.0).then(function () { return R.passaTempo(testo); }).then(function () { return R.alzati(0.85); }); }; }
+  S.chiesa = {
+    palco: 'chiesa', arrivo: 'portale',
+    testo: function (c) {
+      var r = [], notte = c.momento === 'notte';
+      if (!chiesaVista) {
+        chiesaVista = true;
+        r.push({ io: 'La chiesa dei marinai è piccola. Accanto all\'altare, il muro è coperto di ex voto: le tavolette di chi è tornato dal mare.' }, { io: 'Sa di cera e di sale. Qui dentro il porto sembra lontano.' });
+      }
+      if (notte) r.push({ io: 'Di notte è vuota e silenziosa. Qualcuno dorme sulla prima panca.' });
+      else if (c.ha('lettera') && !c.sa('casse_pesanti') && !luciaCon(c)) r.push({ io: 'Vicino all\'acquasantiera una ragazza con le mani arrossate dalla lisciva sta pregando. Dev\'essere Lucia.' });
+      if (c.sa('matteo_donna') && !c.sa('casse_pesanti')) r.push({ io: 'Mi torna in mente la storia del copista scappato con una lavandaia.' });
+      return r;
+    },
+    punti: function (c) {
+      var m = { portale: ['esci'], panche: ['dormi', 'calma'], sagrestia: ['medico'] };
+      if (c.momento !== 'notte' && !luciaCon(c)) m.lucia = ['lucia'];
+      return m;
+    },
+    dove: { lucia: 236, dormi: 556, calma: 556, medico: 1366 },
+    gesti: { medico: 'paga' },
+    guarda: {
+      fonte: 'L\'acqua santa è torbida. Ci bagnano le dita anche i marinai che non credono a niente.',
+      lucia: 'Prega a mezza voce, con gli occhi chiusi.',
+      exvoto: 'Tavolette dipinte da chi è scampato al mare: la tempesta, gli scogli, l\'uomo in acqua, e in un angolo la Madonna che li salva. Sotto, tre lettere: P.G.R., per grazia ricevuta.',
+      nave: 'Una nave in miniatura appesa alle catene. L\'ha portata un equipaggio tornato vivo, per voto.',
+      quadro: 'San Nicola, il protettore dei marinai. Con una mano benedice il mare, con l\'altra tiene il pastorale.',
+      candele: 'Una candela costa un soldo. Le monete mi servono per altro.',
+      altare: 'La Madonna dei marinai, col manto azzurro annerito dal fumo delle candele.',
+      sagrestia: 'La porta della sagrestia. Dietro, dicono, c\'è il medico degli annegati.'
+    },
+    prima: {
+      dormi: sullaPanca('Sei ore dopo.'),
+      calma: sullaPanca('Un\'ora dopo.'),
+      medico: function (R) { return R.passaTempo('Un\'ora dopo. Il medico degli annegati ha le mani grandi e fredde.'); }
+    }
+  };
+  S.lucia = {
+    palco: 'resta', sempre: true,
+    testo: function (c) {
+      var r = [
+        { fai: function (R) { R.chiesa({ lucia: 'parla' }); } },
+        { did: 'Le do il biglietto di Matteo. Lo legge due volte, poi se lo stringe al petto.' },
+        { chi: 'lucia', t: 'Matteo ricopiava le bolle di Grimani per la capitaneria. Diceva che i pesi non tornavano: troppo pesanti, per essere tessuti.' },
+        { chi: 'lucia', t: 'Gliel\'avevo detto, di lasciar perdere.' },
+        { did: 'Si asciuga gli occhi col dorso della mano.' },
+        { chi: 'lucia', t: 'Bressan, l\'archivista, sa tutto. Ha paura: suo figlio deve dei soldi all\'usuraio di Grimani.' },
+        { did: 'Poi mi mette in mano una casacca da facchino, grigia di polvere.' },
+        { chi: 'lucia', t: 'Era di mio padre. Con questa addosso, sulla banchina nessuno ti guarda due volte.' }
+      ];
+      if (c.sa('matteo_donna')) r.push({ tu: 'Al porto dicono che Matteo è scappato con una lavandaia.' }, { did: 'Sorride appena.' }, { chi: 'lucia', t: 'La lavandaia sono io. E Matteo non è scappato da nessuna parte.' });
+      return r;
+    },
+    punti: { lucia: '*' }, apriScelte: true
+  };
+  S.lucia_viene = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { chi: 'lucia', t: 'Conosco il nostromo della *Santa Rita* da quando ero bambina. E so nuotare meglio di tuo fratello.' },
+      { chi: 'lucia', t: 'Ma se mi fai finire in cella, torno a lavare i panni e non mi vedi più.' },
+      { fai: function (R) { R.chiesa({ lucia: null }); } }
     ]
   };
 

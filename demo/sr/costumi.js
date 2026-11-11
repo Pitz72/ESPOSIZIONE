@@ -239,6 +239,7 @@
     scaricatore1: { abito: { top: 'camiciotto_blu', bottom: 'brache', shoes: 'zoccoli', head: 'cappello', body: 'nero' }, scala: [1.12, 1.02] },
     scaricatore2: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'rasato' }, scala: [1.06, 0.98] },
     ubriaco: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'anziano' }, scala: [1.02, 0.96] },
+    pescatore: { abito: { top: 'camiciotto_blu', bottom: 'brache_ocra', shoes: 'zoccoli', head: 'zucchetto', body: 'anziano' }, scala: [1, 0.95] },
     avventore: { abito: { top: 'giubba_verde', bottom: 'brache', shoes: 'scarpe', head: 'cappello', body: 'grigio' }, scala: [1, 1] }
   };
 })();
