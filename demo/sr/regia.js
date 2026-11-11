@@ -352,6 +352,8 @@
     get palco() { return K.attivo; }, io: io,
     bressan: function (g) { K.palchi.archivio.scena = K.palchi.archivio.scena || {}; K.palchi.archivio.scena.bressan = g; },
     ronda: function (v) { K.palchi.cortile.scena = K.palchi.cortile.scena || {}; K.palchi.cortile.scena.ronda = v; },
+    /* al Gallo: { zeno: { sporge }, teodoro: 'esce' }; si somma a ciò che c'era */
+    gallo: function (o) { var s = K.palchi.gallo.scena = K.palchi.gallo.scena || {}; for (var k in o) s[k] = o[k]; },
     /* il tempo che passa: buio, una didascalia, di nuovo luce */
     passaTempo: function (testo) {
       UI.velo(true);
@@ -482,6 +484,8 @@
     pause: function (v) { fermo = v !== false; },
     step: function (dt, n) { for (var i = 0; i < (n || 1); i++) { aggiorna(dt); disegna(dt); } },
     avanti: function () { return avanti(true); },
-    punto: punto, scegli: function (id) { return avvia(scelta(id)); }, ore: prova6, tutte: tutteLeScelte
+    punto: punto, scegli: function (id) { return avvia(scelta(id)); }, ore: prova6, tutte: tutteLeScelte,
+    /* solo per le prove: porta la partita in una scena senza passare dalle regole (gli effetti d'ingresso non si applicano) */
+    salta: function (id, fatti) { partita = E.clona(partita); partita.scena = id; for (var k in fatti || {}) partita.fatti[k] = fatti[k]; return entra(corrente.id); }
   };
 })();

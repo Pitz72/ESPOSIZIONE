@@ -123,5 +123,37 @@ window.SRPose = (function () {
     return P;
   }
 
-  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, gesto: gesto };
+  /* seduto a un tavolo con gli avambracci sul piano; ogni tanto beve. Il personaggio sta in piedi a x=0:
+   * seduto, il bacino va a x=-24, quindi la panca va messa lì e il bordo del tavolo verso x=+10.
+   * o: { fase, piano: altezza del tavolo, ogni: secondi fra un sorso e l'altro, dorme: la testa sulle braccia, testa: gradi } */
+  function alTavolo(tempo, o) {
+    o = o || {};
+    var f = o.fase || 0, P = Poses.sit(1, 0, tempo + f * 10), rx = P.root[0], ry = P.root[1], piano = o.piano || 76;
+    if (o.dorme) {
+      P.a.chest = -40 + 0.8 * Math.sin(tempo * 0.9 + f); R.headLook(P, -32);
+      R.armIK(P, 'F', [rx + 44, piano + 5], 160); R.armIK(P, 'N', [rx + 40, piano + 7], 165);
+      return P;
+    }
+    var ogni = o.ogni || 9, ph = ((tempo + f * 7) % ogni) / ogni, bv = gesto(clamp((ph - 0.72) / 0.28, 0, 1), 0.3, 0.35);
+    P.a.chest += 3 * bv;
+    R.headLook(P, (o.testa || 0) + 10 * bv + 2 * Math.sin(tempo * 0.7 + f));
+    R.armIK(P, 'F', [rx + 42, piano + 4], 82);
+    R.armIK(P, 'N', lerp2([rx + 47, piano + 5], [rx + 22, ry + 64], bv), lerp(84, 160, bv));
+    return P;
+  }
+
+  /* l'oste dietro il banco: asciuga un boccale; o.sporge: 0..1 si sporge sul banco per parlare a bassa voce.
+   * Restituisce la posa con .mano, il punto dove sta il boccale (spazio del personaggio) */
+  function asciuga(tempo, o) {
+    o = o || {};
+    var sp = ease(o.sporge || 0), P = fermo(tempo, { fase: 0.3, testa: -8 + 9 * sp }), rx = P.root[0], ry = P.root[1];
+    P.root[0] += 4 * sp; P.a.chest -= 12 * sp; rx = P.root[0];
+    var giro = 1 - sp, c = [Math.cos(tempo * 4.4) * 3 * giro, Math.sin(tempo * 4.4) * 2 * giro], base = [rx + 22 + 6 * sp, ry + 16 - 6 * sp];
+    R.armIK(P, 'F', [base[0] + 1, base[1] + 1], 88);
+    R.armIK(P, 'N', [base[0] + 4 + c[0], base[1] + 3 + c[1]], 80);
+    P.mano = [base[0] + 1, base[1] - 4];
+    return P;
+  }
+
+  return { fermo: fermo, gesticola: gesticola, china: china, reazione: reazione, conLanterna: conLanterna, accendi: accendi, forza: forza, scrivano: scrivano, alTavolo: alTavolo, asciuga: asciuga, gesto: gesto };
 })();

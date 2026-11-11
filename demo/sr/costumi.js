@@ -231,6 +231,14 @@
     zeno: { abito: { top: 'camiciotto', bottom: 'brache', shoes: 'scarpe', body: 'zeno' }, scala: [1.14, 0.98] },
     teodoro: { abito: { top: 'giubba_verde', bottom: 'brache_stivali', shoes: 'stivali', body: 'teodoro' }, scala: [0.97, 1] },
     serra: { abito: { top: 'giubba_blu', bottom: 'brache_stivali', shoes: 'stivali', body: 'serra' }, scala: [1.02, 1] },
-    nostromo: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'nostromo' }, scala: [1.08, 1] }
+    nostromo: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'nostromo' }, scala: [1.08, 1] },
+    /* le comparse: gente di sfondo senza una testa propria (usano le varianti vecchie del corpo); non parlano da vicino */
+    marinaio1: { abito: { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto', body: 'rasato' }, scala: [1.08, 1] },
+    marinaio2: { abito: { top: 'camiciotto', bottom: 'brache_ocra', shoes: 'scarpe', head: 'berretto_blu', body: 'nero' }, scala: [1, 0.97] },
+    marinaio3: { abito: { top: 'giubba_blu', bottom: 'braghe', shoes: 'stivali', head: 'zucchetto', body: 'grigio' }, scala: [1.04, 1.01] },
+    scaricatore1: { abito: { top: 'camiciotto_blu', bottom: 'brache', shoes: 'zoccoli', head: 'cappello', body: 'nero' }, scala: [1.12, 1.02] },
+    scaricatore2: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'rasato' }, scala: [1.06, 0.98] },
+    ubriaco: { abito: { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', body: 'anziano' }, scala: [1.02, 0.96] },
+    avventore: { abito: { top: 'giubba_verde', bottom: 'brache', shoes: 'scarpe', head: 'cappello', body: 'grigio' }, scala: [1, 1] }
   };
 })();

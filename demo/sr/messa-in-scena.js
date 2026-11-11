@@ -17,6 +17,9 @@ window.MessaInScena = (function () {
     bressan: { nome: function (c) { return c.conosce('bressan') ? 'Bressan' : 'L\'archivista'; }, costume: 'bressan', sfondo: '#6B5238' },
     facchino: { nome: 'Il facchino', costume: 'facchino', sfondo: '#4E5A48' },
     carceriere: { nome: 'Il carceriere', costume: 'carceriere', sfondo: '#3E3A44' },
+    zeno: { nome: 'Zeno', costume: 'zeno', sfondo: '#5A4632' },
+    marinaio: { nome: 'Un marinaio della Santa Rita', costume: 'marinaio1', sfondo: '#3F4A5E' },
+    compare: { nome: 'Il compare', costume: 'marinaio2', sfondo: '#4E5A48' },
     guardia: { nome: 'La ronda' }
   };
 
@@ -81,6 +84,111 @@ window.MessaInScena = (function () {
       { chi: 'facchino', t: 'L\'hanno visto al Gallo con una donna, qualche sera fa. Sarà scappato con lei.' },
       { io: 'Matteo non scapperebbe mai di casa.' },
       { fai: function (R) { R.palco.scena.facchino = null; } }
+    ]
+  };
+
+  /* ---------------- la taverna del Gallo ---------------- */
+  var galloVisto = false;
+  function teodoroQui(c) { return c.fatto('teodoro_cerca') && !c.fatto('teodoro_fuori'); }
+  function origlia() { return function (tempo, k) { return SRPose.fermo(tempo, { braccia: 'conserte', testa: -6 * k, curvo: 0.3 * k }); }; }
+  S.gallo = {
+    palco: 'gallo', arrivo: 'porta',
+    testo: function (c) {
+      var r = [];
+      if (!galloVisto) {
+        galloVisto = true;
+        r.push({ io: 'Il Gallo. Una stanza bassa, il fumo del camino che non trova la cappa, l\'odore del vino girato.' }, { io: 'Dietro il banco Zeno asciuga i boccali. Mi conosce da quando ero un ragazzino.' });
+      }
+      r.push({ io: {
+        alba: 'All\'alba è quasi vuoto. C\'è solo uno che dorme con la testa sul tavolo, e Zeno che guarda chi entra.',
+        giorno: 'Di giorno ci sono gli scaricatori in pausa e qualche marinaio senza nave.',
+        sera: 'Di sera è pieno da scoppiare. Parlano tutti, non ascolta nessuno.',
+        notte: 'Di notte restano gli ubriachi, e chi di giorno non vuole farsi vedere.'
+      }[c.momento] });
+      if (c.sa('marinai_santa_rita') && c.momento !== 'alba') r.push({ io: 'Al tavolo in fondo bevono i marinai della *Santa Rita*.' });
+      if (teodoroQui(c)) r.push({ io: 'Accanto al camino, l\'uomo con la cicatrice sul mento non mi toglie gli occhi di dosso. Teodoro, il Pesce.' });
+      return r;
+    },
+    punti: function (c) {
+      var m = { porta: ['esci'], zeno: ['oste', 'compra', 'ascolta_zeno'], angolo: ['ascolta'], tavolo: ['lavandaia'] };
+      if (c.momento !== 'alba') m.marinai = ['ascolta'];
+      return m;
+    },
+    dove: { oste: 640, compra: 640, ascolta_zeno: 640, ascolta: 1164, lavandaia: 960 },
+    guarda: {
+      camino: 'Il fuoco tira male. Metà del fumo resta qua dentro, sotto le travi.',
+      botti: 'Zeno giura che è vino di Pantelleria. Sa di aceto.',
+      tavolo: function (c) {
+        return { alba: 'Dorme con la faccia fra i boccali. Non lo sveglierebbe una cannonata.', giorno: 'Scaricatori. Parlano di paghe e di schiene rotte.', sera: 'Giocano a carte e litigano sui punti.', notte: 'Uno dorme. L\'altro guarda la porta.' }[c.momento];
+      },
+      marinai: function (c) { return c.sa('marinai_santa_rita') ? 'I marinai della *Santa Rita*. Parlano solo fra loro, a voce bassa.' : 'Marinai. Bevono e parlano fitto, chini sul tavolo.'; },
+      teodoro: function (c) { return teodoroQui(c) ? 'Non beve. Guarda la porta, e ogni tanto guarda me.' : null; }
+    },
+    prima: {
+      compra: function (R) { return R.gesto(function (t) { return Poses.press(t, [30, 108], 70); }, 1.1); }
+    },
+    pensa: {
+      ascolta: 'Dall\'angolo il tavolo in fondo è a due passi. Basta che nessuno si chieda perché non bevo.',
+      ascolta_zeno: 'Zeno può tenerli occupati. Ma se va storto, ci va di mezzo lui.',
+      oste: 'Zeno mi vuole bene. Ma campa anche di quello che non dice.'
+    },
+    tenta: {
+      ascolta: origlia, ascolta_zeno: origlia,
+      oste: function () { return function (tempo, k) { return SRPose.china(tempo, 0.25 * k, [22, 108]); }; }
+    }
+  };
+  S.voci_vere = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { did: 'Al tavolo in fondo, un marinaio della *Santa Rita* si vanta col compare.' },
+      { chi: 'marinaio', t: '…e il nostromo dice che il ragazzino sa leggere. Figurati.' },
+      { chi: 'marinaio', t: 'L\'abbiamo legato in stiva come un vitello. A Tunisi ci pensa Grimani.' },
+      { chi: 'marinaio', t: 'Il capitano non vuole grane. Morti a bordo non ne vuole: e allora che se lo tenga vivo.' },
+      { did: 'Il compare ride.' },
+      { io: 'Stringo il bordo della botticella finché non mi fanno male le dita.' }
+    ]
+  };
+  S.voci_false = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { io: 'Sento soltanto chiacchiere. Una rissa al molo nuovo, il prezzo del sale.' },
+      { chi: 'compare', t: 'E il copista? Quello è scappato con una lavandaia, altro che.' },
+      { did: 'Ridono tutti.' },
+      { io: 'Nessuno sa niente di preciso.' }
+    ]
+  };
+  S.notato = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { io: 'Mi accorgo troppo tardi che un uomo con una cicatrice sul mento mi sta guardando.' },
+      { fai: function (R) { R.gallo({ teodoro: 'esce' }); return R.attendi(1.2); } },
+      { did: 'Quando alzo gli occhi, sorride, ed esce.' },
+      { fai: function (R) { R.gallo({ zeno: { sporge: 1 } }); } },
+      { did: 'Zeno mi versa da bere senza che glielo chieda.' },
+      { chi: 'zeno', t: 'Quello era Teodoro, il Pesce.' },
+      { chi: 'zeno', t: 'Cerca chi fa domande sul copista. C\'è una taglia.' },
+      { fai: function (R) { R.gallo({ zeno: {} }); } }
+    ]
+  };
+  S.oste = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { fai: function (R) { R.gallo({ zeno: { sporge: 0.4 } }); } },
+      { did: 'Zeno asciuga un boccale con uno straccio più sporco del boccale.' },
+      { chi: 'zeno', t: 'Il copista? Veniva qui a scrivere le lettere dei marinai che non sanno scrivere.' },
+      { chi: 'zeno', t: 'L\'ultima sera è uscito con due uomini della *Santa Rita*. Non mi sembrava contento.' },
+      { fai: function (R) { R.gallo({ zeno: { sporge: 1 } }); } },
+      { did: 'Abbassa la voce.' },
+      { chi: 'zeno', t: 'E stai attento a Teodoro il Pesce. Qualcuno ha messo una taglia su chi fa troppe domande sul ragazzo.' },
+      { fai: function (R) { R.gallo({ zeno: {} }); } }
+    ],
+    prima: { torna: function (R) { return R.gesto(function (t) { return Poses.press(t, [30, 108], 70); }, 1.1); } }
+  };
+  S.oste_muto = {
+    palco: 'resta', sempre: true, auto: 'torna',
+    testo: [
+      { did: 'Zeno fa finta di non sentire. Asciuga lo stesso boccale da un minuto.' },
+      { io: 'Ma ogni volta che la porta si apre ed entra qualcuno della *Santa Rita*, lo vedo irrigidirsi.' }
     ]
   };
 
