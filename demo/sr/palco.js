@@ -6,6 +6,9 @@ window.Palco = (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   var VW = 1120, VH = 630, SU = 84, GIU = 126, ALT = VH - SU - GIU, SUOLO = 414;   // SUOLO: y di schermo della linea su cui si cammina
+  /* Quanto è larga l'inquadratura. Un centimetro del luogo vale ZOOM unità di schermo: a 0,8 una persona alta 178 cm
+   * occupa un terzo della fascia, e nella fascia entrano 14 metri in larghezza e più di 4 in altezza sopra il suolo. */
+  var ZOOM = 0.8;
   var lerp = Rig.lerp, clamp = Rig.clamp;
 
   /* ---------- attrezzi ---------- */
@@ -105,7 +108,9 @@ window.Palco = (function () {
     cam = camVuole(attivo.limiti ? (attivo.limiti[0] + attivo.limiti[1]) / 2 : 0);
     return attivo;
   }
-  function camVuole(x) { var W = attivo.W; return W <= VW ? -(VW - W) / 2 : clamp(x - VW / 2, 0, W - VW); }
+  function zoom() { return (attivo && attivo.zoom) || ZOOM; }
+  function largo() { return VW / zoom(); }   // quanti centimetri del luogo entrano nell'inquadratura
+  function camVuole(x) { var W = attivo.W, lw = largo(); return W <= lw ? -(lw - W) / 2 : clamp(x - lw / 2, 0, W - lw); }
   function segui(x, dt) {
     var v = camVuole(x);
     if (dt == null) { cam = v; scosto = scostoVuole; return; }
@@ -129,17 +134,17 @@ window.Palco = (function () {
     var luce = stato.da && stato.k < 1 ? fondi(P.luci[stato.da], P.luci[stato.momento], Rig.ease(stato.k)) : P.luci[stato.momento];
     if (luce.cielo) for (var i = 0; i < 3; i++) set(L.stop[i], 'stop-color', luce.cielo[i]);
     set(L.tinta, 'fill', luce.tinta); set(L.tinta, 'opacity', luce.forza.toFixed(3));
-    var cam = camOra();
-    var tr = 'translate(' + (-cam).toFixed(2) + ' ' + SUOLO + ')';
+    var cam = camOra(), z = zoom(), sc = ') scale(' + z + ')';
+    var tr = 'translate(' + (-cam * z).toFixed(2) + ' ' + SUOLO + sc;
     set(L.mondo, 'transform', tr); set(L.buchi, 'transform', tr); set(L.bagliori, 'transform', tr); set(L.sopra, 'transform', tr); set(L.sagome, 'transform', tr); set(L.davanti, 'transform', tr); set(L.punti, 'transform', tr);
-    set(L.lontano, 'transform', 'translate(' + (-cam * (P.parLontano || 0.12)).toFixed(2) + ' ' + SUOLO + ')');
-    set(L.medio, 'transform', 'translate(' + (-cam * (P.parMedio || 0.45)).toFixed(2) + ' ' + SUOLO + ')');
-    set(L.vicino, 'transform', 'translate(' + (-cam * (P.parVicino || 1.3)).toFixed(2) + ' ' + SUOLO + ')');
+    set(L.lontano, 'transform', 'translate(' + (-cam * z * (P.parLontano || 0.12)).toFixed(2) + ' ' + SUOLO + sc);
+    set(L.medio, 'transform', 'translate(' + (-cam * z * (P.parMedio || 0.45)).toFixed(2) + ' ' + SUOLO + sc);
+    set(L.vicino, 'transform', 'translate(' + (-cam * z * (P.parVicino || 1.3)).toFixed(2) + ' ' + SUOLO + sc);
     if (!P.interno) {
       set(L.nebbia, 'opacity', stato.nebbia.toFixed(3));
       if (stato.nebbia > 0.01) L.q('#neb-' + P.id).setAttribute('transform', 'translate(' + (((t * 14) % 2200) - cam * 0.6).toFixed(1) + ' 0)');
     }
-    var S = { t: t, dt: dt, cam: cam, luce: luce, momento: stato.momento, nebbia: stato.nebbia };
+    var S = { t: t, dt: dt, cam: cam, largo: largo(), luce: luce, momento: stato.momento, nebbia: stato.nebbia };
     for (var k in extra || {}) S[k] = extra[k];
     if (P.aggiorna) P.aggiorna(S, L, P);
   }
@@ -154,10 +159,10 @@ window.Palco = (function () {
   function daSchermo(ev) {
     var p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
     var q = p.matrixTransform(svg.getScreenCTM().inverse());
-    return { x: q.x + camOra(), y: q.y - SUOLO, sx: q.x, sy: q.y };
+    return { x: q.x / zoom() + camOra(), y: (q.y - SUOLO) / zoom(), sx: q.x, sy: q.y };
   }
   /* dalle coordinate del luogo a quelle dello schermo, in frazioni (0..1) del riquadro */
-  function aSchermo(x, y) { return { u: (x - camOra()) / VW, v: (y + SUOLO) / VH }; }
+  function aSchermo(x, y) { return { u: (x - camOra()) * zoom() / VW, v: (y * zoom() + SUOLO) / VH }; }
 
   /* ---------- lumi ---------- */
   /* Un lume: la fiamma, l'alone, e il buco che apre nel velo scuro. o: { raggio, colore del gradiente, giu, forza, senzaFiamma } */
@@ -216,6 +221,6 @@ window.Palco = (function () {
     el: el, r: r, pg: pg, ci: ci, ell: ell, rng: rng, hex: hex, mixc: mixc, set: set, fondi: fondi,
     definisci: definisci, monta: monta, attiva: attiva, segui: segui, scosta: scosta, momento: momento, nebbia: nebbia, aggiorna: aggiorna, punti: punti,
     daSchermo: daSchermo, aSchermo: aSchermo, Attore: Attore, lume: lume, lumeAcceso: lumeAcceso,
-    get cam() { return camOra(); }, get attivo() { return attivo; }, palchi: palchi, stato: stato
+    get cam() { return camOra(); }, get largo() { return largo(); }, get attivo() { return attivo; }, palchi: palchi, stato: stato
   };
 })();

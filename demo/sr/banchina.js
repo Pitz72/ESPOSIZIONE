@@ -4,7 +4,14 @@
 (function () {
   'use strict';
   var K = Palco, r = K.r, pg = K.pg, ci = K.ci, ell = K.ell, el = K.el, set = K.set;
-  var W = 2800, MOLO = 1380;
+  /* Il disegno di questo luogo è scritto in «unità di disegno»: una vale D centimetri. Così le misure sono vere
+   * (la porta della taverna due metri, un piano quasi quattro) senza riscrivere ogni numero. Ciò che usa la regia
+   * (punti, arrivi, lumi, attori) è in centimetri: lo converte cm(). */
+  var D = 1.55, WD = 2800, MOLO = 1380, W = Math.round(WD * D);
+  function cm(v) { return Math.round(v * D); }
+  function inScala(html) { return '<g transform="scale(' + D + ')">' + html + '</g>'; }
+  function puntiCm(o) { var q = {}, k, p; for (k in o) { p = o[k]; q[k] = { x: cm(p.x), y: cm(p.y), w: cm(p.w), h: cm(p.h), nome: p.nome, sta: cm(p.sta), dir: p.dir }; } return q; }
+  function arriviCm(o) { var q = {}, k; for (k in o) q[k] = [cm(o[k][0]), o[k][1]]; return q; }
 
   /* ---------- pezzi ricorrenti ---------- */
   function finestra(x, y, w, h, vetro) {
@@ -20,9 +27,9 @@
   function palo(x, alto) { return r(x - 3, -alto, 6, alto - 4, '#4A3828') + r(x - 3, -alto, 2, alto - 4, '#5E4A36') + r(x, -alto - 2, 22, 4, '#3E3A36') + r(x + 18, -alto + 2, 2, 8, '#3E3A36') + r(x + 13, -alto + 10, 12, 16, '#3E3A36') + r(x + 15, -alto + 12, 8, 12, '#5A5046'); }
 
   K.definisci('banchina', {
-    W: W, limiti: [70, 2690], parLontano: 0.1, parMedio: 0.42, parVicino: 1.3,
-    suolo: 14,   // chi cammina sta 24 cm davanti alle facciate: fra i piedi e il muro si vede il selciato
-    punti: {
+    W: W, limiti: [cm(70), cm(2690)], parLontano: 0.1, parMedio: 0.42, parVicino: 1.3,
+    suolo: 18,   // chi cammina sta 33 cm davanti alle facciate: fra i piedi e il muro si vede il selciato
+    punti: puntiCm({
       capitaneria: { x: 192, y: -196, w: 100, h: 196, nome: 'La capitaneria del porto', sta: 242 },
       vicolo: { x: 424, y: -250, w: 92, h: 250, nome: 'Il vicolo dei magazzini', sta: 470 },
       gallo: { x: 630, y: -150, w: 80, h: 150, nome: 'La taverna del Gallo', sta: 670 },
@@ -32,9 +39,9 @@
       reti: { x: 1450, y: -200, w: 230, h: 150, nome: 'Le reti', sta: 1560 },
       gru: { x: 1790, y: -310, w: 220, h: 300, nome: 'La gru', sta: 1760, dir: 1 },
       passerella: { x: 2486, y: -200, w: 136, h: 200, nome: 'La passerella della Santa Rita', sta: 2466, dir: 1 },
-      santarita: { x: 2250, y: -320, w: 230, h: 200, nome: 'La Santa Rita', sta: 2230, dir: 1 }
-    },
-    entra: { inizio: [820, 1], capitaneria: [242, 1], vicolo: [470, 1], gallo: [670, 1], scalinata: [950, 1], torre: [1315, 1], passerella: [2440, -1] },
+      santarita: { x: 2250, y: -290, w: 230, h: 170, nome: 'La Santa Rita', sta: 2230, dir: 1 }
+    }),
+    entra: arriviCm({ inizio: [820, 1], capitaneria: [242, 1], vicolo: [470, 1], gallo: [670, 1], scalinata: [950, 1], torre: [1315, 1], passerella: [2440, -1] }),
 
     costruisci: function (L, P) {
       var s, i, x;
@@ -45,7 +52,7 @@
         r(1046, -150, 9, 36, '#D8D2C2') + r(1043, -156, 15, 7, '#3E3A36') + r(1047, -162, 7, 6, '#E9E3D2') +
         pg('420,-80 426,-100 452,-100 460,-80', '#5A6E86') + pg('436,-100 438,-132 456,-104', '#C4CED6') +
         pg('610,-80 614,-92 630,-92 634,-80', '#5A6E86') + pg('620,-92 621,-112 632,-94', '#C4CED6');
-      L.lontano.innerHTML = s;
+      L.lontano.innerHTML = inScala(s);
       P.faro = K.lume(L, 0, 0, { raggio: 60, giu: 0, grad: 'gFreddo', senzaFiamma: true });   // lo sposta aggiorna(), perché sta su uno strato che scorre piano
 
       /* ----- medio: i tetti e il campanile dietro le case; oltre il molo, gli alberi delle barche ----- */
@@ -59,7 +66,7 @@
         s += r(x, -h - 14, 4, h, '#4A3B30') + r(x - 26, -h + 12, 56, 3, '#4A3B30') + pg((x - 24) + ',' + (-h + 15) + ' ' + (x + 28) + ',' + (-h + 15) + ' ' + (x + 20) + ',' + (-h + 26) + ' ' + (x - 18) + ',' + (-h + 26), '#D8CFB8') +
           '<path d="M' + (x + 2) + ' ' + (-h - 10) + 'L' + (x - 30) + ' -14M' + (x + 2) + ' ' + (-h - 10) + 'L' + (x + 34) + ' -14" stroke="#3A2E26" stroke-width=".8" fill="none"/>';
       }
-      L.medio.innerHTML = s;
+      L.medio.innerHTML = inScala(s);
 
       /* ----- fondo: le facciate ----- */
       s = '';
@@ -100,10 +107,11 @@
       s += r(1146, -156, 88, 146, '#6B4B33') + r(1152, -150, 76, 140, '#5A4030') + r(1189, -150, 2, 140, '#3E2C20') + r(1156, -96, 68, 4, '#3E2C20') +
         r(1008, -150, 4, 140, '#5A4030') + r(1100, -150, 4, 140, '#5A4030');
       for (i = 0; i < 6; i++) s += pg((1000 + i * 18.6) + ',-152 ' + (1018.6 + i * 18.6) + ',-152 ' + (1020 + i * 20.6 - 6.2) + ',-128 ' + (994 + i * 20.6) + ',-128', i % 2 ? '#E6DFCC' : '#C9423A');
-      s += r(992, -129, 124, 3, '#8E3B2E') + '<g id="ban-dietroBanco"></g>' +
-        '<g id="ban-banco">' + r(1012, -78, 92, 6, '#7A5C40') + r(1016, -72, 4, 62, '#5E4530') + r(1096, -72, 4, 62, '#5E4530') + r(1012, -72, 92, 22, '#6B5238') +
-        '<g id="ban-pesce">' + cassa(1018, -78, 36, 14, '#8E6E4A') + cassa(1060, -78, 38, 16, '#8E6E4A') +
-        ell(1028, -93, 9, 3, '#C4CED6') + ell(1042, -94, 9, 3, '#AEBBC6') + ell(1070, -95, 10, 3.2, '#C4CED6') + ell(1086, -96, 9, 3, '#D4DCE2') + '</g></g>';
+      /* il pescivendolo sta dietro il banco: il suo gruppo è in centimetri, quindi annulla la scala del disegno */
+      s += r(992, -129, 124, 3, '#8E3B2E') + '<g id="ban-dietroBanco" transform="scale(' + (1 / D) + ')"></g>' +
+        '<g id="ban-banco">' + r(1012, -55, 92, 4.5, '#7A5C40') + r(1016, -51, 3, 41, '#5E4530') + r(1097, -51, 3, 41, '#5E4530') + r(1012, -51, 92, 14, '#6B5238') +
+        '<g id="ban-pesce">' + cassa(1018, -55, 36, 10, '#8E6E4A') + cassa(1060, -55, 38, 11, '#8E6E4A') +
+        ell(1028, -66, 9, 2.4, '#C4CED6') + ell(1042, -66.6, 9, 2.4, '#AEBBC6') + ell(1070, -67.4, 10, 2.6, '#C4CED6') + ell(1086, -68, 9, 2.4, '#D4DCE2') + '</g></g>';
       /* la torre della guardia */
       s += r(1262, -330, 106, 320, '#A9A294') + r(1262, -330, 16, 320, '#98917F') + r(1352, -330, 16, 320, '#BDB6A6') + r(1256, -30, 118, 20, '#8F8878') +
         pg('1286,-10 1286,-104 1296,-122 1315,-130 1334,-122 1344,-104 1344,-10', '#7F786A') + pg('1292,-10 1292,-102 1300,-116 1315,-122 1330,-116 1338,-102 1338,-10', '#3E2C20') +
@@ -138,23 +146,23 @@
         '<path d="M2492 -74Q2550 -150 2606 -236" stroke="#3A2E26" stroke-width="1.6" fill="none"/>' + r(2488, -78, 5, 74, '#4A3828') + r(2602, -240, 4, 56, '#33241A');
 
       /* ----- il bordo della banchina e l'acqua ----- */
-      s += r(0, 34, W, 60, '#4F7FA6') + '<g id="ban-onde" fill="#8FB4D0" opacity=".5"></g>' +
+      s += r(0, 34, WD, 60, '#4F7FA6') + '<g id="ban-onde" fill="#8FB4D0" opacity=".5" transform="scale(' + (1 / D) + ')"></g>' +
         r(0, -10, MOLO, 36, '#A89F8E') + r(0, 23, MOLO, 3, '#C4BBA8') + r(0, 26, MOLO, 34, '#7C7466') + r(0, 42, MOLO, 1.6, '#6A6256') + r(0, 54, MOLO, 7, '#4E5A48') +
-        r(MOLO, -10, W - MOLO, 36, '#9A7B58') + r(MOLO, 23, W - MOLO, 11, '#6B5238') + r(MOLO, 34, W - MOLO, 26, '#1C2530');
+        r(MOLO, -10, WD - MOLO, 36, '#9A7B58') + r(MOLO, 23, WD - MOLO, 11, '#6B5238') + r(MOLO, 34, WD - MOLO, 26, '#1C2530');
       for (x = 30; x < MOLO; x += 62) s += r(x, -10, 1.5, 33, '#978E7D');
       for (x = 60; x < MOLO; x += 124) s += r(x, 34, 1.5, 9, '#6A6256');
-      for (x = MOLO + 28; x < W; x += 30) s += r(x, -10, 1.2, 33, '#7E6446');
-      for (x = MOLO + 20; x < W; x += 140) s += r(x, 30, 14, 60, '#4A3828') + r(x, 30, 4, 60, '#5E4A36');
+      for (x = MOLO + 28; x < WD; x += 30) s += r(x, -10, 1.2, 33, '#7E6446');
+      for (x = MOLO + 20; x < WD; x += 140) s += r(x, 30, 14, 60, '#4A3828') + r(x, 30, 4, 60, '#5E4A36');
       for (x = 150; x < MOLO; x += 290) s += '<circle cx="' + x + '" cy="40" r="5" fill="none" stroke="#3E3A36" stroke-width="2"/>';
-      L.fondo.innerHTML = s;
+      L.fondo.innerHTML = inScala(s);
 
       /* ----- primo piano: ciò che sta fra chi cammina e noi ----- */
       /* tutto ciò che sta qui è sul ciglio della banchina, più avanti di chi cammina */
-      s = '<g transform="translate(0 14)">' + cassa(1236, 4, 40, 30, '#7E6040') + botte(1180, 6, 40) +
+      s = '<g transform="translate(0 12)">' + cassa(1236, 4, 40, 30, '#7E6040') + botte(1180, 6, 40) +
         '<g id="ban-braciere">' + pg('1196,6 1200,-14 1228,-14 1232,6', '#2E2823') + r(1198, -18, 32, 5, '#3E3A36') + r(1203, 6, 3, 6, '#2E2823') + r(1222, 6, 3, 6, '#2E2823') + '</g>' +
         palo(1620, 214) + palo(2060, 214) + bitta(1760) + bitta(2460) +
         '<path d="M1760 -24Q1700 30 1640 26" stroke="#5E4A36" stroke-width="3" fill="none"/>' + cassa(1500, 8, 54, 36) + cassa(1512, -28, 34, 24, '#7E6040') + '</g>';
-      L.primo.innerHTML = s;
+      L.primo.innerHTML = inScala(s);
 
       /* ----- molto vicino: le bricole e una cima, nere ----- */
       s = '';
@@ -162,7 +170,7 @@
         s += pg((bx) + ',96 ' + (bx + 2) + ',-34 ' + (bx + 12) + ',-44 ' + (bx + 22) + ',-34 ' + (bx + 24) + ',96', '#0A0D13') + r(bx - 2, -8, 28, 7, '#0A0D13');
         if (k % 2 === 0) s += '<path d="M' + (bx + 24) + ' -4Q' + (bx + 70) + ' 70 ' + (bx + 190) + ' 96" stroke="#0A0D13" stroke-width="4" fill="none"/>';
       });
-      L.vicino.innerHTML = s;
+      L.vicino.innerHTML = inScala(s);
 
       /* ----- astri ----- */
       L.astri.innerHTML = '<g id="ban-stelle"></g>' + ci(900, K.SUOLO - 96, 30, '#FFF1D0', ' id="ban-sole"') + '<g id="ban-luna">' + ci(930, 150, 22, '#EFE9CF') + ci(938, 144, 19, '#93A8D8', ' id="ban-lunaOmbra"') + '</g>' +
@@ -173,13 +181,13 @@
 
       /* ----- le luci ----- */
       P.lumi = [
-        K.lume(L, 304, -150, { raggio: 125, forza: 0.8 }), K.lume(L, 724, -168, { raggio: 125, forza: 0.8 }), K.lume(L, 1354, -150, { raggio: 115, forza: 0.8 }),
-        K.lume(L, 1639, -182, { raggio: 150, giu: 100, forza: 0.85, davanti: true }), K.lume(L, 2079, -182, { raggio: 150, giu: 100, forza: 0.85, davanti: true }), K.lume(L, 2254, -322, { raggio: 100, giu: 20, forza: 0.8 }),
-        K.lume(L, 2490, -84, { raggio: 120, giu: 30, forza: 0.8 })
+        K.lume(L, cm(304), cm(-150), { raggio: 170, giu: 60, forza: 0.8 }), K.lume(L, cm(724), cm(-168), { raggio: 170, giu: 60, forza: 0.8 }), K.lume(L, cm(1354), cm(-150), { raggio: 160, giu: 60, forza: 0.8 }),
+        K.lume(L, cm(1639), cm(-184), { raggio: 200, giu: 150, forza: 0.85, davanti: true }), K.lume(L, cm(2079), cm(-184), { raggio: 200, giu: 150, forza: 0.85, davanti: true }), K.lume(L, cm(2254), cm(-322), { raggio: 140, giu: 30, forza: 0.8 }),
+        K.lume(L, cm(2490), cm(-84), { raggio: 160, giu: 50, forza: 0.8 })
       ];
-      P.brace = K.lume(L, 1214, -6, { raggio: 120, giu: 0, grad: 'gFuoco', senzaFiamma: true, forza: 0.85 });
+      P.brace = K.lume(L, cm(1214), cm(-8), { raggio: 160, giu: 0, grad: 'gFuoco', senzaFiamma: true, forza: 0.85 });
       /* i sostegni dei lumi a muro e il lume in cima alla passerella */
-      L.fondo.insertAdjacentHTML('beforeend', r(296, -160, 12, 3, '#3E3A36') + r(299, -158, 10, 16, '#3E3A36') + r(716, -178, 12, 3, '#3E3A36') + r(719, -176, 10, 16, '#3E3A36') +
+      L.fondo.firstChild.insertAdjacentHTML('beforeend', r(296, -160, 12, 3, '#3E3A36') + r(299, -158, 10, 16, '#3E3A36') + r(716, -178, 12, 3, '#3E3A36') + r(719, -176, 10, 16, '#3E3A36') +
         r(1346, -160, 12, 3, '#3E3A36') + r(1349, -158, 10, 16, '#3E3A36') + r(2485, -94, 10, 16, '#3E3A36'));
       /* finestre accese della taverna e della poppa, e i riflessi sull'acqua: sopra il velo */
       s = '<g id="ban-vetri" opacity="0">' + r(558, -122, 52, 48, '#FFC56A') + r(742, -122, 52, 48, '#FFC56A') + r(822, -122, 52, 48, '#FFB85A') +
@@ -190,21 +198,21 @@
         for (var k = 0; k < 4; k++) s += r(c[0] - 7 - k * 3, 62 + k * 7, 14 + k * 6, 2.6, c[1], ' opacity="' + (0.5 - k * 0.09) + '"');
       });
       s += '</g>';
-      L.sopra.insertAdjacentHTML("beforeend", s);
-      L.davanti.insertAdjacentHTML('beforeend', '<g transform="translate(0 14)"><g id="ban-fuoco" opacity="0">' + pg('1204,-18 1208,-30 1212,-22 1216,-36 1220,-24 1224,-30 1226,-18', '#FFB05A') + pg('1210,-18 1214,-27 1219,-18', '#FFE9B0') + '</g></g>');
+      L.sopra.insertAdjacentHTML('beforeend', inScala(s));
+      L.davanti.insertAdjacentHTML('beforeend', '<g transform="scale(' + D + ') translate(0 12)"><g id="ban-fuoco" opacity="0">' + pg('1204,-18 1208,-30 1212,-22 1216,-36 1220,-24 1224,-30 1226,-18', '#FFB05A') + pg('1210,-18 1214,-27 1219,-18', '#FFE9B0') + '</g></g>');
       /* la luna fa un chiarore largo su tutta la scena, più forte verso il mare */
-      P.chiaro = el('rect', { x: 0, y: -330, width: W, height: 430, fill: '#000', opacity: 0 }, L.buchi);
+      P.chiaro = el('rect', { x: 0, y: -520, width: W, height: 680, fill: '#000', opacity: 0 }, L.buchi);
 
       /* le onde: righe chiare che scivolano */
       var on = L.q('#ban-onde'), ro = K.rng(5);
       P.onde = [];
-      for (i = 0; i < 46; i++) P.onde.push({ n: el('rect', { height: 1.4 }, on), x: ro() * W, y: 62 + ro() * 28, w: 18 + ro() * 46, v: 4 + ro() * 9, f: ro() * 6 });
+      for (i = 0; i < 60; i++) P.onde.push({ n: el('rect', { height: 2 }, on), x: ro() * W, y: cm(62) + ro() * cm(26), w: 28 + ro() * 70, v: 6 + ro() * 13, f: ro() * 6 });
 
       /* ----- la gente del porto ----- */
       var A = P.attori;
-      A.pescivendolo = new K.Attore('pescivendolo', Costumi.pescivendolo); A.pescivendolo.entra(P, 1058, 1); A.pescivendolo.y = -6;
-      A.facchino = new K.Attore('facchino', Costumi.facchino); A.facchino.entra(P, 1186, -1);
-      A.facchino2 = new K.Attore('facchino2', Costumi.facchino2); A.facchino2.entra(P, 1252, -1);
+      A.pescivendolo = new K.Attore('pescivendolo', Costumi.pescivendolo); A.pescivendolo.entra(P, cm(1058), 1); A.pescivendolo.y = -6;
+      A.facchino = new K.Attore('facchino', Costumi.facchino); A.facchino.entra(P, cm(1186), -1);
+      A.facchino2 = new K.Attore('facchino2', Costumi.facchino2); A.facchino2.entra(P, cm(1252), -1);
       L.q('#ban-dietroBanco').appendChild(A.pescivendolo.g); A.pescivendolo.ombra.setAttribute('visibility', 'hidden');
     },
 
@@ -220,8 +228,8 @@
       set(L.q('#ban-riflessi'), 'opacity', (lamp * 0.8).toFixed(2));
       set(P.chiaro, 'opacity', (0.13 * lu.luna).toFixed(3));
       /* il faro gira: si vede solo col buio */
-      var fx = 1050 - S.cam * 0.1 + S.cam, giro = Math.max(0, Math.sin(t * 0.9));
-      P.faro.alone.setAttribute('cx', fx.toFixed(1)); P.faro.alone.setAttribute('cy', -160); P.faro.buco.setAttribute('cx', fx.toFixed(1)); P.faro.buco.setAttribute('cy', -160);
+      var fx = cm(1050) - S.cam * 0.1 + S.cam, fy = cm(-159), giro = Math.max(0, Math.sin(t * 0.9));
+      P.faro.alone.setAttribute('cx', fx.toFixed(1)); P.faro.alone.setAttribute('cy', fy); P.faro.buco.setAttribute('cx', fx.toFixed(1)); P.faro.buco.setAttribute('cy', fy);
       set(P.faro.alone, 'opacity', (lamp * giro * 0.9).toFixed(2)); set(P.faro.buco, 'opacity', (lamp * giro * 0.5).toFixed(2));
       /* astri */
       set(L.q('#ban-stelle'), 'opacity', lu.stelle.toFixed(2));
@@ -237,7 +245,7 @@
       /* onde */
       for (i = 0; i < P.onde.length; i++) {
         var o = P.onde[i], ox = (o.x + t * o.v) % W;
-        if (ox < S.cam - 80 || ox > S.cam + K.VW + 20) { set(o.n, 'display', 'none'); continue; }
+        if (ox < S.cam - 120 || ox > S.cam + S.largo + 20) { set(o.n, 'display', 'none'); continue; }
         set(o.n, 'display', 'inline');
         o.n.setAttribute('x', ox.toFixed(1)); o.n.setAttribute('y', (o.y + 0.8 * Math.sin(t * 1.3 + o.f)).toFixed(1)); o.n.setAttribute('width', (o.w * (0.7 + 0.3 * Math.sin(t * 0.8 + o.f))).toFixed(1));
       }

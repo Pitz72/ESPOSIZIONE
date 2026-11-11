@@ -110,14 +110,13 @@ window.MessaInScena = (function () {
         ? { portone: ['portone', 'rientra'], grondaia: ['grondaia'], gradini: ['aspetta'], arco: ['esci'] }
         : { porta: ['esci'], panca: ['osserva'], registro: ['leggi', 'sottrarre', 'facchino'], bressan: ['chiedere'] };
     },
-    dove: { leggi: 540, facchino: 540, sottrarre: 676, chiedere: 676 },
+    dove: { leggi: 738, facchino: 738, sottrarre: 884, chiedere: 884 },
     /* chi sta nel salone reagisce al costo, non all'esito: se sei in vista, l'archivista alza gli occhi */
     reagisce: function (R, fascia, grado) { if (grado >= 1 || fascia === 'non') { R.bressan({ alza: 1 }); R.attendi(2.4).then(function () { R.bressan({}); }); } },
     guarda: {
       lavagna: 'La lavagna delle partenze. Nomi di navi, e accanto l\'ora della marea.',
       scaffali: 'Anni di imbarchi, in fila. Matteo ne ha ricopiati la metà.',
       capitani: function (c) { return c.momento === 'alba' ? 'Gridano tutti insieme. Nessuno guarda me.' : null; },
-      armadio: 'Un armadio col lucchetto. Di giorno il registro sta sul banco.',
       finestra: 'Dà sul cortile.',
       finestraCortile: function (c) { return c.sa('cortile_finestra') ? 'Il chiavistello è rotto. Ma è alta: ci si arriva solo dalla grondaia.' : 'Imposte chiuse.'; },
       pozzo: 'Acqua ferma. Non mi serve.',
@@ -132,7 +131,7 @@ window.MessaInScena = (function () {
     },
     /* che cosa fa il personaggio mentre i dadi rotolano */
     tenta: {
-      leggi: function () { return function (tempo, k) { return SRPose.china(tempo, k, [30, 84]); }; },
+      leggi: function () { return function (tempo, k) { return SRPose.china(tempo, k, [32, 84]); }; },
       sottrarre: function () { return function (tempo, k) { var q = SRPose.china(tempo, 0.35 * k, [14, 84]); Rig.armIK(q, 'N', Rig.lerp2(Rig.armWrist(q, 'N', -4, 13), [34, 94], Rig.ease(k)), Rig.lerp(17, 84, k)); return q; }; },
       chiedere: function () { return function (tempo, k) { var q = SRPose.china(tempo, 0.3 * k, [14, 84]); return q; }; },
       portone: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [30, 92]); }; }
@@ -292,7 +291,7 @@ window.MessaInScena = (function () {
     punti: { armadio: ['armadio'], lavagna: ['lavagna'], finestra: ['esci'] },
     guarda: { scaffali: 'Al buio sono tutti uguali.', porta: 'Chiusa da fuori.', panca: null, banco: 'Vuoto.' },
     prima: { lavagna: function (R) { return R.passaTempo('Un\'ora dopo.'); } },
-    tenta: { armadio: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [36, 112]); }; } }
+    tenta: { armadio: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [39, 120]); }; } }
   };
 
   return { scene: S, persone: PERSONE };

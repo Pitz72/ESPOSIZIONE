@@ -24,7 +24,7 @@
   function attendi(s) { return new Promise(function (ok) { attese.push({ t: s, ok: ok }); }); }
 
   /* ---------- il protagonista ---------- */
-  var VEL = 132, FUSIONE = 0.2;
+  var VEL = 132, VEL_CORSA = 318, PASSO_CORSA = 210, FUSIONE = 0.2;   // con un doppio clic corre
   var mov = { tipo: 'fermo', clipT: 0, meta: null, gesto: null, fissa: null, c: 0, d: 1, verso: 0, ok: null };
   var daPosa = null, fusT = FUSIONE, ultima = null;
   var lanterna = { g: null, vetro: null };
@@ -37,7 +37,7 @@
       var lim = K.attivo.limiti; x = clamp(x, lim[0], lim[1]);
       if (mov.meta) mov.meta.ok(false);
       if (mov.tipo === 'seduto') { mov.tipo = 'fermo'; cambia(); }
-      mov.meta = { x: x, dir: dir || 0, ok: ok };
+      mov.meta = { x: x, dir: dir || 0, ok: ok }; mov.corsa = false;
       if (Math.abs(x - io.x) < 1.5) { arrivato(); return; }
       io.dir = x > io.x ? 1 : -1;
       if (mov.tipo !== 'cammina') { cambia(); mov.tipo = 'cammina'; mov.clipT = 0.12; }
@@ -63,7 +63,7 @@
   function posaOra() {
     var p;
     switch (mov.tipo) {
-      case 'cammina': p = Rig.CLIPS.walk.pose(mov.clipT); break;
+      case 'cammina': p = mov.corsa ? Rig.CLIPS.run.pose(mov.clipT) : Rig.CLIPS.walk.pose(mov.clipT); break;
       case 'gesto': p = mov.gesto.fn(clamp(mov.gesto.t, 0, 1), tempo); break;
       case 'fissa': p = mov.fissa.fn(tempo, ease(mov.fissa.k)); break;
       case 'siede': case 'seduto': p = Poses.sit(mov.c, 0, tempo); break;
@@ -209,10 +209,13 @@
     }
   }
 
+  /* quando un foglio copre la colonna di destra, di quanto far scivolare la scena perché il personaggio resti in vista */
+  function quantoScostare() { var lw = K.largo; return K.attivo.W <= lw ? lw * 0.21 : clamp(io.x - K.cam - lw * 0.3, 0, lw * 0.27); }
+
   /* apre il foglio delle scelte nella colonna di destra, e scosta la scena perché si continui a vedere */
   function chiedi(lista, o) {
     modo = 'scelta'; K.punti(null); UI.nome('');
-    K.scosta(K.attivo.W <= K.VW ? 250 : clamp(io.x - K.cam - 330, 0, 300));
+    K.scosta(quantoScostare());
     return UI.scelte(lista, o).then(function (s) { K.scosta(0); return s; });
   }
 
@@ -287,7 +290,7 @@
   /* una prova: il quadro, i dadi, il timbro; intanto il personaggio ci prova, e poi reagisce */
   function prova(s) {
     var ms = corrente.ms, base = s.id.split('@')[0], tenta = ms && ms.tenta && ms.tenta[base], ris = null, da = corrente.id;
-    K.scosta(K.attivo.W <= K.VW ? 250 : clamp(io.x - K.cam - 330, 0, 300));
+    K.scosta(quantoScostare());
     return UI.quadro(s, {
       intestazione: 'Capitaneria del porto · ' + MOMENTI[E.momentoDi(gioco, partita).id].toLowerCase() + ', ora ' + partita.ora,
       nomeDi: function (id) { var chi = id.split(':')[1], pp = gioco.storia.persone.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.nome.split(',')[0] : chi; },
@@ -346,9 +349,9 @@
     switch (mov.tipo) {
       case 'cammina':
         if (!mov.meta) { cambia(); mov.tipo = 'fermo'; break; }
-        var dx = mov.meta.x - io.x, passo = VEL * dt;
+        var dx = mov.meta.x - io.x, passo = (mov.corsa ? VEL_CORSA : VEL) * dt;
         if (Math.abs(dx) <= passo) arrivato();
-        else { io.x += dx > 0 ? passo : -passo; mov.clipT = (mov.clipT + passo / Rig.WALK_LENGTH) % 1; }
+        else { io.x += dx > 0 ? passo : -passo; mov.clipT = (mov.clipT + passo / (mov.corsa ? PASSO_CORSA : Rig.WALK_LENGTH)) % 1; }
         break;
       case 'gesto':
         var g = mov.gesto; g.t += dt / g.d;
@@ -399,6 +402,7 @@
     giro++; UI.riga(null); rigaT = 0;
     cammina(K.daSchermo(ev).x, 0);
   });
+  svg.addEventListener('dblclick', function () { if (mov.tipo === 'cammina' && !mov.corsa) { cambia(); mov.corsa = true; } });
   svg.addEventListener('pointermove', function (ev) {
     var hot = modo === 'libero' && ev.target.closest && ev.target.closest('.punto');
     UI.nome(hot ? K.attivo.punti[hot.getAttribute('data-punto')].nome : '');

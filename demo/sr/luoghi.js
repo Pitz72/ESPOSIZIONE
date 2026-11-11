@@ -5,23 +5,28 @@
   var K = Palco, r = K.r, pg = K.pg, ci = K.ci, ell = K.ell, el = K.el, set = K.set;
 
   /* ---------------- il cortile ---------------- */
+  /* Come la banchina, il cortile è scritto in unità di disegno: una vale DC centimetri (il portone è alto due metri e mezzo). */
+  var DC = 1.3;
+  function cm(v) { return Math.round(v * DC); }
+  function inScala(html) { return '<g transform="scale(' + DC + ')">' + html + '</g>'; }
+  function puntiCm(o) { var q = {}, k, p; for (k in o) { p = o[k]; q[k] = { x: cm(p.x), y: cm(p.y), w: cm(p.w), h: cm(p.h), nome: p.nome, sta: cm(p.sta), dir: p.dir }; } return q; }
   K.definisci('cortile', {
-    W: 1120, limiti: [130, 990], suolo: 12,
-    punti: {
+    W: cm(1120), limiti: [cm(130), cm(990)], suolo: 14,
+    punti: puntiCm({
       arco: { x: 34, y: -210, w: 112, h: 210, nome: 'L\'arco verso la banchina', sta: 150, dir: -1 },
       portone: { x: 412, y: -186, w: 116, h: 168, nome: 'Il portone dell\'archivio', sta: 452, dir: 1 },
       gradini: { x: 392, y: -18, w: 156, h: 30, nome: 'I gradini', sta: 372, dir: 1 },
       finestraCortile: { x: 634, y: -196, w: 72, h: 100, nome: 'La finestra', sta: 690 },
       grondaia: { x: 716, y: -330, w: 36, h: 322, nome: 'La grondaia', sta: 700, dir: 1 },
       pozzo: { x: 836, y: -120, w: 96, h: 120, nome: 'Il pozzo', sta: 810, dir: 1 }
-    },
-    entra: { arco: [170, 1], portone: [452, -1], grondaia: [700, -1] },
+    }),
+    entra: { arco: [cm(170), 1], portone: [cm(452), -1], grondaia: [cm(700), -1] },
     costruisci: function (L, P) {
       var s = '', i;
       /* il muro di fondo della capitaneria, i due muri ai lati */
-      s += r(180, -330, 760, 320, '#C4BAA3') + r(180, -52, 760, 42, '#A59B84') + r(180, -206, 760, 8, '#B0A58C');
+      s += r(180, -360, 760, 350, '#C4BAA3') + r(180, -52, 760, 42, '#A59B84') + r(180, -206, 760, 8, '#B0A58C');
       for (i = 0; i < 4; i++) s += r(180, -112 - i * 60, 760, 2, '#B8AE96');
-      s += r(0, -330, 180, 320, '#A99F88') + r(940, -330, 180, 320, '#A39982') + r(172, -330, 8, 320, '#8F8670') + r(940, -330, 8, 320, '#8F8670') +
+      s += r(0, -360, 180, 350, '#A99F88') + r(940, -360, 180, 350, '#A39982') + r(172, -360, 8, 350, '#8F8670') + r(940, -360, 8, 350, '#8F8670') +
         pg('34,-10 34,-170 46,-196 68,-210 90,-214 112,-210 134,-196 146,-170 146,-10', '#1E2230') + pg('34,-10 146,-10 130,-36 50,-36', '#6E675A') + r(60, -120, 60, 84, '#2A3046') +
         /* il portone, con la serratura pesante */
         pg('406,-10 406,-152 416,-174 440,-188 470,-192 500,-188 524,-174 534,-152 534,-10', '#8C8270') +
@@ -33,22 +38,22 @@
         r(634, -196, 72, 100, '#8F8670') + r(640, -190, 29, 88, '#5E7A6A') + pg('671,-190 698,-186 698,-106 671,-102', '#557060') + r(669, -190, 2.4, 88, '#1E2230') +
         r(250, -300, 60, 70, '#2B3442') + r(440, -300, 60, 70, '#2B3442') + r(640, -300, 60, 70, '#2B3442') + r(244, -306, 72, 6, '#8F8670') + r(434, -306, 72, 6, '#8F8670') + r(634, -306, 72, 6, '#8F8670') +
         /* la grondaia */
-        r(730, -330, 8, 318, '#6E6A60') + r(730, -330, 3, 318, '#807C70') + r(726, -250, 16, 5, '#57524C') + r(726, -150, 16, 5, '#57524C') + r(726, -60, 16, 5, '#57524C') + pg('728,-12 742,-12 750,-4 736,-4', '#6E6A60') +
+        r(730, -360, 8, 348, '#6E6A60') + r(730, -360, 3, 348, '#807C70') + r(726, -250, 16, 5, '#57524C') + r(726, -150, 16, 5, '#57524C') + r(726, -60, 16, 5, '#57524C') + pg('728,-12 742,-12 750,-4 736,-4', '#6E6A60') +
         /* il pozzo */
         r(846, -52, 76, 42, '#9C917A') + r(842, -58, 84, 8, '#B7AD95') + r(850, -122, 5, 66, '#3E3A36') + r(913, -122, 5, 66, '#3E3A36') + r(848, -126, 72, 6, '#3E3A36') + '<path d="M884 -120V-76" stroke="#2E2823" stroke-width="1.6"/>' + r(876, -78, 16, 16, '#6B4B33') +
         /* l'acciottolato */
         r(0, -10, 1120, 104, '#8E8676') + r(0, -10, 1120, 3, '#7A7264');
       var rnd = K.rng(11);
       for (i = 0; i < 90; i++) s += ell((rnd() * 1120).toFixed(0), (rnd() * 92 - 2).toFixed(0), (5 + rnd() * 7).toFixed(1), (2 + rnd() * 2).toFixed(1), rnd() > 0.5 ? '#9A9282' : '#827A6C');
-      L.fondo.innerHTML = s;
+      L.fondo.innerHTML = inScala(s);
       L.astri.innerHTML = '<g id="cor-stelle"></g>' + ci(250, 140, 22, '#EFE9CF') + ci(258, 134, 19, '#5C74B8', ' id="cor-lunaOmbra"');
       var st = L.q('#cor-stelle'), rs = K.rng(8);
       for (i = 0; i < 40; i++) el('circle', { cx: (rs() * K.VW).toFixed(0), cy: (K.SU + 6 + rs() * 120).toFixed(0), r: (0.6 + rs() * 0.9).toFixed(1), fill: '#F4F1E8', opacity: (0.4 + rs() * 0.6).toFixed(2) }, st);
-      L.vicino.innerHTML = pg('-40,96 -40,-330 150,-330 120,-200 132,-40 110,96', '#0A0D13') + pg('1500,96 1500,-330 1330,-330 1352,-180 1340,96', '#0A0D13');
+      L.vicino.innerHTML = pg('-60,130 -60,-460 200,-460 158,-270 174,-50 146,130', '#0A0D13') + pg('1800,130 1800,-460 1404,-460 1424,-250 1412,130', '#0A0D13');
       /* la luna entra di sbieco: metà cortile resta in ombra */
-      P.luna = el('polygon', { points: '250,-330 1120,-330 1120,94 420,94 330,-10', fill: '#000', opacity: 0 }, L.buchi);
-      P.chiaro = el('rect', { x: 0, y: -330, width: 1120, height: 430, fill: '#000', opacity: 0 }, L.buchi);
-      P.ronda = K.lume(L, 60, -70, { raggio: 260, giu: 20 });
+      P.luna = el('polygon', { points: '250,-360 1120,-360 1120,94 420,94 330,-10', fill: '#000', opacity: 0, transform: 'scale(' + DC + ')' }, L.buchi);
+      P.chiaro = el('rect', { x: 0, y: -360, width: 1120, height: 460, fill: '#000', opacity: 0, transform: 'scale(' + DC + ')' }, L.buchi);
+      P.ronda = K.lume(L, cm(60), cm(-70), { raggio: 320, giu: 20 });
     },
     aggiorna: function (S, L, P) {
       var lu = S.luce;
