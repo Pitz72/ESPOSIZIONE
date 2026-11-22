@@ -5,7 +5,8 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), TEATRO = path.resolve(ROOT, '..', 'TEATRO'), PORT = process.env.PORT || 8765;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg',
+  '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon', '.woff2': 'font/woff2'
 };
 http.createServer((req, res) => {
