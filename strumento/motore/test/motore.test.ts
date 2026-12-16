@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { componi, riuscita, tieni } from "../src/quadro.ts";
 import { almeno, fasce, fascePercento, fasciaDi, percentuale } from "../src/dadi.ts";
-import { applica, avanza, cambiaStato, capienza, forzaPer, haProprieta, occupati, prepara, nuovaPartita, proprietaAttive, type Evento, type Partita } from "../src/stato.ts";
+import { applica, avanza, cambiaStato, capienza, doveSta, forzaPer, haProprieta, occupati, prepara, nuovaPartita, proprietaAttive, type Evento, type Partita } from "../src/stato.ts";
+import { presenza } from "../src/routine.ts";
 import { agisci, vista } from "../src/motore.ts";
 import { controlla } from "../src/controlli.ts";
 import { bivio, distanzeDallaVittoria, riassumiBivi, rigiocaBivi, simula } from "../src/simulazione.ts";
@@ -889,8 +890,84 @@ test("i controlli della mappa (§47, controlli 37–39)", () => {
   assert.match(di("39"), /La mappa offre già questa strada: «Vado sulla banchina»/);
 });
 
+// ---------------------------------------------------------------------------
+// Le routine delle persone (§11.6)
+// ---------------------------------------------------------------------------
+
+const presenti = (p: Partita) => vista(g, p).stato.presenti.map((x) => x.id);
+
+test("le routine: Bressan all'archivio tranne la notte, Zeno sempre al Gallo (§11.6)", () => {
+  assert.deepEqual(presenti(in_("archivio", 6)), ["bressan"]);
+  assert.deepEqual(presenti(in_("archivio", 18)), [], "di notte l'archivio è chiuso");
+  assert.deepEqual(presenti(in_("gallo", 18)), ["zeno"]);
+  assert.deepEqual(presenti(in_("banchina", 6)), []);
+  // Le prove fatte con Bressan chiedono che ci sia: di notte spariscono, come chiede la scena.
+  assert.ok(ids(in_("archivio", 6)).includes("sottrarre"));
+  assert.equal(ids(in_("archivio", 18)).includes("sottrarre"), false);
+  assert.equal(ids(in_("archivio", 18)).includes("chiedere"), false);
+});
+
+test("le routine: una prova con una persona chiede che ci sia, e il motore scrive che cosa manca", () => {
+  const s2: Storia = structuredClone(storia);
+  const chiedere = s2.scene.find((s) => s.id === "archivio")!.scelte!.find((s) => s.id === "chiedere")!;
+  delete chiedere.nascondiSeChiusa;
+  const g2 = prepara(amb, s2);
+  assert.deepEqual(g2.scene.get("archivio")!.scelte!.find((s) => s.id === "chiedere")!.requisito, { qui: "bressan" });
+  const p = nuovaPartita(g2, 1);
+  p.scena = "archivio";
+  p.ora = 18;
+  const v = vista(g2, p).scelte.find((s) => s.id === "chiedere")!;
+  assert.equal(v.disponibile, false);
+  assert.equal(v.richiede, "che ci sia Bressan (sempre, tranne la notte)");
+  // Dove la persona c'è sempre non serve chiederlo: Zeno.
+  assert.equal(g.scene.get("gallo")!.scelte!.find((s) => s.id === "oste")!.requisito, undefined);
+});
+
+test("le routine: un compagno sta con te, e Teodoro resta nella stiva finché non è fuori combattimento", () => {
+  const p = conLucia("banchina", 6);
+  assert.equal(doveSta(g, p, "lucia"), "banchina");
+  assert.deepEqual(presenti(p), [], "Lucia è fra i compagni, non fra chi c'è");
+  assert.equal(doveSta(g, in_("banchina", 6), "lucia"), "chiesa");
+  const stiva = in_("stiva", 6);
+  assert.deepEqual(presenti(stiva), ["teodoro"]);
+  assert.ok(ids(stiva).includes("affronta"));
+  assert.equal(ids(stiva).includes("libera"), false);
+  stiva.fatti.teodoro_fuori = true;
+  assert.deepEqual(presenti(stiva), []);
+  assert.ok(ids(stiva).includes("libera"));
+  assert.equal(ids(stiva).includes("affronta"), false);
+});
+
+test("le routine per esteso: la prima voce che vale decide dove sta una persona", () => {
+  assert.deepEqual(presenza(amb, storia, "bressan", "archivio"), { momento: ["alba", "giorno", "sera"] });
+  assert.equal(presenza(amb, storia, "zeno", "gallo"), true);
+  assert.equal(presenza(amb, storia, "zeno", "archivio"), false);
+  const s2: Storia = structuredClone(storia);
+  s2.persone.find((x) => x.id === "bressan")!.routine = [{ luogo: "gallo", se: { fatto: "registro_preso" } }, { luogo: "archivio" }];
+  assert.deepEqual(presenza(amb, s2, "bressan", "archivio"), { non: { fatto: "registro_preso" } });
+  assert.deepEqual(presenza(amb, s2, "bressan", "gallo"), { fatto: "registro_preso" });
+});
+
+test("i controlli delle routine (§47, controlli 40 e 41)", () => {
+  assert.equal(controlla(amb, storia).filter((x) => ["40", "41"].includes(x.controllo)).length, 0, "la Santa Rita è in regola");
+  const s2: Storia = structuredClone(storia);
+  s2.persone.find((x) => x.id === "serra")!.routine = [{ luogo: "nave" }, { scena: "cabina" }, { luogo: "gallo", scena: "gallo" }, { luogo: "chiesa", momenti: ["mezzanotte"] }];
+  s2.scene.find((s) => s.id === "gallo")!.scelte!.push({ id: "bressan", testo: "Saluto Bressan", requisito: { qui: "bressan" }, richiede: "che ci sia Bressan", vai: "gallo" });
+  const r = controlla(amb, s2);
+  const di = (c: string) => r.filter((x) => x.controllo === c).map((x) => x.testo).join(" | ");
+  assert.match(di("40"), /non ha una scena d'ingresso/);
+  assert.match(di("40"), /Scena inesistente: cabina/);
+  assert.match(di("40"), /uno dei due/);
+  assert.match(di("40"), /Momento inesistente: mezzanotte/);
+  assert.match(di("41"), /non porta mai bressan/);
+});
+
 test("la mappa nel librogame: le strade sono scelte come le altre", () => {
   const md = libro(amb, storia);
   assert.ok(md.includes("Vado all'archivio della capitaneria (un'ora)"));
   assert.ok(md.includes("Torno sulla banchina (un'ora)"), "la banchina è il luogo dell'inizio");
+  // Le presenze delle routine, scritte per esteso: chi legge sa il momento, non dove sta Bressan.
+  assert.ok(md.includes("**Prova: Prendo il registro di nascosto** *(solo se non è la notte)*"));
+  assert.ok(md.includes("Affronto Teodoro *(solo se non hai la parola chiave PESCE)*"));
+  assert.ok(md.includes("Vado da Matteo *(solo se hai la parola chiave PESCE)*"));
 });

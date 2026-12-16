@@ -7,7 +7,36 @@
 import type { Ambientazione, Condizione, Effetto, Prova, Scena, Scelta, Storia, Testo } from "./tipi.ts";
 import { intero } from "./dadi.ts";
 import { fascePercento } from "./dadi.ts";
-import { conMappa } from "./mappa.ts";
+import { completa } from "./completa.ts";
+import { esplicita, presenza } from "./routine.ts";
+
+/**
+ * Il librogame non può chiedere al motore dove sta una persona: in ogni scena la condizione
+ * `qui` diventa il momento e la memoria in cui la routine la porta lì (§11.6). Se vale
+ * sempre sparisce; se non vale mai resta com'è, e si legge «c'è Bressan».
+ */
+function presenzePerEsteso(amb: Ambientazione, storia: Storia): Storia {
+  const scene = storia.scene.map((sc) => {
+    const qui = (x: string) => presenza(amb, storia, x, sc.id);
+    const e = (c: Condizione): Condizione | undefined => {
+      const r = esplicita(c, qui);
+      return r === true ? undefined : r === false ? c : r;
+    };
+    const testo: Testo = typeof sc.testo === "string" ? sc.testo : sc.testo.map((b) => (b.se ? { ...b, se: e(b.se) } : b));
+    const scelte = sc.scelte?.map((s) => (s.requisito ? { ...s, requisito: e(s.requisito) } : s));
+    const cose = sc.cose?.map((c) => {
+      if (!c.nascosta) return c;
+      const se = e(c.nascosta.se);
+      if (se) return { ...c, nascosta: { ...c.nascosta, se } };
+      const { nascosta: _, ...visibile } = c; // si vede sempre
+      return visibile;
+    });
+    const parlare = sc.confronto?.parlare;
+    const confronto = parlare?.requisito ? { ...sc.confronto!, parlare: { ...parlare, requisito: e(parlare.requisito) } } : sc.confronto;
+    return { ...sc, testo, ...(scelte ? { scelte } : {}), ...(cose ? { cose } : {}), ...(confronto ? { confronto } : {}) };
+  });
+  return { ...storia, scene };
+}
 
 const NUMERI = ["zero", "un'", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
 const SOGLIA_NOME: Record<number, string> = { 4: "sotto Facile", 6: "Facile", 8: "Impegnativa", 10: "Ardua", 12: "Estrema", 14: "oltre Estrema" };
@@ -52,7 +81,8 @@ const maiuscola = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
 
 export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   // Le strade della mappa diventano scelte come le altre (§11.5): nel libro «Torno» vale per il luogo dell'inizio.
-  const storia = conMappa(amb, grezza);
+  // Le presenze delle routine diventano condizioni sul momento e sulla memoria (§11.6).
+  const storia = presenzePerEsteso(amb, completa(amb, grezza));
   const numero = numerazione(storia, seme);
   const numeriVoci = numerazioneVoci(storia);
   const n = (id: string) => `**${numero.get(id) ?? "?"}**`;
@@ -129,9 +159,15 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     if ("conosci" in c) return `conosci ${persona(c.conosci)}`;
     if ("tradisce" in c) return `${persona(c.tradisce)} ha rancore 3, oppure paura 2 e rancore 2`;
     if ("compagno" in c) return `${persona(c.compagno)} è con te`;
+    if ("qui" in c) return `c'è ${persona(c.qui)}`;
     if ("trattoCompagno" in c) return `con te c'è qualcuno con il tratto ${tratto(c.trattoCompagno)}`;
     if ("traccia" in c) return `la Traccia ${diLuogo(luogo(c.traccia).nome)} è almeno ${c.almeno}`;
-    if ("momento" in c) return `è ${[c.momento].flat().map(momentoBreve).join(" o ")}`;
+    if ("momento" in c) {
+      // Più della metà dei momenti si dice al contrario: «non è la notte».
+      const sono = [c.momento].flat();
+      const fuori = amb.momenti.map((m) => m.id).filter((m) => !sono.includes(m));
+      return sono.length * 2 > amb.momenti.length && fuori.length ? `non è ${fuori.map(momentoBreve).join(" né ")}` : `è ${sono.map(momentoBreve).join(" o ")}`;
+    }
     if ("luogo" in c) return `sei ${[c.luogo].flat().map((l) => luogo(l).nome).join(" o ")}`;
     if ("logorio" in c) return `${logorio(c.logorio).nome} è almeno «${logorio(c.logorio).stadi[c.almeno - 1]}»`;
     if ("ferita" in c) return `hai una ferita almeno ${c.ferita}`;

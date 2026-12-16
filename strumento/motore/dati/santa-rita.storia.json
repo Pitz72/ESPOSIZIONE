@@ -92,15 +92,18 @@
   "persone": [
     {
       "id": "bressan", "nome": "Bressan, l'archivista", "dimensioni": { "fiducia": 0, "paura": 0, "rancore": 0 },
+      "routine": [{ "luogo": "archivio", "momenti": ["alba", "giorno", "sera"] }],
       "reazioni": [
         { "id": "furto", "se": { "tutte": [{ "fatto": "registro_preso" }, { "traccia": "archivio", "almeno": 1 }] }, "cambia": { "fiducia": -2, "rancore": 1 }, "testo": "ha saputo che hai preso il registro" }
       ]
     },
-    { "id": "zeno", "nome": "Zeno, l'oste del Gallo", "dimensioni": { "fiducia": 2, "debito": 1 }, "conosciuta": 1 },
+    { "id": "zeno", "nome": "Zeno, l'oste del Gallo", "dimensioni": { "fiducia": 2, "debito": 1 }, "conosciuta": 1, "routine": [{ "luogo": "gallo" }] },
     { "id": "lucia", "nome": "Lucia", "dimensioni": { "fiducia": 0, "affetto": 1 }, "femminile": true,
+      "routine": [{ "luogo": "chiesa", "momenti": ["alba", "giorno", "sera"] }],
       "compagno": { "capacita": { "muoversi": 1, "mentire": 2, "sapere": 1 }, "tratti": ["sa_nuotare"] } },
     {
       "id": "teodoro", "nome": "Teodoro il Pesce", "dimensioni": { "paura": 0, "rancore": 0 }, "puoTradire": true,
+      "routine": [{ "scena": "stiva", "se": { "nonFatto": "teodoro_fuori" } }],
       "reazioni": [
         { "id": "battuto", "se": { "fatto": "teodoro_fuori" }, "cambia": { "paura": 2, "rancore": 2 }, "testo": "l'hai battuto" }
       ]
@@ -188,7 +191,7 @@
       "scelte": [
         { "id": "osserva", "testo": "Osservo il salone prima di agire (un'ora)", "requisito": { "non": { "momento": "notte" } }, "nascondiSeChiusa": true, "effetti": [{ "preparazione": "osservato" }, { "tempo": 1 }], "vai": "archivio" },
         {
-          "id": "sottrarre", "testo": "Prendo il registro di nascosto", "requisito": { "non": { "momento": "notte" } }, "nascondiSeChiusa": true,
+          "id": "sottrarre", "testo": "Prendo il registro di nascosto", "nascondiSeChiusa": true,
           "prova": {
             "capacita": "sottrarre", "soglia": "sotto_gli_occhi", "posta": "Se va male: Bressan chiama la guardia.", "ottieni": "il registro", "persona": "bressan",
             "riesci": { "vai": "registro", "effetti": [{ "fatto": "registro_preso" }] },
@@ -209,7 +212,7 @@
           }
         },
         {
-          "id": "chiedere", "testo": "Chiedo a Bressan di Matteo", "requisito": { "non": { "momento": "notte" } }, "nascondiSeChiusa": true,
+          "id": "chiedere", "testo": "Chiedo a Bressan di Matteo", "nascondiSeChiusa": true,
           "prova": {
             "capacita": "persuadere", "soglia": "archivista", "posta": "Se va male: Bressan chiama la guardia.", "ottieni": "che Bressan ti dica che cosa sa", "persona": "bressan",
             "riesci": { "vai": "bressan_parla", "effetti": [{ "persona": "bressan", "cambia": { "fiducia": 1 } }] },
@@ -543,11 +546,11 @@
       "testo": [
         { "testo": "La chiesa dei marinai è piccola e piena di ex voto: navi dipinte, reti, remi appesi alle pareti. Odora di cera e di sale. Qui dentro il porto sembra lontano." },
         { "se": { "momento": "notte" }, "testo": "Di notte è vuota e silenziosa. Qualcuno dorme sulle panche in fondo." },
-        { "se": { "tutte": [{ "non": { "momento": "notte" } }, { "cosa": "lettera" }, { "nonNotizia": "casse_pesanti" }] }, "testo": "Vicino alla fonte, una ragazza con le mani arrossate dalla lisciva sta pregando. Deve essere Lucia." },
+        { "se": { "tutte": [{ "qui": "lucia" }, { "cosa": "lettera" }, { "nonNotizia": "casse_pesanti" }] }, "testo": "Vicino alla fonte, una ragazza con le mani arrossate dalla lisciva sta pregando. Deve essere Lucia." },
         { "se": { "notizia": "matteo_donna" }, "testo": "Ti torna in mente la storia del copista scappato con una lavandaia." }
       ],
       "scelte": [
-        { "id": "lucia", "testo": "Parlo con Lucia", "unaVolta": true, "requisito": { "tutte": [{ "non": { "momento": "notte" } }, { "cosa": "lettera" }] }, "richiede": "tornare quando è giorno", "vai": "lucia" },
+        { "id": "lucia", "testo": "Parlo con Lucia", "unaVolta": true, "requisito": { "tutte": [{ "qui": "lucia" }, { "cosa": "lettera" }] }, "richiede": "tornare quando è giorno", "vai": "lucia" },
         { "id": "dormi", "testo": "Dormo su una panca in fondo (sei ore)", "sempre": true, "effetti": [{ "tempo": 6 }, { "rimedio": "fatica" }], "vai": "chiesa" },
         { "id": "calma", "testo": "Mi siedo su una panca in silenzio, finché le mani non smettono di tremare (un'ora)", "sempre": true, "requisito": { "logorio": "nervi", "almeno": 2 }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 1 }, { "rimedio": "nervi" }], "vai": "chiesa" },
         { "id": "medico", "testo": "Mi faccio medicare dal medico degli annegati (una moneta, un'ora)", "sempre": true, "requisito": { "tutte": [{ "ferita": "lieve" }, { "cosa": "monete" }] }, "richiede": "una ferita da curare e una moneta", "nascondiSeChiusa": true, "effetti": [{ "cosa": "monete", "piu": -1 }, { "tempo": 1 }, { "cura": true }], "vai": "chiesa" }
@@ -675,17 +678,17 @@
       "testo": [
         { "testo": "Scendi la scala del boccaporto. La stiva è buia e puzza di catrame e di acqua ferma. In fondo, fra le casse, qualcuno si muove: è Matteo, con i polsi legati a una catena e la faccia gonfia di lividi. Quando ti vede apre la bocca, e non dice niente." },
         { "se": { "tratto": "soffre_mare" }, "testo": "Anche ferma all'ormeggio, la nave ondeggia. Ti si rivolta lo stomaco." },
-        { "se": { "fatto": "teodoro_fuori" }, "testo": "Nessuno fa la guardia." },
+        { "se": { "non": { "qui": "teodoro" } }, "testo": "Nessuno fa la guardia." },
         { "se": { "fatto": "serra_complice" }, "testo": "Sopra di te, il capitano Serra ha mandato il nostromo a controllare le cime di prua." },
-        { "se": { "nonFatto": "teodoro_fuori" }, "testo": "Seduto su una cassa, con un coltello da pesce sulle ginocchia, c'è Teodoro il Pesce." },
+        { "se": { "qui": "teodoro" }, "testo": "Seduto su una cassa, con un coltello da pesce sulle ginocchia, c'è Teodoro il Pesce." },
         { "se": { "fatto": "teodoro_comprato" }, "testo": "Ha preso i tuoi soldi e quelli di Grimani. Sorride." },
         { "se": { "stato": "santa_rita", "valore": "avvertita" }, "testo": "Dal ponte arrivano passi e voci: la guardia è raddoppiata, e qui sotto ogni rumore sale fino a loro." }
       ],
       "entrando": [{ "verifica": "matteo_in_stiva" }, { "verifica": "matteo_a_bordo" }],
       "scelte": [
-        { "id": "libera", "testo": "Vado da Matteo", "requisito": { "fatto": "teodoro_fuori" }, "nascondiSeChiusa": true, "vai": "liberare" },
-        { "id": "affronta", "testo": "Affronto Teodoro", "requisito": { "nonFatto": "teodoro_fuori" }, "nascondiSeChiusa": true, "vai": "stiva_teodoro" },
-        { "id": "aspetta", "testo": "Mi nascondo fra le casse e aspetto che si addormenti (tre ore)", "ripiego": true, "requisito": { "nonFatto": "teodoro_fuori" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 3 }], "vai": "liberare" }
+        { "id": "libera", "testo": "Vado da Matteo", "requisito": { "non": { "qui": "teodoro" } }, "nascondiSeChiusa": true, "vai": "liberare" },
+        { "id": "affronta", "testo": "Affronto Teodoro", "requisito": { "qui": "teodoro" }, "nascondiSeChiusa": true, "vai": "stiva_teodoro" },
+        { "id": "aspetta", "testo": "Mi nascondo fra le casse e aspetto che si addormenti (tre ore)", "ripiego": true, "requisito": { "qui": "teodoro" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 3 }], "vai": "liberare" }
       ]
     },
     {

@@ -1,14 +1,17 @@
 /**
- * I controlli del §47 del documento di design 3.0 (trentanove), e quelli strutturali che servono
+ * I controlli del §47 del documento di design 3.0 (quarantuno), e quelli strutturali che servono
  * perché i dati si possano giocare: rimandi esistenti, scene raggiungibili, nessun
  * vicolo cieco. Ogni rilievo dice quale controllo viola e dove.
  *
- * Si controlla la storia con le scelte della mappa già al loro posto, come la gioca il
- * motore; i controlli della mappa (37–39) leggono invece ciò che ha scritto l'autore.
+ * Si controlla la storia come la gioca il motore, con le scelte della mappa e le presenze
+ * delle routine già al loro posto; i controlli della mappa (37–39) leggono invece ciò che
+ * ha scritto l'autore.
  */
 
 import type { Ambientazione, Condizione, Effetto, Scelta, Scena, Storia, Testo } from "./tipi.ts";
-import { andarci, conMappa, ingressi, stradeDa } from "./mappa.ts";
+import { andarci, ingressi, stradeDa } from "./mappa.ts";
+import { completa } from "./completa.ts";
+import { presenza } from "./routine.ts";
 
 export interface Rilievo {
   controllo: string;
@@ -75,7 +78,7 @@ function destinazioni(s: Scena): string[] {
 }
 
 export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
-  const storia = conMappa(amb, grezza);
+  const storia = completa(amb, grezza);
   const r: Rilievo[] = [];
   const err = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: true, dove, testo });
   const avviso = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: false, dove, testo });
@@ -103,6 +106,11 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       if ("persona" in x && !persone.has(x.persona)) err("rimandi", dove, `Persona inesistente: ${x.persona}.`);
       if ("convinzione" in x && !storia.convinzioni.some((k) => k.id === x.convinzione)) err("rimandi", dove, `Convinzione inesistente: ${x.convinzione}.`);
       if ("compagno" in x && !storia.persone.find((k) => k.id === x.compagno)?.compagno) err("rimandi", dove, `Non è un compagno: ${x.compagno}.`);
+      if ("qui" in x) {
+        const pe = storia.persone.find((k) => k.id === x.qui);
+        if (!pe) err("rimandi", dove, `Persona inesistente: ${x.qui}.`);
+        else if (!pe.routine?.length && !pe.compagno) err("40", dove, `${x.qui} non ha una routine e non viaggia con te: «qui» non vale mai.`);
+      }
       if ("trattoCompagno" in x && !tratti.has(x.trattoCompagno)) err("rimandi", dove, `Tratto inesistente: ${x.trattoCompagno}.`);
       if ("proprieta" in x && !proprieta.has(x.proprieta)) err("rimandi", dove, `Proprietà inesistente: ${x.proprieta}.`);
       if ("stato" in x) {
@@ -372,6 +380,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   for (const a of amb.avversari) for (const p of a.puntiDeboli) leggiTutto(p.requisito);
   for (const l of amb.luoghi) for (const st of l.stati ?? []) leggiTutto(st.se);
   for (const st of amb.strade ?? []) leggiTutto(st.se);
+  for (const pers of storia.persone) for (const v of pers.routine ?? []) leggiTutto(v.se);
   for (const v of amb.catalogo) for (const s of v.sposta ?? []) leggiTutto(s.se);
   for (const s of storia.scadenze) leggiTutto(s.salvoSe);
   for (const pers of storia.persone) for (const re of pers.reazioni ?? []) leggiTutto(re.se);
@@ -497,6 +506,35 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       const doppia = conIngresso(s.luogo).find((x) => ingresso.get(x.verso) === c.vai && !x.strada.se);
       const l = doppia && amb.luoghi.find((x) => x.id === doppia.verso);
       if (l) avviso("39", `scena ${s.id}, scelta ${c.id}`, `La mappa offre già questa strada: «Vado ${andarci(l)}». Si può togliere.`);
+    }
+  }
+  // Controllo 40: ogni voce di una routine porta in un luogo con una scena d'ingresso, o in una scena, che esistono, in momenti che esistono.
+  const momenti = new Set(amb.momenti.map((m) => m.id));
+  for (const pers of storia.persone) {
+    for (const [i, v] of (pers.routine ?? []).entries()) {
+      const dove = `persona ${pers.id}, routine ${i + 1}`;
+      if (!!v.luogo === !!v.scena) err("40", dove, "Una voce della routine dice un luogo oppure una scena: uno dei due.");
+      if (v.luogo && !luoghi.has(v.luogo)) err("40", dove, `Luogo inesistente: ${v.luogo}.`);
+      else if (v.luogo && !ingresso.has(v.luogo)) err("40", dove, `Il luogo ${v.luogo} non ha una scena d'ingresso: scrivi la scena.`);
+      if (v.scena && !scene.has(v.scena)) err("40", dove, `Scena inesistente: ${v.scena}.`);
+      for (const m of v.momenti ?? []) if (!momenti.has(m)) err("40", dove, `Momento inesistente: ${m}.`);
+      if (v.momenti && !v.momenti.length) err("40", dove, "Una voce senza momenti non vale mai: togli «momenti», se vale sempre.");
+      rimandi(v.se, dove);
+    }
+  }
+  // Controllo 41, avviso: una presenza chiesta dove la routine non porta mai la persona. Vale anche per le prove fatte con lei.
+  for (const s of storia.scene) {
+    const chieste = new Set<string>();
+    const raccogli = (c: Condizione | undefined) => {
+      for (const x of condizioni(c)) if ("qui" in x) chieste.add(x.qui);
+    };
+    condizioniDelTesto(s.testo).forEach(raccogli);
+    for (const c of s.scelte ?? []) raccogli(c.requisito);
+    for (const c of s.cose ?? []) raccogli(c.nascosta?.se);
+    raccogli(s.confronto?.parlare?.requisito);
+    for (const x of chieste) {
+      const pe = storia.persone.find((k) => k.id === x);
+      if (pe?.routine?.length && !pe.compagno && presenza(amb, storia, x, s.id) === false) avviso("41", `scena ${s.id}`, `La routine non porta mai ${x} in questa scena: ciò che chiede che ci sia non si apre mai.`);
     }
   }
   // Controllo 8

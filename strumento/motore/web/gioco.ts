@@ -340,6 +340,8 @@ function disegnaScheda(v: Vista): void {
     .join("");
   const mondo = [
     v.stato.qui.length ? `<li class="qui-ora"><span>Qui</span><b>${esc(v.stato.qui.join(", ").toLowerCase())}</b></li>` : "",
+    // Chi c'è, per la sua routine (§11.6): il nome breve, «Bressan» e non «Bressan, l'archivista».
+    v.stato.presenti.length ? `<li class="qui-ora"><span>Chi c'è</span><b>${esc(v.stato.presenti.map((x) => x.nome.split(",")[0]).join(", "))}</b></li>` : "",
     ...v.stato.mondo.map((m) => `<li class="mondo"><span>${esc(m)}</span></li>`),
   ].join("");
   const logorio = amb.logorii

@@ -43,14 +43,15 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 - **Quattro formati dalla stessa fonte:** il librogame da stampare, il tavolo con un narratore, l'app testuale nel browser, e un'interfaccia pensata per giochi grafici.
 - **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco.
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
-- **Trentanove controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
+- **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
+- **Quarantuno controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
 - **Giocatori automatici** con tredici strategie, fra cui uno che gioca per vincere e che ha già trovato, e fatto correggere, una strada che vinceva sempre.
 - **Sulla carta** le notizie sono voci in fondo al libro, che si leggono solo quando le segni: la scheda non racconta la storia prima del tempo.
 - **Una storia di prova:** *Il registro della Santa Rita*, 59 scene in un porto del Seicento, giocabile nel librogame PDF, nel terminale e nell'app.
 
 ## Che cosa farà
 
-- **Meno lavoro per chi scrive:** dopo la mappa dei luoghi, le routine delle persone (chi sta dove, e quando) e i dialoghi per argomenti generati dalle notizie che hai.
+- **Meno lavoro per chi scrive:** dopo la mappa dei luoghi e le routine delle persone, i dialoghi per argomenti generati dalle notizie che hai.
 - **Lo strumento per autori**, ESPOSIZIONE Studio: mappa delle scene, quadro in anteprima, «gioca da qui», «simula mille partite».
 - **La prova dei generi:** sei storie brevi (giallo, horror, fantasy, dramma sociale, fantascienza, racconto per ragazzi) per scoprire che cosa manca; tre sono già abbozzate nel documento.
 - **Altri formati:** EPUB, kit per il tavolo, esportazione per Godot e Ren'Py.

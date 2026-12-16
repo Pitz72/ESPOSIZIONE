@@ -29,9 +29,9 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 16 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 67 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i trentanove controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 72 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
 
-I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi, che dal 16 dicembre compone da sola le scelte per spostarsi (§11.5). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
+I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
 **Non provato.** Nessuno ha ancora giocato questa versione. L'autore ha giocato per intero la precedente, e da quella partita vengono alcune regole di questo documento: le parole, le scelte che spariscono quando non servono più, la struttura della difficoltà. Che le quattro fasce si sentano diverse, che il quadro si legga in pochi secondi, che i tratti e i legami arricchiscano la scheda senza appesantirla: questo lo possono dire soltanto le persone che giocano. Il progetto non le aspetta per andare avanti. Quando arriveranno le loro risposte, il §54.3 dice come leggerle e il §54.4 che cosa farne.
 
@@ -478,6 +478,22 @@ Quattro regole completano la mappa.
 Il motore compone anche la frase della scelta. Da «La taverna del Gallo» ricava «alla taverna del Gallo»; quando la preposizione è un'altra, l'autore la scrive una volta nella scheda del luogo («sulla banchina»). Il librogame non sa dove è già stato chi legge, quindi scrive sempre «Vado», tranne per il luogo in cui comincia la storia: lì si torna di sicuro.
 
 **Perché la mappa.** Prima ogni spostamento era una scelta scritta a mano, in tutte e due le direzioni. Nella Santa Rita erano dodici scelte, tutte quasi uguali, e ogni luogo nuovo ne chiedeva almeno altre due. Adesso al loro posto ci sono quattro strade.
+
+### 11.6 Dove stanno le persone
+
+*All'alba, di giorno e di sera Bressan sta dietro il banco dell'archivio; di notte l'archivio è chiuso, e lui non c'è. Zeno sta al Gallo a qualunque ora. Teodoro aspetta nella stiva della Santa Rita, con il coltello sulle ginocchia, finché qualcuno non lo mette fuori combattimento.*
+
+Ogni persona può avere una **routine**: un elenco che dice dove sta, e quando. Ogni voce dell'elenco indica un luogo, cioè la sua scena d'ingresso, oppure una scena precisa. Può aggiungere i momenti del giorno in cui vale e una condizione sulla memoria della storia. Conta la prima voce che vale in quel momento; se non ne vale nessuna, la persona è altrove. Chi viaggia con te come compagno (§33) sta con te, qualunque cosa dica la sua routine.
+
+L'autore scrive la routine una volta sola, nella scheda della persona, e il motore la usa in tre modi.
+
+- **La condizione «è qui».** Una scelta o un pezzo di testo possono chiedere che una persona sia nella scena: «Parlo con Lucia» c'è solo quando Lucia è in chiesa. L'autore non deve ricordarsi in ogni scena a che ora la si trova.
+- **Le prove fatte con una persona** chiedono da sole che ci sia: Bressan non si convince e non si deruba quando è a casa. Una prova con l'aiuto di qualcuno vuole anche lei che quel qualcuno sia lì. Se l'autore non ha scritto che cosa manca, lo scrive il motore: «che ci sia Bressan (sempre, tranne la notte)».
+- **Chi c'è.** Il gioco sa chi c'è nella scena in cui sei, e lo mostra. In un gioco grafico sono le persone da disegnare nella stanza; con i dialoghi per argomenti saranno quelle a cui puoi chiedere qualcosa.
+
+Sul librogame la routine non si vede: chi legge sa che ora è, non dove sta Bressan. Per questo il libro scrive la condizione per intero: «solo se non è la notte», «solo se non hai la parola chiave PESCE».
+
+**Perché le routine.** Nella Santa Rita la stessa informazione stava ripetuta in nove punti: «non di notte» in quattro punti dell'archivio e della chiesa, «se Teodoro non è fuori combattimento» in cinque punti della stiva. Adesso sta in quattro righe, una per persona. Il gioco non cambia: le simulazioni rifatte con le routine danno esattamente gli stessi numeri, e il librogame esce identico.
 
 ## 12. Il tempo
 
@@ -1350,7 +1366,7 @@ Adattare il motore a un mondo significa compilare questa scheda. È l'elenco com
 | 15 | **Gli stati d'animo** | ciascuno con che cosa fa e come passa |
 | 16 | **Le ferite e le armi** | se si può morire, come si cura, che cosa fa ciascuna arma, quali segni lasciano |
 | 17 | **La Traccia** | le zone, e ogni quante ore cala (il valore consigliato è tre) |
-| 18 | **Le persone** | con le dimensioni che usano, le reazioni, il movente; gli avversari con le cinque righe; i compagni, se ci sono |
+| 18 | **Le persone** | con le dimensioni che usano, le reazioni, il movente e, se serve, la routine; gli avversari con le cinque righe; i compagni, se ci sono |
 | 19 | **Le protezioni** | che cosa declassano |
 | 20 | **Il repertorio** | le complicazioni, gli imprevisti e i prezzi di ogni zona |
 | 21 | **La crescita** | chi insegna, chi dà punti, quali tratti si guadagnano, o se il personaggio è fisso |
@@ -1399,7 +1415,7 @@ Quando serve, l'autore interviene a tre livelli:
 
 ### 45.2 Per una persona
 
-Il nome, le dimensioni che usa con il loro valore iniziale, due o tre reazioni, il movente, e se tradisce. Se è un avversario, le cinque righe. Se è un compagno, le capacità e i tratti.
+Il nome, le dimensioni che usa con il loro valore iniziale, due o tre reazioni, il movente, e se tradisce. Se sta in un posto fisso, la routine: dove la si trova, e quando (§11.6). Se è un avversario, le cinque righe. Se è un compagno, le capacità e i tratti.
 
 ### 45.3 Per un luogo
 
@@ -1468,6 +1484,8 @@ Una storia è pronta quando passa questi controlli. Nell'app li fa un programma;
 | 37 | Ogni strada collega due luoghi diversi che esistono, una volta sola, in un numero intero di ore |
 | 38 | Ogni luogo ha al massimo una scena d'ingresso, e né l'ingresso né una scena con le uscite è un confronto o un finale |
 | 39 | *Avviso.* Nessuna scelta scritta a mano rifà una strada che la mappa offre già |
+| 40 | Ogni voce di una routine porta in un luogo con una scena d'ingresso, o in una scena, che esistono, in momenti che esistono; e chi deve «essere qui» ha una routine, o può viaggiare con te |
+| 41 | *Avviso.* Nessuna scena chiede che ci sia una persona che la sua routine non porta mai lì |
 
 ## 48. Quattro formati
 
@@ -1530,6 +1548,7 @@ Il motore non disegna niente. Tiene la memoria della storia, sa quali scelte son
 | ora e momento | un orologio che avanza quando agisci, non in tempo reale; la luce e le persone cambiano con il momento |
 | Traccia | persone che ti riconoscono, guardie più attente, porte che si chiudono |
 | legami | come le persone ti guardano, ti salutano, ti parlano |
+| routine | chi trovi in una stanza: le persone che ci sono adesso, e che cambiano con l'ora |
 | memoria della storia | ciò che vedi cambiare nel mondo: una nave che non c'è più, una guardia alla porta |
 
 Per chi costruisce il gioco valgono due regole in più.
@@ -1818,7 +1837,7 @@ Un'osservazione per chi scrive. Nella Santa Rita una prova in vista batte soltan
 
 **La scadenza.** Chi conosce la strada arriva alla fine in sei ore circa, e alla nave che salpa ne restano diciotto: la scadenza non lo preme. Chi esplora è un altro discorso: la nave che salpa chiude 67 partite su 100 del casuale, 40 della scrupolosa e 43 dell'opportunista. La scadenza resta di ventiquattro ore, per una ragione di progetto: accorciarla toglierebbe la notte, e la notte è dove i costi si rovesciano (§19.4). Il suo compito è premere su chi esplora, e lo fa; chi conosce già la strada, in un librogame, finisce sempre presto. Una regola lega la scadenza a ciò che fai: ogni allarme del porto fa salpare la nave tre ore prima (§15.4), e il rumore costa anche tempo.
 
-**Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100.
+**Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100. Lo stesso giorno sono arrivate le routine delle persone (§11.6): con loro le simulazioni escono identiche, cifra per cifra, a quelle con la sola mappa.
 
 ### 54.3 Le persone
 
@@ -1850,7 +1869,7 @@ Le prove con le persone non fermano il progetto. Le decisioni si prendono con il
 
 ## 55. Prossimi passi
 
-1. **Lo strumento per chi scrive.** Oggi una storia si scrive a mano, nei file di dati: la Santa Rita sono quasi novecento righe. È il limite più grande del motore, e la Fase 4 della roadmap. Prima dello strumento vengono tre aiuti che tolgono lavoro a chi scrive: la mappa dei luoghi, che c'è dal 16 dicembre (§11.5), le routine delle persone e i dialoghi per argomenti.
+1. **Lo strumento per chi scrive.** Oggi una storia si scrive a mano, nei file di dati: la Santa Rita sono quasi novecento righe. È il limite più grande del motore, e la Fase 4 della roadmap. Prima dello strumento vengono tre aiuti che tolgono lavoro a chi scrive: la mappa dei luoghi e le routine delle persone, che ci sono dal 16 dicembre (§11.5 e §11.6), e i dialoghi per argomenti.
 2. **La prova dei generi**, partendo dalle tre ambientazioni abbozzate nella Parte X.
 3. **Le persone**, quando arrivano: il §54.3 dice che cosa guardare.
 4. Correggere questo documento con ciò che si impara, dichiarando ogni cambiamento.
@@ -2082,7 +2101,7 @@ Le righe proprie della sera: *di sera, fra gente che beve, chi resta sobrio a gu
 
 **17. La Traccia.** Cala di una tacca ogni tre ore senza nuova Traccia nella zona.
 
-**18. Le persone.**
+**18. Le persone.** Quattro hanno una routine (§11.6): Bressan sta all'archivio tranne la notte, Zeno sempre al Gallo, Lucia alla chiesa tranne la notte, Teodoro nella stiva della Santa Rita finché nessuno lo mette fuori combattimento. Il capitano Serra non ne ha bisogno: lo si incontra soltanto quando la storia lo porta.
 
 *Bressan, l'archivista.* Fiducia 0, paura 0, rancore 0. Reazioni: se sa che hai preso il registro, fiducia −2 e rancore +1; se gli garantisci che il suo nome non verrà fuori, fiducia +1. Da avversario: chi si chiude, al coperto. Punti deboli: la riga scritta con un altro inchiostro (*Osservare*, 1); la paura di perdere il posto (*Persuadere*, 1); il debito di suo figlio con l'usuraio, se lo sai (*Minacciare*, 2). Pericolo: chiama la guardia. Movente: tenersi il posto; smette se gli garantisci che non verrà coinvolto; mantiene la parola.
 
@@ -2192,6 +2211,7 @@ Deduzione: *il carico è di Grimani* più *le casse pesano troppo* danno *nelle 
 | **Riesci** | la fascia di chi raggiunge la soglia, o la supera di meno di 4 |
 | **riga propria** | un valore di costo che vale soltanto per un luogo o un momento |
 | **ripiego** | la via che c'è sempre: costa, e non si tira |
+| **routine** | dove sta una persona, e quando; la prima voce che vale dice dove la trovi |
 | **rovescio** | l'esito peggiore: la situazione precipita, e sei in un'altra scena |
 | **scadenza** | una cosa che accadrà comunque, con il conto alla rovescia; può avanzare anche per ciò che fai |
 | **scatto** | la distanza fra due soglie vicine: due punti sul tiro |

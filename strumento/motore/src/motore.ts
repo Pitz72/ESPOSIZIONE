@@ -19,6 +19,7 @@ import {
   convinzioneCheChiude,
   coseQui,
   dim,
+  doveSta,
   ferisci,
   ferisciCompagno,
   forzaPer,
@@ -121,6 +122,8 @@ export interface Vista {
     convinzioni: Array<{ id: string; testo: string; inDubbio: boolean }>;
     tratti: Array<{ id: string; nome: string; effetti: string; origine: string }>;
     persone: Array<{ id: string; nome: string; parole: string }>;
+    /** Chi c'è qui, adesso, per la sua routine (§11.6). I compagni stanno in `compagni`. */
+    presenti: Array<{ id: string; nome: string; parole: string }>;
     compagni: Array<{ id: string; nome: string; capacita: string[]; tratti: string[]; ferite: string[]; cose: string[] }>;
     capacita: string[];
     protezioni: string[];
@@ -576,6 +579,9 @@ function statoVista(g: Gioco, p: Partita): Vista["stato"] {
       return { id, nome: t?.nome ?? id, effetti: t?.effetti ?? "", origine };
     }),
     persone: g.storia.persone.filter((x) => (p.persone[x.id]?.livello ?? 0) >= 1).map((x) => ({ id: x.id, nome: x.nome, parole: parolePersona(g, p, x.id) })),
+    presenti: g.storia.persone
+      .filter((x) => x.routine?.length && !p.compagni?.[x.id] && doveSta(g, p, x.id) === p.scena)
+      .map((x) => ({ id: x.id, nome: x.nome, parole: parolePersona(g, p, x.id) })),
     compagni: Object.entries(p.compagni ?? {}).map(([id, c]) => {
       const def = g.storia.persone.find((x) => x.id === id)!.compagno!;
       return {

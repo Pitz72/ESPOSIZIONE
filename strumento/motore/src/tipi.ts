@@ -34,6 +34,8 @@ export type Condizione =
   | { tradisce: string }
   /** La persona viaggia con te come compagno (§33). */
   | { compagno: string }
+  /** La persona è qui, nella scena in cui sei: ce la porta la sua routine, oppure viaggia con te (§11.6). */
+  | { qui: string }
   /** Uno dei compagni che viaggiano con te ha questo tratto. */
   | { trattoCompagno: string }
   | { traccia: string; almeno: number }
@@ -505,6 +507,22 @@ export interface Persona {
   femminile?: boolean;
   /** Se può viaggiare con il personaggio: le sue capacità (da due a quattro), i suoi tratti (uno o due) e, se diversi da quelli del personaggio, i suoi posti. */
   compagno?: { capacita: Record<string, 0 | 1 | 2 | 3>; tratti: string[]; posti?: number };
+  /**
+   * Dove sta (§11.6): la prima voce che vale dice dove la trovi adesso. Se nessuna vale, è
+   * altrove. Chi viaggia con te come compagno sta con te, qualunque cosa dica la routine.
+   */
+  routine?: VoceRoutine[];
+}
+
+/**
+ * Una voce della routine (§11.6): in un luogo, cioè nella sua scena d'ingresso, oppure in una
+ * scena precisa; in certi momenti del giorno, se li dice, e se vale la condizione, se la dice.
+ */
+export interface VoceRoutine {
+  luogo?: string;
+  scena?: string;
+  momenti?: string[];
+  se?: Condizione;
 }
 
 /** Un valore che uno stato del mondo può prendere (§11.4). */

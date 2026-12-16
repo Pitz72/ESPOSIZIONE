@@ -6,7 +6,8 @@
 
 import type { Ambientazione, Condizione, Dimensione, Effetto, Fascia, Gravita, Grado, Proprieta, RigaPropria, Scena, StatoMondo, Storia, Testo, ValoreStato } from "./tipi.ts";
 import { fasciaDi, intero, NOMI_FASCIA, tiraDueDadi } from "./dadi.ts";
-import { conMappa, inOre } from "./mappa.ts";
+import { ingressi, inOre } from "./mappa.ts";
+import { completa } from "./completa.ts";
 
 export interface Evento {
   tipo:
@@ -138,14 +139,32 @@ export interface Partita {
 /** L'ambientazione e la storia, con gli indici per trovarne i pezzi. */
 export interface Gioco {
   amb: Ambientazione;
-  /** La storia con le scelte della mappa già al loro posto (§11.5). */
+  /** La storia con le scelte della mappa (§11.5) e le presenze delle routine (§11.6) già al loro posto. */
   storia: Storia;
   scene: Map<string, Scena>;
+  /** La scena d'ingresso di ogni luogo che ne ha una. */
+  ingressi: Map<string, string>;
 }
 
 export function prepara(amb: Ambientazione, grezza: Storia): Gioco {
-  const storia = conMappa(amb, grezza);
-  return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])) };
+  const storia = completa(amb, grezza);
+  return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])), ingressi: ingressi(storia) };
+}
+
+/**
+ * Dove sta adesso una persona (§11.6): la scena in cui la porta la prima voce della sua
+ * routine che vale, oppure niente, se è altrove o non ha una routine. Un compagno sta con te.
+ */
+export function doveSta(g: Gioco, p: Partita, id: string): string | undefined {
+  if (p.compagni?.[id]) return p.scena;
+  const def = g.storia.persone.find((x) => x.id === id);
+  const mom = momentoDi(g, p).id;
+  for (const v of def?.routine ?? []) {
+    if (v.momenti && !v.momenti.includes(mom)) continue;
+    if (v.se && !vale(g, p, v.se)) continue;
+    return v.scena ?? (v.luogo ? g.ingressi.get(v.luogo) : undefined);
+  }
+  return undefined;
 }
 
 export function clona(p: Partita): Partita {
@@ -444,6 +463,7 @@ export function vale(g: Gioco, p: Partita, c: Condizione, ctx?: ContestoProva): 
   }
   if ("cosa" in c) return usa(g, p, c.cosa, c.almeno ?? 1);
   if ("cosaProprieta" in c) return g.storia.cose.some((o) => o.proprieta?.includes(c.cosaProprieta) && haCosa(p, o.id));
+  if ("qui" in c) return doveSta(g, p, c.qui) === p.scena;
   if ("notizia" in c) return !!p.notizie[c.notizia] && p.notizie[c.notizia] !== "smentita";
   if ("nonNotizia" in c) return !p.notizie[c.nonNotizia];
   if ("tratto" in c) return c.tratto in p.tratti;
