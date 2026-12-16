@@ -168,6 +168,23 @@ export interface Luogo {
   tranquillo?: boolean;
   /** All'aperto: il tempo che fa (§11.4) arriva qui. */
   allAperto?: boolean;
+  /**
+   * Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il
+   * motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».
+   */
+  andarci?: string;
+}
+
+/**
+ * Una strada della mappa (§11.5): collega due luoghi, nei due sensi, e percorrerla costa
+ * tante ore. Può essere chiusa da una condizione: si vede con ciò che manca, se l'autore
+ * lo scrive in `richiede`, altrimenti non si vede.
+ */
+export interface Strada {
+  tra: [string, string];
+  ore: number;
+  se?: Condizione;
+  richiede?: string;
 }
 
 export interface Momento {
@@ -293,6 +310,8 @@ export interface Ambientazione {
   tratti: Tratto[];
   proprieta: Proprieta[];
   luoghi: Luogo[];
+  /** La mappa (§11.5): le strade fra i luoghi. Se manca, gli spostamenti li scrive l'autore, scena per scena. */
+  strade?: Strada[];
   momenti: Momento[];
   aggravanti: Aggravante[];
   preparazioni: Preparazione[];
@@ -373,6 +392,11 @@ export interface Scelta {
   effetti?: Effetto[];
   vai?: string;
   prova?: Prova;
+  /**
+   * Messo dal motore, non dall'autore: la scelta viene da una strada della mappa (§11.5).
+   * Porta al luogo indicato, e si dice «Torno…» se ci sei già stato, «Vado…» se no.
+   */
+  strada?: { luogo: string; vado: string; torno: string };
 }
 
 export interface Confronto {
@@ -399,6 +423,10 @@ export interface Scena {
   titolo: string;
   testo: Testo;
   tag?: string[];
+  /** La scena in cui arrivi quando vieni in questo luogo per la mappa (§11.5). Una per luogo, al massimo. */
+  ingresso?: boolean;
+  /** Anche da qui si va negli altri luoghi per le strade della mappa, come dalla scena d'ingresso (§11.5). */
+  uscite?: boolean;
   entrando?: Effetto[];
   /** Le cose che ci sono qui. Ciò che lasci resta nella scena in cui l'hai lasciato. */
   cose?: CosaDelLuogo[];

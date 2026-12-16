@@ -95,7 +95,7 @@
   ],
   "luoghi": [
     {
-      "id": "banchina", "nome": "La banchina", "zona": "banchina", "proprieta": ["acqua"], "allAperto": true,
+      "id": "banchina", "nome": "La banchina", "andarci": "sulla banchina", "zona": "banchina", "proprieta": ["acqua"], "allAperto": true,
       "righe": [
         { "ambito": "mano", "valore": -1, "testo": "tra i carichi le mani spariscono" },
         { "ambito": "voce", "valore": 1, "testo": "sulla banchina le voci arrivano lontano" }
@@ -133,6 +133,12 @@
       "stati": [{ "se": { "traccia": "nave", "almeno": 2 }, "togli": ["buio"], "frase": "l'equipaggio ti ha notato e ha acceso le lanterne" }],
       "righe": [{ "ambito": "voce", "valore": 1, "testo": "a bordo ogni voce rimbomba nel legno" }]
     }
+  ],
+  "strade": [
+    { "tra": ["banchina", "archivio"], "ore": 1 },
+    { "tra": ["banchina", "gallo"], "ore": 1 },
+    { "tra": ["banchina", "magazzini"], "ore": 1 },
+    { "tra": ["banchina", "chiesa"], "ore": 1 }
   ],
   "momenti": [
     { "id": "alba", "nome": "l'alba, col mercato del pesce", "ore": 6, "proprieta": ["folla"] },

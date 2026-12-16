@@ -27,11 +27,11 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 ## Che cosa è provato e che cosa no
 
-*Lo stato al 31 ottobre 2026.*
+*Lo stato al 16 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 61 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i trentasei controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 67 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i trentanove controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
 
-I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati. Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
+I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi, che dal 16 dicembre compone da sola le scelte per spostarsi (§11.5). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
 **Non provato.** Nessuno ha ancora giocato questa versione. L'autore ha giocato per intero la precedente, e da quella partita vengono alcune regole di questo documento: le parole, le scelte che spariscono quando non servono più, la struttura della difficoltà. Che le quattro fasce si sentano diverse, che il quadro si legga in pochi secondi, che i tratti e i legami arricchiscano la scheda senza appesantirla: questo lo possono dire soltanto le persone che giocano. Il progetto non le aspetta per andare avanti. Quando arriveranno le loro risposte, il §54.3 dice come leggerle e il §54.4 che cosa farne.
 
@@ -460,11 +460,30 @@ Nel quadro le proprietà che vengono da uno stato portano davanti la frase che l
 
 **Nella Santa Rita.** Se ti prendono, all'archivio o ai magazzini, il porto va in allarme per sei ore: la sorveglianza vale in ogni luogo, chi è appena uscito di cella la sente, e Grimani, avvertito, fa salpare la nave tre ore prima. Il portone dell'archivio, una volta forzato, resta forzato: di notte ci rientri senza tirare, di giorno davanti c'è una guardia. A metà della sera, all'ora 15, sale la nebbia, che la scheda annuncia come una scadenza: per sei ore, sulla banchina e nei magazzini, chi si muove non si vede e chi cerca non trova. Di notte, fuori, fa freddo: la fatica sale di uno stadio ogni quattro ore passate all'aperto.
 
+### 11.5 La mappa
+
+*Dalla banchina si va all'archivio, al Gallo, ai magazzini e alla chiesa, in un'ora. Dal Gallo ai magazzini si ripassa dalla banchina. Sulla Santa Rita invece non porta nessuna strada: ci si sale dalla passerella, che è un ostacolo.*
+
+I luoghi sono collegati da **strade**. Una strada unisce due luoghi, si percorre nei due sensi e dice quante ore ci vogliono. L'insieme delle strade è la **mappa** dell'ambientazione. La parola vale anche per una porta fra due stanze o per un sentiero fra due paesi: basta che colleghi due luoghi e che dica quanto tempo costa.
+
+Per ogni luogo la storia indica una **scena d'ingresso**, quella in cui arrivi quando ci vai. In quella scena il motore aggiunge da solo una scelta per ogni strada che parte dal luogo: «Vado ai magazzini (un'ora)». Se in quel luogo sei già stato, la scelta dice «Torno ai magazzini». L'autore non scrive queste scelte, e quando aggiunge un luogo gli basta aggiungere la sua strada. Il motore offre soltanto le strade che partono dal luogo in cui sei: per andare più lontano si passa da un luogo all'altro.
+
+Quattro regole completano la mappa.
+
+- **Anche altre scene possono avere le uscite.** Una scena che non è l'ingresso, come il magazzino sette dopo che l'hai aperto, può dichiarare che da lì si va via per la mappa. Offre le stesse strade dell'ingresso.
+- **Un luogo senza ingresso non sta sulla mappa.** Nella Santa Rita la nave non ha una scena d'ingresso: nessuna strada la raggiunge, e ci si arriva soltanto per le vie che scrive l'autore.
+- **Una strada può essere chiusa.** Come una scelta, una strada può avere un requisito: il sentiero del faro c'è solo con la bassa marea, la cantina si apre con la chiave. Se l'autore scrive che cosa manca, la strada chiusa si vede con il requisito accanto; se non lo scrive, non si vede.
+- **Le uscite scritte a mano restano possibili.** Quando andarsene da un luogo fa parte della storia («Esco dalla finestra», «Lo ringrazio ed esco»), l'autore lo scrive come una scelta qualunque.
+
+Il motore compone anche la frase della scelta. Da «La taverna del Gallo» ricava «alla taverna del Gallo»; quando la preposizione è un'altra, l'autore la scrive una volta nella scheda del luogo («sulla banchina»). Il librogame non sa dove è già stato chi legge, quindi scrive sempre «Vado», tranne per il luogo in cui comincia la storia: lì si torna di sicuro.
+
+**Perché la mappa.** Prima ogni spostamento era una scelta scritta a mano, in tutte e due le direzioni. Nella Santa Rita erano dodici scelte, tutte quasi uguali, e ogni luogo nuovo ne chiedeva almeno altre due. Adesso al loro posto ci sono quattro strade.
+
 ## 12. Il tempo
 
 ### 12.1 Le ore
 
-Il tempo della storia si conta in **ore**. Consumano tempo gli spostamenti fra luoghi, i tentativi dopo il primo, riposare, aspettare, studiare, e ogni scelta che lo dichiara: «Pago un facchino (due monete, un'ora)». Il tempo non scorre mentre chi gioca pensa, e non scorre mentre esplora una scena: scorre soltanto quando sceglie qualcosa che lo consuma.
+Il tempo della storia si conta in **ore**. Consumano tempo gli spostamenti fra luoghi (le ore di ogni strada, §11.5), i tentativi dopo il primo, riposare, aspettare, studiare, e ogni scelta che lo dichiara: «Pago un facchino (due monete, un'ora)». Il tempo non scorre mentre chi gioca pensa, e non scorre mentre esplora una scena: scorre soltanto quando sceglie qualcosa che lo consuma.
 
 Una storia che dura settimane può contare in giorni, e una che dura anni in stagioni. L'ambientazione dichiara la sua unità, e il gioco la usa in tutte le frasi: «ritentare ti costa un giorno». In questo documento si dice «ora» per tutte.
 
@@ -1320,7 +1339,7 @@ Adattare il motore a un mondo significa compilare questa scheda. È l'elenco com
 | 4 | **Le capacità** | da 8 a 14, con ambito, partenza, Fondo e la frase della partenza |
 | 5 | **I tratti** | quelli possibili, ciascuno con i suoi effetti (apre, chiude, sposta, aggrava) |
 | 6 | **Le proprietà** | da 6 a 12, ciascuna con il suo effetto su costo, riuscita e requisiti, e il logorio che porta, se logora |
-| 7 | **I luoghi** | con zona, proprietà, righe proprie, stati, e se sono all'aperto |
+| 7 | **I luoghi** | con zona, proprietà, righe proprie, stati, se sono all'aperto e, se serve, come si dice andarci; e la mappa: le strade che li collegano, con le ore di ciascuna |
 | 8 | **I momenti** | quante ore dura ciascuno, e le sue proprietà |
 | 9 | **Le aggravanti** | da 3 a 5 tipi, ciascuno con quando vale |
 | 10 | **Le preparazioni** | da 3 a 6 tipi, ciascuno con il suo costo e quanto dura |
@@ -1384,7 +1403,7 @@ Il nome, le dimensioni che usa con il loro valore iniziale, due o tre reazioni, 
 
 ### 45.3 Per un luogo
 
-La zona, le proprietà, le righe proprie che servono, gli stati, e le voci del repertorio.
+La zona, le proprietà, le righe proprie che servono, gli stati, le voci del repertorio e le strade verso gli altri luoghi. Nella storia, la scena d'ingresso, e quali altre scene hanno le uscite (§11.5).
 
 ### 45.4 Per una scelta
 
@@ -1446,6 +1465,9 @@ Una storia è pronta quando passa questi controlli. Nell'app li fa un programma;
 | 34 | Ogni scadenza dice che cosa succede quando è piena: una scena, o un cambiamento del mondo |
 | 35 | Ogni proprietà che logora dice quale logorio, e ogni quante ore |
 | 36 | *Avviso.* Ogni stato del mondo è cambiato da almeno una scena, una scadenza o un altro stato |
+| 37 | Ogni strada collega due luoghi diversi che esistono, una volta sola, in un numero intero di ore |
+| 38 | Ogni luogo ha al massimo una scena d'ingresso, e né l'ingresso né una scena con le uscite è un confronto o un finale |
+| 39 | *Avviso.* Nessuna scelta scritta a mano rifà una strada che la mappa offre già |
 
 ## 48. Quattro formati
 
@@ -1498,6 +1520,7 @@ Il motore non disegna niente. Tiene la memoria della storia, sa quali scelte son
 | Nel motore | In un gioco grafico |
 |---|---|
 | luogo e proprietà | un'area della mappa; la luce, il suono, la gente che la riempiono |
+| strada | il passaggio fra due aree: un clic per attraversarlo, e l'orologio avanza delle ore della strada. Ogni scelta che percorre una strada dice a quale luogo porta, perché il gioco la metta sulla sua mappa |
 | scena | ciò che hai davanti: una stanza con le sue persone e le sue cose |
 | via | una cosa da usare, un punto della stanza, una persona, una battuta di dialogo |
 | scelta chiusa | una cosa o una battuta visibile ma non utilizzabile, con il requisito scritto accanto |
@@ -1795,6 +1818,8 @@ Un'osservazione per chi scrive. Nella Santa Rita una prova in vista batte soltan
 
 **La scadenza.** Chi conosce la strada arriva alla fine in sei ore circa, e alla nave che salpa ne restano diciotto: la scadenza non lo preme. Chi esplora è un altro discorso: la nave che salpa chiude 67 partite su 100 del casuale, 40 della scrupolosa e 43 dell'opportunista. La scadenza resta di ventiquattro ore, per una ragione di progetto: accorciarla toglierebbe la notte, e la notte è dove i costi si rovesciano (§19.4). Il suo compito è premere su chi esplora, e lo fa; chi conosce già la strada, in un librogame, finisce sempre presto. Una regola lega la scadenza a ciò che fai: ogni allarme del porto fa salpare la nave tre ore prima (§15.4), e il rumore costa anche tempo.
 
+**Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100.
+
 ### 54.3 Le persone
 
 Quando ci saranno, almeno **dieci persone** giocano la Santa Rita: cinque sul libro, cinque nell'app. L'app registra la partita, compresi i tempi di lettura dei quadri e le scelte nei *Quasi*. Alla fine si fanno sette domande, ciascuna con il suo criterio.
@@ -1825,7 +1850,7 @@ Le prove con le persone non fermano il progetto. Le decisioni si prendono con il
 
 ## 55. Prossimi passi
 
-1. **Lo strumento per chi scrive.** Oggi una storia si scrive a mano, nei file di dati: la Santa Rita sono quasi novecento righe. È il limite più grande del motore, e la Fase 4 della roadmap.
+1. **Lo strumento per chi scrive.** Oggi una storia si scrive a mano, nei file di dati: la Santa Rita sono quasi novecento righe. È il limite più grande del motore, e la Fase 4 della roadmap. Prima dello strumento vengono tre aiuti che tolgono lavoro a chi scrive: la mappa dei luoghi, che c'è dal 16 dicembre (§11.5), le routine delle persone e i dialoghi per argomenti.
 2. **La prova dei generi**, partendo dalle tre ambientazioni abbozzate nella Parte X.
 3. **Le persone**, quando arrivano: il §54.3 dice che cosa guardare.
 4. Correggere questo documento con ciò che si impara, dichiarando ogni cambiamento.
@@ -1958,7 +1983,7 @@ Il personaggio della Santa Rita ha *Vista acuta*, *Sa leggere*, *Minuto*, *Soffr
 | **acqua** | | | | | nuotare: serve *Sa nuotare*, o un compagno che sappia nuotare · di notte, uno scatto in più |
 | **altezza** | | | | | chi soffre le vertigini: uno scatto in più · la posta di una caduta è una ferita |
 
-**7. I luoghi.** Ogni luogo è una zona.
+**7. I luoghi.** Ogni luogo è una zona. La mappa è una stella: la banchina sta in mezzo, e una strada di un'ora la collega a ciascuno degli altri quattro luoghi a terra. Sulla Santa Rita non porta nessuna strada: ci si sale dalla passerella. Ogni luogo a terra ha la sua scena d'ingresso, con lo stesso nome del luogo; hanno le uscite anche il registro appena preso, le due scene in cui Bressan ti manda via e il magazzino sette aperto.
 
 | Luogo | Proprietà | Righe proprie | Corpo | Mano | Mente | Voce |
 |---|---|---|---|---|---|---|
@@ -2137,10 +2162,12 @@ Deduzione: *il carico è di Grimani* più *le casse pesano troppo* danno *nelle 
 | **grado** | uno dei tre livelli dell'esposizione: al coperto, in vista, allo scoperto |
 | **imprevisto** | un evento che arriva tanto più spesso quanta più Traccia hai nella zona |
 | **In pieno** | la fascia di chi supera la soglia di 4 o più: ottieni, e un dono |
+| **ingresso** | la scena in cui arrivi quando vai in un luogo per la mappa |
 | **legame** | il rapporto del personaggio con una persona, fatto di dimensioni e ricordi |
 | **livello** | quanto sai fare una capacità: Inesperto, Pratico, Esperto, Maestro |
 | **logorio** | ciò che sale da solo e ha un rimedio; ha tre stadi |
 | **luogo** | dove si svolge una scena; ha una zona, proprietà e righe proprie |
+| **mappa** | l'insieme delle strade fra i luoghi; le scelte per spostarsi le compone il motore |
 | **margine** | il tiro meno la soglia; dice la fascia |
 | **memoria della storia** | tutto ciò che il gioco ricorda |
 | **metà** | ciò che ottieni scegliendola nel *Quasi*: di solito quello che dà il ripiego |
@@ -2175,9 +2202,11 @@ Deduzione: *il carico è di Grimani* più *le casse pesano troppo* danno *nelle 
 | **soglia** | il numero che il tiro deve raggiungere: 6, 8, 10 o 12 |
 | **stadio** | uno dei tre livelli di un logorio |
 | **stato d'animo** | ciò che il personaggio prova adesso; agisce come un tratto e passa |
+| **strada** | il collegamento fra due luoghi, con le ore che ci vogliono a percorrerlo |
 | **tacca** | l'unità della Traccia e della crescita |
 | **Traccia** | quanto ti hanno notato in una zona, da 0 a 3 |
 | **tratto** | una parola che dice com'è fatto il personaggio; apre, chiude, sposta, aggrava |
+| **uscite** | le strade della mappa, offerte anche da una scena che non è l'ingresso |
 | **via** | uno dei modi di affrontare un ostacolo |
 | **zona** | la parte del mondo in cui si conta la Traccia |
 

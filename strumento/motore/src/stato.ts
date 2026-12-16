@@ -6,6 +6,7 @@
 
 import type { Ambientazione, Condizione, Dimensione, Effetto, Fascia, Gravita, Grado, Proprieta, RigaPropria, Scena, StatoMondo, Storia, Testo, ValoreStato } from "./tipi.ts";
 import { fasciaDi, intero, NOMI_FASCIA, tiraDueDadi } from "./dadi.ts";
+import { conMappa, inOre } from "./mappa.ts";
 
 export interface Evento {
   tipo:
@@ -78,6 +79,8 @@ export interface Partita {
   scena: string;
   /** Le ore passate dall'inizio della storia. */
   ora: number;
+  /** I luoghi in cui sei stato (§13): per la mappa, ci «torni» invece di «andarci» (§11.5). */
+  visitati: Record<string, true>;
   fatti: Record<string, true>;
   misure: Record<string, number>;
   cose: Record<string, number>;
@@ -135,11 +138,13 @@ export interface Partita {
 /** L'ambientazione e la storia, con gli indici per trovarne i pezzi. */
 export interface Gioco {
   amb: Ambientazione;
+  /** La storia con le scelte della mappa già al loro posto (§11.5). */
   storia: Storia;
   scene: Map<string, Scena>;
 }
 
-export function prepara(amb: Ambientazione, storia: Storia): Gioco {
+export function prepara(amb: Ambientazione, grezza: Storia): Gioco {
+  const storia = conMappa(amb, grezza);
   return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])) };
 }
 
@@ -423,6 +428,7 @@ export function normalizza(p: Partita): Partita {
   p.riconosciute ??= {};
   p.mondo ??= {};
   p.logoraOre ??= {};
+  p.visitati ??= {};
   return p;
 }
 
@@ -510,6 +516,7 @@ export function nuovaPartita(g: Gioco, seme: number): Partita {
     rng: seme,
     scena: g.storia.inizio,
     ora: 0,
+    visitati: { [scenaDi(g, g.storia.inizio).luogo]: true },
     fatti: {},
     misure: {},
     cose: { ...pers.cose },
@@ -867,10 +874,7 @@ export function ferisciCompagno(g: Gioco, p: Partita, id: string, nome: string, 
 // ---------------------------------------------------------------------------
 
 export function nomeOre(g: Gioco, n: number): string {
-  const numeri = ["", "", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
-  const u = g.amb.tempo.unita;
-  if (n === 1) return /^[aeiou]/i.test(u) ? `un'${u}` : `un ${u}`;
-  return `${numeri[n] ?? n} ${g.amb.tempo.plurale}`;
+  return inOre(g.amb, n);
 }
 
 /** Le scadenze: una casella ogni tante ore, più quelle che ha aggiunto ciò che hai fatto. Quando una è piena succede ciò che dichiara. */

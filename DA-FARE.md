@@ -1,10 +1,11 @@
 # Che cosa resta da fare
 
-*Scritto il 29 ottobre 2026, alla fine della revisione, e aggiornato il 31 ottobre. La prossima sessione parte da qui. Quando una voce si chiude, la si toglie da questo foglio, e il commit dice com'è stata chiusa.*
+*Scritto il 29 ottobre 2026, alla fine della revisione, e aggiornato il 31 ottobre e il 16 dicembre. La prossima sessione parte da qui. Quando una voce si chiude, la si toglie da questo foglio, e il commit dice com'è stata chiusa.*
 
 ## Dove siamo
 
-- **Il motore 3.0** (`strumento/motore/`, versione 3.0.0-alpha.2) passa tutti i 61 test. I controlli non trovano errori né avvisi nelle 59 scene della Santa Rita, e i tipi sono a posto.
+- **Il motore 3.0** (`strumento/motore/`, versione 3.0.0-alpha.2) passa tutti i 67 test. I trentanove controlli non trovano errori né avvisi nelle 59 scene della Santa Rita, e i tipi sono a posto.
+- **La 3.1 è cominciata** il 16 dicembre con la mappa dei luoghi (§11.5 del documento). L'ambientazione dichiara le strade fra i luoghi e le loro ore; la storia segna per ogni luogo la scena d'ingresso, e il motore offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato. Nella Santa Rita quattro strade hanno preso il posto di dodici scelte scritte a mano. Le simulazioni rifatte danno gli stessi risultati: con le strade in cima alla lista, il giocatore con un obiettivo ripete esattamente i numeri del 31 ottobre.
 - **Le simulazioni sono chiuse**: dal 31 ottobre tutti e sei i criteri del §54.2 sono misurati e superati. A volte conviene essere in vista: davanti alla guardia del porto, quando la nave sta per salpare, chi convince l'ufficiale vince 91 partite su 100, chi gli lascia la bolla e aspetta 54. E la temeraria si fa male in 67 partite su 100.
 - **Il documento di design** è stato rivisto il 29 ottobre: davanti le regole come sono oggi, in appendice la storia delle scelte. Gli ultimi due commit sono `4a5da65` (la revisione) e `e33b47d` (i nomi nuovi: il grado di mezzo si chiama «in vista», lo spostamento della soglia «scatto»).
 - **Tre formati dalla stessa fonte**: il librogame in PDF, la partita nel terminale, l'app web.
@@ -34,10 +35,9 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 ## 1. Subito: la prossima sessione
 
-Le simulazioni non chiedono altro lavoro. Le strade sono due, e la scelta spetta a Simone:
+Il 16 dicembre Simone ha scelto la 3.1, e la mappa dei luoghi è fatta. Si continua con **le routine delle persone** (§4, punto 1).
 
-- **la lettura frase per frase del documento di design** (§3), che conviene fare prima del manuale;
-- **la 3.1**, cominciando dalla mappa dei luoghi (§4). Prima dello schema dei dati serve la decisione sulla lingua delle chiavi (§2).
+Intanto restano a Simone le parole della mappa e la lingua delle chiavi (§2). La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
 ---
 
@@ -46,6 +46,7 @@ Le simulazioni non chiedono altro lavoro. Le strade sono due, e la scelta spetta
 | Decisione | Che cosa c'è sul tavolo | Che cosa serve per chiuderla |
 |---|---|---|
 | **La lingua delle chiavi nei dati** | Oggi le chiavi dei file JSON sono in italiano (`sposta`, `scatti`, `nonRiesci`…). Era la decisione D-S4 del vecchio piano dello strumento. | Va decisa prima dello schema JSON della 3.1. Le altre decisioni di quel piano (D-S3, D-S5, D-S6, in `archivio/ROADMAP-STRUMENTO.md`) riguardavano il vecchio motore e non valgono più. |
+| **Le parole della mappa** | Dal 16 dicembre sono in uso, nel documento e nei dati: **strada** (il collegamento fra due luoghi, anche quando è una porta fra due stanze), **scena d'ingresso** (dove arrivi quando vai in un luogo), **uscite** (le strade offerte da una scena che non è l'ingresso), e la chiave `andarci` («sulla banchina»). Chi gioca vede soltanto «Vado…» e «Torno…». | Un sì, oppure le parole che preferisci: si cambiano ovunque in un passaggio, come «in vista» e «scatto». |
 
 ---
 
@@ -57,16 +58,15 @@ Le simulazioni non chiedono altro lavoro. Le strade sono due, e la scelta spetta
 
 ## 4. Il motore stabile, 3.1
 
-È la Fase 2 della roadmap: tutto ciò che serve perché il motore si possa dare ad altri. L'ordine consigliato mette prima ciò che toglie lavoro a chi scrive, perché oggi la Santa Rita sono quasi novecento righe di dati scritte a mano.
+È la Fase 2 della roadmap: tutto ciò che serve perché il motore si possa dare ad altri. L'ordine consigliato mette prima ciò che toglie lavoro a chi scrive, perché oggi la Santa Rita sono quasi novecento righe di dati scritte a mano. La mappa dei luoghi, il primo punto, è fatta dal 16 dicembre.
 
-1. **La mappa dei luoghi.** Gli spostamenti li calcola il motore, invece di scriverli in ogni scena.
-2. **Le routine delle persone.** Dove sta ciascuno in ogni ora del giorno.
-3. **I dialoghi per argomenti.** Il gioco offre da solo «Chiedo a Bressan di Grimani», e la risposta dipende dal legame.
-4. **Lo schema dei dati**, in JSON Schema, con messaggi d'errore scritti per chi scrive e non per chi programma. Prima va decisa la lingua delle chiavi (§2).
-5. **I salvataggi con una versione**, perché una partita salvata sopravviva a una storia corretta.
-6. **I testi separati dalle regole**, per tradurre una storia senza toccarne la logica.
-7. **La documentazione dell'interfaccia** del motore (`vista`, `agisci`, gli eventi con i loro dati), per chi costruisce giochi grafici.
-8. **La modalità racconto**: niente morte e scadenze lunghe il doppio, per chi vuole la storia senza la tensione. Si dichiara all'inizio della partita.
+1. **Le routine delle persone.** Dove sta ciascuno in ogni ora del giorno.
+2. **I dialoghi per argomenti.** Il gioco offre da solo «Chiedo a Bressan di Grimani», e la risposta dipende dal legame.
+3. **Lo schema dei dati**, in JSON Schema, con messaggi d'errore scritti per chi scrive e non per chi programma. Prima va decisa la lingua delle chiavi (§2).
+4. **I salvataggi con una versione**, perché una partita salvata sopravviva a una storia corretta. Dal 16 dicembre la partita ricorda anche i luoghi visitati: un salvataggio vecchio, senza quel campo, si apre lo stesso, e dice «Vado» anche dove eri già stato, finché non ci ripassi.
+5. **I testi separati dalle regole**, per tradurre una storia senza toccarne la logica.
+6. **La documentazione dell'interfaccia** del motore (`vista`, `agisci`, gli eventi con i loro dati), per chi costruisce giochi grafici.
+7. **La modalità racconto**: niente morte e scadenze lunghe il doppio, per chi vuole la storia senza la tensione. Si dichiara all'inizio della partita.
 
 **Uscita:** la 3.1 con i test verdi, lo schema pubblicato, e una storia scritta da una persona che non ha partecipato allo sviluppo, con la sola documentazione.
 

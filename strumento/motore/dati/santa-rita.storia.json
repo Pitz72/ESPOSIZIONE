@@ -149,7 +149,7 @@
       "scelte": [{ "id": "via", "testo": "Vado a cercarlo", "vai": "banchina" }]
     },
     {
-      "id": "banchina", "luogo": "banchina", "titolo": "La banchina",
+      "id": "banchina", "luogo": "banchina", "titolo": "La banchina", "ingresso": true,
       "testo": [
         { "testo": "La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e le barche dei pescatori. Da qui si va dappertutto." },
         { "se": { "momento": "notte" }, "testo": "Di notte è deserta. Le lanterne delle navi ondeggiano sull'acqua nera." },
@@ -159,10 +159,6 @@
         { "se": { "traccia": "banchina", "almeno": 2 }, "testo": "Qualche scaricatore smette di lavorare quando passi. Ti hanno notato." }
       ],
       "scelte": [
-        { "id": "archivio", "testo": "Vado all'archivio della capitaneria", "effetti": [{ "tempo": 1 }], "vai": "archivio" },
-        { "id": "gallo", "testo": "Vado alla taverna del Gallo", "effetti": [{ "tempo": 1 }], "vai": "gallo" },
-        { "id": "magazzini", "testo": "Vado ai magazzini", "effetti": [{ "tempo": 1 }], "vai": "magazzini" },
-        { "id": "chiesa", "testo": "Vado alla chiesa dei marinai", "effetti": [{ "tempo": 1 }], "vai": "chiesa" },
         { "id": "facchini", "testo": "Offro una moneta ai facchini per sapere della Santa Rita (un'ora)", "unaVolta": true, "requisito": { "cosa": "monete" }, "richiede": "una moneta", "effetti": [{ "cosa": "monete", "piu": -1 }, { "tempo": 1 }], "vai": "facchini" },
         { "id": "nave", "testo": "Mi avvicino alla Santa Rita", "requisito": { "una": [{ "notizia": "matteo_a_bordo" }, { "notizia": "matteo_in_stiva" }] }, "richiede": "sapere che Matteo è a bordo", "vai": "passerella" },
         { "id": "guardia", "testo": "Porto la bolla di carico alla guardia del porto (un'ora)", "requisito": { "cosa": "bolla" }, "richiede": "una prova di ciò che trasporta Grimani", "nascondiSeChiusa": true, "effetti": [{ "tempo": 1 }], "vai": "guardia" }
@@ -175,7 +171,7 @@
       "scelte": [{ "id": "torna", "testo": "Lo ringrazio e torno sulla banchina", "vai": "banchina" }]
     },
     {
-      "id": "archivio", "luogo": "archivio", "titolo": "L'archivio della capitaneria",
+      "id": "archivio", "luogo": "archivio", "titolo": "L'archivio della capitaneria", "ingresso": true,
       "testo": [
         { "testo": "L'archivio della capitaneria è un salone di legno scuro, con i registri in fila sugli scaffali e un lungo banco dove l'archivista Bressan riceve capitani e mercanti." },
         { "se": { "momento": "alba" }, "testo": "All'alba il salone è pieno: i capitani protestano per le nuove tariffe, e Bressan non sa più chi ascoltare. Il registro degli imbarchi è aperto sul banco." },
@@ -242,15 +238,13 @@
           }
         },
         { "id": "rientra", "testo": "Entro dal portone che ho forzato", "requisito": { "tutte": [{ "momento": "notte" }, { "stato": "portone", "valore": "forzato" }] }, "nascondiSeChiusa": true, "vai": "archivio_notte" },
-        { "id": "aspetta", "testo": "Aspetto che riapra, seduto sui gradini (tre ore)", "ripiego": true, "sempre": true, "requisito": { "momento": "notte" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 3 }], "vai": "archivio" },
-        { "id": "esci", "testo": "Torno sulla banchina", "effetti": [{ "tempo": 1 }], "vai": "banchina" }
+        { "id": "aspetta", "testo": "Aspetto che riapra, seduto sui gradini (tre ore)", "ripiego": true, "sempre": true, "requisito": { "momento": "notte" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 3 }], "vai": "archivio" }
       ]
     },
     {
-      "id": "registro", "luogo": "archivio", "titolo": "Il registro",
+      "id": "registro", "luogo": "archivio", "titolo": "Il registro", "uscite": true,
       "testo": "Sfogli il registro fino alla data di tre giorni fa. *Santa Rita*, capitano Nicolò Serra, carico di tessuti per conto di Ottavio Grimani, dal magazzino sette. In fondo all'elenco dell'equipaggio c'è una riga aggiunta dopo, con un inchiostro più chiaro: *Matteo Ferro, mozzo.* Al posto della firma, una croce.\n\nMatteo sa scrivere meglio di chiunque in questo porto. Quella croce non l'ha fatta lui.",
-      "entrando": [{ "cosa": "registro", "piu": 1 }, { "verifica": "matteo_a_bordo" }, { "verifica": "nome_capitano" }, { "verifica": "carico_grimani" }, { "verifica": "registro_riga" }, { "filo": "fratello", "piu": 1 }],
-      "scelte": [{ "id": "esci", "testo": "Esco dall'archivio (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }]
+      "entrando": [{ "cosa": "registro", "piu": 1 }, { "verifica": "matteo_a_bordo" }, { "verifica": "nome_capitano" }, { "verifica": "carico_grimani" }, { "verifica": "registro_riga" }, { "filo": "fratello", "piu": 1 }]
     },
     {
       "id": "registro_letto", "luogo": "archivio", "titolo": "Al contrario",
@@ -317,10 +311,9 @@
       "scelte": [{ "id": "esci", "testo": "Lo ringrazio ed esco (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }]
     },
     {
-      "id": "bressan_mezzo", "luogo": "archivio", "titolo": "Un nome",
+      "id": "bressan_mezzo", "luogo": "archivio", "titolo": "Un nome", "uscite": true,
       "testo": "Bressan ti guarda a lungo, con la penna ferma sul foglio. «*Santa Rita*», dice soltanto. «E adesso vattene, prima che qualcuno ci senta.»",
-      "entrando": [{ "notizia": "matteo_a_bordo" }, { "conosci": "bressan", "livello": 1 }, { "filo": "fratello", "piu": 1 }],
-      "scelte": [{ "id": "esci", "testo": "Esco (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }]
+      "entrando": [{ "notizia": "matteo_a_bordo" }, { "conosci": "bressan", "livello": 1 }, { "filo": "fratello", "piu": 1 }]
     },
     {
       "id": "bressan_nega", "luogo": "archivio", "titolo": "Bressan non ricorda",
@@ -338,10 +331,9 @@
       }
     },
     {
-      "id": "bressan_rovinato", "luogo": "archivio", "titolo": "Cento occhi",
+      "id": "bressan_rovinato", "luogo": "archivio", "titolo": "Cento occhi", "uscite": true,
       "testo": "I capitani si voltano. Bressan diventa bianco, poi rosso. «Il ragazzo è sulla *Santa Rita*», sibila. «Adesso lo sai. Vattene, prima che chiami qualcuno.»\n\nTe ne vai con quello che volevi sapere, e con cento occhi addosso.",
-      "entrando": [{ "notizia": "matteo_a_bordo" }, { "notizia": "nome_capitano" }, { "filo": "fratello", "piu": 1 }],
-      "scelte": [{ "id": "esci", "testo": "Esco (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }]
+      "entrando": [{ "notizia": "matteo_a_bordo" }, { "notizia": "nome_capitano" }, { "filo": "fratello", "piu": 1 }]
     },
     {
       "id": "registro_mezzo", "luogo": "archivio", "titolo": "Il facchino che legge",
@@ -375,7 +367,7 @@
       "scelte": [{ "id": "torna", "testo": "Torno davanti all'archivio", "vai": "archivio" }]
     },
     {
-      "id": "gallo", "luogo": "gallo", "titolo": "La taverna del Gallo",
+      "id": "gallo", "luogo": "gallo", "titolo": "La taverna del Gallo", "ingresso": true,
       "testo": [
         { "testo": "La taverna del Gallo è una stanza bassa e fumosa, con le panche lunghe e l'odore di vino acido. Ci bevono i marinai di tutte le navi del porto. Dietro il banco, Zeno asciuga i boccali: ti conosce da quando eri un ragazzino." },
         { "se": { "momento": "alba" }, "testo": "All'alba è quasi vuota. Zeno lava i boccali e guarda chi entra." },
@@ -414,8 +406,7 @@
           }
         },
         { "id": "compra", "testo": "Compro una voce da Zeno (due monete)", "ripiego": true, "unaVolta": true, "requisito": { "cosa": "monete", "almeno": 2 }, "richiede": "due monete", "effetti": [{ "cosa": "monete", "piu": -2 }], "vai": "oste" },
-        { "id": "lavandaia", "testo": "Chiedo in giro della lavandaia con cui sarebbe scappato", "requisito": { "tutte": [{ "notizia": "matteo_donna" }, { "non": { "convinzione": "matteo_fedele" } }] }, "richiede": "crederci", "nascondiSeChiusa": true, "vai": "chiesa" },
-        { "id": "esci", "testo": "Torno sulla banchina (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }
+        { "id": "lavandaia", "testo": "Chiedo in giro della lavandaia con cui sarebbe scappato", "requisito": { "tutte": [{ "notizia": "matteo_donna" }, { "non": { "convinzione": "matteo_fedele" } }] }, "richiede": "crederci", "nascondiSeChiusa": true, "vai": "chiesa" }
       ]
     },
     {
@@ -483,7 +474,7 @@
       "scelte": [{ "id": "via", "testo": "Lo guardo andare via", "vai": "banchina" }]
     },
     {
-      "id": "magazzini", "luogo": "magazzini", "titolo": "I magazzini",
+      "id": "magazzini", "luogo": "magazzini", "titolo": "I magazzini", "ingresso": true,
       "testo": [
         { "testo": "I magazzini sono una fila di capannoni di pietra dietro il porto, con i numeri dipinti sulle porte e vicoli stretti e bui fra l'uno e l'altro." },
         { "se": { "momento": "notte" }, "testo": "Di notte è buio pesto. Solo la lanterna del guardiano si muove, lontana." },
@@ -514,12 +505,11 @@
             "rovescio": { "vai": "guardiano", "effetti": [{ "ferita": { "nome": "una spalla ammaccata", "gravita": "lieve", "ambito": "corpo" } }] }
           }
         },
-        { "id": "aspetta", "testo": "Aspetto che il guardiano si addormenti ed entro dalla porta di servizio (quattro ore)", "ripiego": true, "requisito": { "notizia": "carico_grimani" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 4 }], "vai": "dentro" },
-        { "id": "esci", "testo": "Torno sulla banchina (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }
+        { "id": "aspetta", "testo": "Aspetto che il guardiano si addormenti ed entro dalla porta di servizio (quattro ore)", "ripiego": true, "requisito": { "notizia": "carico_grimani" }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 4 }], "vai": "dentro" }
       ]
     },
     {
-      "id": "dentro", "luogo": "magazzini", "titolo": "Il magazzino sette",
+      "id": "dentro", "luogo": "magazzini", "titolo": "Il magazzino sette", "uscite": true,
       "testo": [
         { "testo": "Dentro, il magazzino sette odora di catrame. Sulle casse c'è scritto *tessuti*, ma una è già schiodata: sotto uno strato di lana grezza ci sono moschetti, lucidi di grasso.\n\nSul tavolo, fra le carte, c'è la bolla di carico della *Santa Rita*, firmata da Grimani e dal capitano Serra. Accanto, un biglietto: *il mozzo resta in stiva fino a Tunisi.*" },
         { "se": { "proprieta": "buio" }, "testo": "Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c'è, fra i barili." },
@@ -530,9 +520,6 @@
         { "cosa": "bolla" },
         { "cosa": "moschetto" },
         { "cosa": "leva", "nascosta": { "se": { "non": { "proprieta": "buio" } }, "testo": "è su un barile, al buio: la vedi solo con una luce" } }
-      ],
-      "scelte": [
-        { "id": "esci", "testo": "Esco dal magazzino (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }
       ]
     },
     {
@@ -552,7 +539,7 @@
       "scelte": [{ "id": "cella", "testo": "Mi lascio portare alla capitaneria", "vai": "cella" }]
     },
     {
-      "id": "chiesa", "luogo": "chiesa", "titolo": "La chiesa dei marinai",
+      "id": "chiesa", "luogo": "chiesa", "titolo": "La chiesa dei marinai", "ingresso": true,
       "testo": [
         { "testo": "La chiesa dei marinai è piccola e piena di ex voto: navi dipinte, reti, remi appesi alle pareti. Odora di cera e di sale. Qui dentro il porto sembra lontano." },
         { "se": { "momento": "notte" }, "testo": "Di notte è vuota e silenziosa. Qualcuno dorme sulle panche in fondo." },
@@ -563,8 +550,7 @@
         { "id": "lucia", "testo": "Parlo con Lucia", "unaVolta": true, "requisito": { "tutte": [{ "non": { "momento": "notte" } }, { "cosa": "lettera" }] }, "richiede": "tornare quando è giorno", "vai": "lucia" },
         { "id": "dormi", "testo": "Dormo su una panca in fondo (sei ore)", "sempre": true, "effetti": [{ "tempo": 6 }, { "rimedio": "fatica" }], "vai": "chiesa" },
         { "id": "calma", "testo": "Mi siedo su una panca in silenzio, finché le mani non smettono di tremare (un'ora)", "sempre": true, "requisito": { "logorio": "nervi", "almeno": 2 }, "nascondiSeChiusa": true, "effetti": [{ "tempo": 1 }, { "rimedio": "nervi" }], "vai": "chiesa" },
-        { "id": "medico", "testo": "Mi faccio medicare dal medico degli annegati (una moneta, un'ora)", "sempre": true, "requisito": { "tutte": [{ "ferita": "lieve" }, { "cosa": "monete" }] }, "richiede": "una ferita da curare e una moneta", "nascondiSeChiusa": true, "effetti": [{ "cosa": "monete", "piu": -1 }, { "tempo": 1 }, { "cura": true }], "vai": "chiesa" },
-        { "id": "esci", "testo": "Torno sulla banchina (un'ora)", "effetti": [{ "tempo": 1 }], "vai": "banchina" }
+        { "id": "medico", "testo": "Mi faccio medicare dal medico degli annegati (una moneta, un'ora)", "sempre": true, "requisito": { "tutte": [{ "ferita": "lieve" }, { "cosa": "monete" }] }, "richiede": "una ferita da curare e una moneta", "nascondiSeChiusa": true, "effetti": [{ "cosa": "monete", "piu": -1 }, { "tempo": 1 }, { "cura": true }], "vai": "chiesa" }
       ]
     },
     {

@@ -1,10 +1,14 @@
 /**
- * I controlli del §47 del documento di design 3.0 (trentasei), e quelli strutturali che servono
+ * I controlli del §47 del documento di design 3.0 (trentanove), e quelli strutturali che servono
  * perché i dati si possano giocare: rimandi esistenti, scene raggiungibili, nessun
  * vicolo cieco. Ogni rilievo dice quale controllo viola e dove.
+ *
+ * Si controlla la storia con le scelte della mappa già al loro posto, come la gioca il
+ * motore; i controlli della mappa (37–39) leggono invece ciò che ha scritto l'autore.
  */
 
 import type { Ambientazione, Condizione, Effetto, Scelta, Scena, Storia, Testo } from "./tipi.ts";
+import { andarci, conMappa, ingressi, stradeDa } from "./mappa.ts";
 
 export interface Rilievo {
   controllo: string;
@@ -70,7 +74,8 @@ function destinazioni(s: Scena): string[] {
   return d;
 }
 
-export function controlla(amb: Ambientazione, storia: Storia): Rilievo[] {
+export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
+  const storia = conMappa(amb, grezza);
   const r: Rilievo[] = [];
   const err = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: true, dove, testo });
   const avviso = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: false, dove, testo });
@@ -246,6 +251,23 @@ export function controlla(amb: Ambientazione, storia: Storia): Rilievo[] {
     if (!(amb.posti.aManiVuote >= 1)) err("scheda 11", "posti", "A mani vuote si porta almeno una cosa.");
     if (amb.posti.ferita && !ambiti.has(amb.posti.ferita.ambito)) err("rimandi", "posti", `Ambito inesistente: ${amb.posti.ferita.ambito}.`);
   }
+  // Controllo 37: la mappa (§11.5). Ogni strada collega due luoghi diversi che esistono, una volta sola, in ore intere.
+  const coppie = new Set<string>();
+  for (const [i, st] of (amb.strade ?? []).entries()) {
+    const dove = `strada ${st.tra?.join("–") ?? i + 1}`;
+    if (!Array.isArray(st.tra) || st.tra.length !== 2) {
+      err("37", `strada ${i + 1}`, "Una strada collega due luoghi: scrivili in «tra».");
+      continue;
+    }
+    for (const l of st.tra) if (!luoghi.has(l)) err("37", dove, `Luogo inesistente: ${l}.`);
+    if (st.tra[0] === st.tra[1]) err("37", dove, "Una strada collega due luoghi diversi.");
+    if (!Number.isInteger(st.ore) || st.ore < 0) err("37", dove, "Le ore di una strada sono un numero intero, zero o più.");
+    const k = [...st.tra].sort().join("|");
+    if (coppie.has(k)) err("37", dove, "Due strade collegano gli stessi due luoghi.");
+    coppie.add(k);
+    rimandi(st.se, dove);
+    if (st.richiede && !st.se) avviso("37", dove, "Dice che cosa richiede, ma niente la chiude.");
+  }
   for (const z of new Set(amb.luoghi.map((l) => l.zona))) {
     if (!amb.repertorio.some((v) => v.zona === z && !v.vai && !v.quando && v.tipo !== "prezzo")) avviso("repertorio", `zona ${z}`, "Nessuna complicazione sempre disponibile per il Non riesci in vista.");
   }
@@ -349,6 +371,7 @@ export function controlla(amb: Ambientazione, storia: Storia): Rilievo[] {
   for (const v of amb.repertorio) leggiTutto(v.quando);
   for (const a of amb.avversari) for (const p of a.puntiDeboli) leggiTutto(p.requisito);
   for (const l of amb.luoghi) for (const st of l.stati ?? []) leggiTutto(st.se);
+  for (const st of amb.strade ?? []) leggiTutto(st.se);
   for (const v of amb.catalogo) for (const s of v.sposta ?? []) leggiTutto(s.se);
   for (const s of storia.scadenze) leggiTutto(s.salvoSe);
   for (const pers of storia.persone) for (const re of pers.reazioni ?? []) leggiTutto(re.se);
@@ -428,7 +451,9 @@ export function controlla(amb: Ambientazione, storia: Storia): Rilievo[] {
       // Controllo 1
       if (!scelte.some((c) => c.ripiego && !c.prova)) err("1", dove, "L'ostacolo non ha un ripiego.");
       // Controllo 2
-      for (const c of prove) if (c.prova!.unColpoSolo && scelte.length < 2) err("2", `${dove}, scelta ${c.id}`, "Una prova da una volta sola è l'unica via.");
+      // Le strade della mappa portano via dall'ostacolo, non lo superano: non contano come vie.
+      const vie = scelte.filter((c) => !c.strada);
+      for (const c of prove) if (c.prova!.unColpoSolo && vie.length < 2) err("2", `${dove}, scelta ${c.id}`, "Una prova da una volta sola è l'unica via.");
       // Controllo 26
       for (let i = 0; i < prove.length; i++)
         for (let j = i + 1; j < prove.length; j++) {
@@ -453,6 +478,26 @@ export function controlla(amb: Ambientazione, storia: Storia): Rilievo[] {
       if (s.tag?.includes("agguato") && avv?.copertura === 2) err("5", dove, "Un agguato comincia con la finestra aperta per l'avversario.");
     }
     if (s.finale && (s.scelte ?? []).length > 0) avviso("finale", dove, "Una scena finale con delle scelte: le scelte non verranno mostrate.");
+  }
+  // Controllo 38: un ingresso per luogo, al massimo; l'ingresso e le scene con le uscite non sono confronti né finali.
+  const ingresso = ingressi(grezza);
+  const conIngresso = (l: string) => stradeDa(amb, l).filter((x) => ingresso.has(x.verso));
+  for (const s of grezza.scene) {
+    const dove = `scena ${s.id}`;
+    if (s.ingresso && ingresso.get(s.luogo) !== s.id) err("38", dove, `Il luogo ${s.luogo} ha già una scena d'ingresso: ${ingresso.get(s.luogo)}.`);
+    if ((s.ingresso || s.uscite) && (s.confronto || s.finale)) err("38", dove, `${s.confronto ? "Un confronto" : "Un finale"} non può essere un ingresso, né avere le uscite della mappa.`);
+    if (s.ingresso && !stradeDa(amb, s.luogo).length) avviso("38", dove, "È l'ingresso di un luogo a cui non arriva nessuna strada.");
+    if (s.uscite && !s.ingresso && !conIngresso(s.luogo).length) avviso("38", dove, "Ha le uscite, ma dal suo luogo nessuna strada porta a un luogo con una scena d'ingresso.");
+  }
+  // Controllo 39, avviso: una scelta scritta a mano che rifà una strada della mappa.
+  for (const s of grezza.scene) {
+    if (!(s.ingresso || s.uscite)) continue;
+    for (const c of s.scelte ?? []) {
+      if (c.prova || c.requisito || !c.vai) continue;
+      const doppia = conIngresso(s.luogo).find((x) => ingresso.get(x.verso) === c.vai && !x.strada.se);
+      const l = doppia && amb.luoghi.find((x) => x.id === doppia.verso);
+      if (l) avviso("39", `scena ${s.id}, scelta ${c.id}`, `La mappa offre già questa strada: «Vado ${andarci(l)}». Si può togliere.`);
+    }
   }
   // Controllo 8
   for (const t of amb.tratti) if (!trattiLetti.has(t.id)) avviso("8", `tratto ${t.id}`, "Nessuna scena, voce del catalogo o proprietà lo legge.");

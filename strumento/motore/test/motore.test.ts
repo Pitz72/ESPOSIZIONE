@@ -340,7 +340,7 @@ test("le scelte che non danno più niente spariscono (§15.6)", () => {
   for (const n of ["matteo_a_bordo", "nome_capitano", "carico_grimani", "casse_pesanti"]) q.notizie[n] = "verificata";
   assert.equal(vista(g, q).scelte.some((s) => s.id === "chiedere"), false);
   // Muoversi non si esaurisce mai.
-  assert.ok(vista(g, q).scelte.some((s) => s.id === "esci"));
+  assert.ok(vista(g, q).scelte.some((s) => s.id === "strada:banchina"));
 });
 
 test("una notizia falsa si smentisce, e non entra mai nel quadro (§8)", () => {
@@ -532,13 +532,13 @@ test("i posti: chi è pieno sceglie che cosa lasciare, e ciò che lascia resta d
   const v = vista(g, p);
   assert.equal(v.sospeso?.tipo, "posto");
   assert.deepEqual(v.scelte.map((s) => s.id), ["posto:lascia:lanterna_accesa", "posto:lascia:olio", "posto:lascia:casacca", "posto:lascia:registro", "posto:lascia:moschetto", "posto:no"]);
-  assert.throws(() => a(p, "esci"), /Prima decidi/);
+  assert.throws(() => a(p, "strada:banchina"), /Prima decidi/);
   p = a(p, "posto:lascia:casacca");
   assert.equal(p.cose.leva, 1);
   assert.equal(p.cose.casacca, undefined);
   assert.equal(p.posate.dentro.casacca, 1);
   // Esci, torni due ore dopo: la casacca è ancora lì.
-  p = a(p, "esci");
+  p = a(p, "strada:banchina");
   p.scena = "dentro";
   assert.ok(ids(p).includes("prendi:casacca"));
 });
@@ -805,8 +805,92 @@ test("lasciare una cosa quando vuoi: resta nella scena, e si riprende", () => {
 
 test("una scena con delle cose è un luogo: le vie per tornarci non si esauriscono", () => {
   let p = in_("dentro");
-  p = a(p, "esci");
+  p = a(p, "strada:banchina");
   p.scena = "magazzini";
   p.notizie.carico_grimani = "sentita";
   for (const id of ["forza", "tetto", "aspetta"]) assert.ok(ids(p).includes(id), id);
+});
+
+// ---------------------------------------------------------------------------
+// La mappa dei luoghi (§11.5)
+// ---------------------------------------------------------------------------
+
+test("la mappa: dalla banchina una strada per ogni luogo, un'ora ciascuna (§11.5)", () => {
+  const p = in_("banchina");
+  const strade = vista(g, p).scelte.filter((s) => s.id.startsWith("strada:"));
+  assert.deepEqual(strade.map((s) => s.testo), [
+    "Vado all'archivio della capitaneria (un'ora)",
+    "Vado alla taverna del Gallo (un'ora)",
+    "Vado ai magazzini (un'ora)",
+    "Vado alla chiesa dei marinai (un'ora)",
+  ]);
+  assert.deepEqual(strade.map((s) => s.luogo), ["archivio", "gallo", "magazzini", "chiesa"]);
+  const q = a(p, "strada:magazzini");
+  assert.equal(q.scena, "magazzini", "si arriva nella scena d'ingresso");
+  assert.equal(q.ora, 1);
+});
+
+test("la mappa: ci torni se ci sei già stato, e sulla nave non porta nessuna strada", () => {
+  let p = in_("banchina");
+  p = a(p, "strada:archivio");
+  // La storia comincia sulla banchina: ci sei già stato.
+  assert.equal(vista(g, p).scelte.find((s) => s.id === "strada:banchina")?.testo, "Torno sulla banchina (un'ora)");
+  p = a(p, "strada:banchina");
+  const testi = Object.fromEntries(vista(g, p).scelte.filter((s) => s.luogo).map((s) => [s.luogo, s.testo]));
+  assert.equal(testi.archivio, "Torno all'archivio della capitaneria (un'ora)");
+  assert.equal(testi.gallo, "Vado alla taverna del Gallo (un'ora)");
+  assert.equal(testi.nave, undefined, "sulla Santa Rita si sale solo dalla passerella");
+});
+
+test("la mappa: le uscite non tolgono a un resoconto ciò che dà (§15.6)", () => {
+  assert.deepEqual(ids(in_("registro")), ["strada:banchina"]);
+  // Hai preso il registro e l'hai lasciato altrove: prenderlo di nuovo ti darebbe ancora il registro.
+  const p = in_("archivio", 6);
+  p.fatti.registro_preso = true;
+  assert.ok(ids(p).includes("sottrarre"));
+  p.cose.registro = 1;
+  for (const n of ["matteo_a_bordo", "nome_capitano", "carico_grimani", "registro_riga"]) p.notizie[n] = "verificata";
+  assert.equal(ids(p).includes("sottrarre"), false);
+});
+
+test("la mappa: una strada chiusa si vede con ciò che manca, oppure non si vede (§11.5)", () => {
+  const a2: Ambientazione = structuredClone(amb);
+  a2.strade![1] = { tra: ["banchina", "gallo"], ore: 2, se: { momento: "notte" }, richiede: "che sia notte" };
+  a2.strade![2] = { ...a2.strade![2], se: { fatto: "mai" } };
+  const g2 = prepara(a2, storia);
+  const p = nuovaPartita(g2, 1);
+  p.scena = "banchina";
+  const gallo = vista(g2, p).scelte.find((s) => s.id === "strada:gallo")!;
+  assert.equal(gallo.disponibile, false);
+  assert.equal(gallo.richiede, "che sia notte");
+  assert.equal(gallo.testo, "Vado alla taverna del Gallo (due ore)");
+  assert.equal(vista(g2, p).scelte.some((s) => s.id === "strada:magazzini"), false, "chiusa e senza spiegazione: non si vede");
+  p.ora = 18;
+  assert.equal(vista(g2, p).scelte.find((s) => s.id === "strada:gallo")!.disponibile, true);
+  assert.equal(agisci(g2, p, "strada:gallo").partita.ora, 20);
+});
+
+test("i controlli della mappa (§47, controlli 37–39)", () => {
+  assert.equal(controlla(amb, storia).filter((x) => ["37", "38", "39"].includes(x.controllo)).length, 0, "la Santa Rita è in regola");
+  const a2: Ambientazione = structuredClone(amb);
+  a2.strade!.push({ tra: ["banchina", "faro"], ore: 1 }, { tra: ["gallo", "gallo"], ore: -1 }, { tra: ["archivio", "banchina"], ore: 1 });
+  const s2: Storia = structuredClone(storia);
+  s2.scene.find((s) => s.id === "registro_letto")!.ingresso = true;
+  s2.scene.find((s) => s.id === "agguato")!.uscite = true;
+  s2.scene.find((s) => s.id === "gallo")!.scelte!.push({ id: "esci", testo: "Torno sulla banchina (un'ora)", effetti: [{ tempo: 1 }], vai: "banchina" });
+  const r = controlla(a2, s2);
+  const di = (c: string) => r.filter((x) => x.controllo === c).map((x) => x.testo).join(" | ");
+  assert.match(di("37"), /Luogo inesistente: faro/);
+  assert.match(di("37"), /due luoghi diversi/);
+  assert.match(di("37"), /numero intero/);
+  assert.match(di("37"), /stessi due luoghi/);
+  assert.match(di("38"), /ha già una scena d'ingresso: archivio/);
+  assert.match(di("38"), /Un confronto non può essere un ingresso/);
+  assert.match(di("39"), /La mappa offre già questa strada: «Vado sulla banchina»/);
+});
+
+test("la mappa nel librogame: le strade sono scelte come le altre", () => {
+  const md = libro(amb, storia);
+  assert.ok(md.includes("Vado all'archivio della capitaneria (un'ora)"));
+  assert.ok(md.includes("Torno sulla banchina (un'ora)"), "la banchina è il luogo dell'inizio");
 });

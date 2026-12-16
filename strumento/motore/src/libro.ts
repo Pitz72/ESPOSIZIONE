@@ -7,6 +7,7 @@
 import type { Ambientazione, Condizione, Effetto, Prova, Scena, Scelta, Storia, Testo } from "./tipi.ts";
 import { intero } from "./dadi.ts";
 import { fascePercento } from "./dadi.ts";
+import { conMappa } from "./mappa.ts";
 
 const NUMERI = ["zero", "un'", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
 const SOGLIA_NOME: Record<number, string> = { 4: "sotto Facile", 6: "Facile", 8: "Impegnativa", 10: "Ardua", 12: "Estrema", 14: "oltre Estrema" };
@@ -49,7 +50,9 @@ function diLuogo(nome: string): string {
 
 const maiuscola = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
 
-export function libro(amb: Ambientazione, storia: Storia, seme = 7): string {
+export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
+  // Le strade della mappa diventano scelte come le altre (§11.5): nel libro «Torno» vale per il luogo dell'inizio.
+  const storia = conMappa(amb, grezza);
   const numero = numerazione(storia, seme);
   const numeriVoci = numerazioneVoci(storia);
   const n = (id: string) => `**${numero.get(id) ?? "?"}**`;

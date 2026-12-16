@@ -413,7 +413,7 @@ Sul tavolo, fra le carte, c'è la bolla di carico della *Santa Rita*, firmata da
 
 *Qui c'è:* la bolla di carico di Grimani (nessun posto; se non hai il tratto SA LEGGERE, per te è «un foglio pieno di timbri» e non la puoi usare per ciò che è) · un moschetto (due posti) · una leva di ferro (due posti), *solo se non c'è buio, oppure hai una luce accesa*.
 
-- Esco dal magazzino (un'ora). *Segna: un'ora.* Vai al **59**.
+- Torno sulla banchina (un'ora). *Segna: un'ora.* Vai al **59**.
 
 ### 10
 
@@ -609,7 +609,7 @@ Te ne vai con quello che volevi sapere, e con cento occhi addosso.
 
 *Segna: la voce 26 del taccuino; la voce 15 del taccuino; Dov'è Matteo +1.*
 
-- Esco (un'ora). *Segna: un'ora.* Vai al **59**.
+- Torno sulla banchina (un'ora). *Segna: un'ora.* Vai al **59**.
 
 ### 26
 
@@ -716,7 +716,7 @@ L'archivio della capitaneria è un salone di legno scuro, con i registri in fila
 - **Prova: Forzo il portone** *(solo se è la notte e non hai segnato «il portone dell'archivio: forzato»)*. Forzare (mano, Fondo 1). Soglia Impegnativa (8), qui 10 (+2 alla soglia se hai il tratto UNA CICATRICE ALLA MANO; con una luce accesa ignora il buio; +1 al tiro se hai una leva di ferro). Costo di partenza: 3. *Se va male: la ronda ti trova con le mani sulla serratura.* **In pieno**: **28**, e segna anche la voce 32 del taccuino · **Riesci**: **28** *Segna: «il portone dell'archivio: forzato».* · **Quasi**: scegli fra tutto (**28**, e paghi il prezzo), lasci perdere (segna la voce 32 del taccuino e resta qui) · **Non riesci**: segna la voce 32 del taccuino, vai al **33**; allo scoperto, rovescio: **48**.
 - Entro dal portone che ho forzato *(solo se è la notte e hai segnato «il portone dell'archivio: forzato»)*. Vai al **28**.
 - *Ripiego, non si tira:* Aspetto che riapra, seduto sui gradini (tre ore) *(solo se è la notte)*. *Segna: tre ore.* Vai al **31**.
-- Torno sulla banchina. *Segna: un'ora.* Vai al **59**.
+- Torno sulla banchina (un'ora). *Segna: un'ora.* Vai al **59**.
 
 ### 32
 
@@ -941,7 +941,7 @@ Bressan ti guarda a lungo, con la penna ferma sul foglio. «*Santa Rita*», dice
 
 *Segna: la voce 26 del taccuino; conosci Bressan; Dov'è Matteo +1.*
 
-- Esco (un'ora). *Segna: un'ora.* Vai al **59**.
+- Torno sulla banchina (un'ora). *Segna: un'ora.* Vai al **59**.
 
 ### 53
 
@@ -1031,7 +1031,7 @@ Matteo sa scrivere meglio di chiunque in questo porto. Quella croce non l'ha fat
 
 *Segna: +1 Il registro della Santa Rita; la voce 26 del taccuino, verificata: scrivi una V accanto; la voce 15 del taccuino, verificata: scrivi una V accanto; la voce 11 del taccuino, verificata: scrivi una V accanto; la voce 27 del taccuino, verificata: scrivi una V accanto; Dov'è Matteo +1.*
 
-- Esco dall'archivio (un'ora). *Segna: un'ora.* Vai al **59**.
+- Torno sulla banchina (un'ora). *Segna: un'ora.* Vai al **59**.
 
 ### 59
 
@@ -1049,13 +1049,13 @@ La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e
 
 *Se la Traccia della banchina è almeno 2:* Qualche scaricatore smette di lavorare quando passi. Ti hanno notato.
 
-- Vado all'archivio della capitaneria. *Segna: un'ora.* Vai al **31**.
-- Vado alla taverna del Gallo. *Segna: un'ora.* Vai al **23**.
-- Vado ai magazzini. *Segna: un'ora.* Vai al **55**.
-- Vado alla chiesa dei marinai. *Segna: un'ora.* Vai al **15**.
 - Offro una moneta ai facchini per sapere della Santa Rita (un'ora) *(solo se hai monete)*. *Segna: −1 Monete; un'ora.* Vai al **17**.
 - Mi avvicino alla Santa Rita *(solo se hai segnato la voce 26 del taccuino, e non l'hai cancellata oppure hai segnato la voce 8 del taccuino, e non l'hai cancellata)*. Vai al **8**.
 - Porto la bolla di carico alla guardia del porto (un'ora) *(solo se hai la bolla di carico di Grimani)*. *Segna: un'ora.* Vai al **2**.
+- Vado all'archivio della capitaneria (un'ora). *Segna: un'ora.* Vai al **31**.
+- Vado alla taverna del Gallo (un'ora). *Segna: un'ora.* Vai al **23**.
+- Vado ai magazzini (un'ora). *Segna: un'ora.* Vai al **55**.
+- Vado alla chiesa dei marinai (un'ora). *Segna: un'ora.* Vai al **15**.
 
 ## Le voci del taccuino
 

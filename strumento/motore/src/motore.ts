@@ -95,6 +95,8 @@ export interface VistaScelta {
   costa?: string;
   /** Le stesse prove con un compagno: con il suo aiuto, oppure fatte da lui (§33). */
   varianti?: VistaScelta[];
+  /** Per le strade della mappa: il luogo dove porta, perché un gioco grafico lo indichi sulla sua mappa (§11.5, §48.4). */
+  luogo?: string;
 }
 
 export interface Vista {
@@ -392,9 +394,13 @@ function testoMeta(g: Gioco, scena: Scena, pr: Prova): string | undefined {
 // Le scelte che si esauriscono (§15.6)
 // ---------------------------------------------------------------------------
 
-/** Una scena di solo resoconto: racconta che cosa hai ottenuto e ti rimanda indietro. Una scena con delle cose da prendere è un luogo, e ci si torna. */
+/**
+ * Una scena di solo resoconto: racconta che cosa hai ottenuto e ti rimanda indietro. Una scena con delle cose da prendere è un luogo, e ci si torna.
+ * Le strade della mappa non contano: sono il modo di andarsene, come l'unica scelta scritta di un resoconto (§11.5).
+ */
 function resoconto(sc: Scena): boolean {
-  return !sc.finale && !sc.confronto && !sc.cose?.length && (sc.scelte ?? []).length <= 1 && !(sc.scelte ?? []).some((x) => x.prova);
+  const scritte = (sc.scelte ?? []).filter((x) => !x.strada);
+  return !sc.finale && !sc.confronto && !sc.cose?.length && scritte.length <= 1 && !scritte.some((x) => x.prova);
 }
 
 function guadagni(g: Gioco, scena: Scena, s: Scelta): Effetto[] {
@@ -486,6 +492,11 @@ function sceltaNormale(g: Gioco, p: Partita, scena: Scena, s: Scelta): VistaScel
     const altro = perRequisito ?? (imp ? chiusa(imp, "ferita") : !quadro.puoi.aperta ? chiusa(quadro.puoi.richiede, quadro.riesci.troppoDifficile ? "difficile" : "forza") : undefined);
     const v = varianti(g, p, scena, s);
     return { id: s.id, testo: s.testo, tipo: "prova", disponibile: !altro, ...(altro ?? {}), quadro, ...(v.length ? { varianti: v } : {}) };
+  }
+  if (s.strada) {
+    // Una strada della mappa: ci «torni» se ci sei già stato (§11.5).
+    const testo = p.visitati?.[s.strada.luogo] ? s.strada.torno : s.strada.vado;
+    return { id: s.id, testo, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), luogo: s.strada.luogo };
   }
   return { id: s.id, testo: s.testo, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), ripiego: s.ripiego };
 }
@@ -1216,6 +1227,7 @@ function entra(g: Gioco, p: Partita, verso: string, eventi: Evento[]): void {
   p.scena = verso;
   const scena = scenaDi(g, verso);
   if (scena.luogo !== primaLuogo) p.preparazioni = p.preparazioni.filter((x) => !x.luogo);
+  p.visitati[scena.luogo] = true;
   p.taccheScena = {};
   if (p.ritento && p.ritento.verso !== verso && p.ritento.scena !== verso) delete p.ritento;
   if (scena.confronto) {
