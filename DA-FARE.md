@@ -38,7 +38,7 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 Il 16 dicembre Simone ha scelto la 3.1, e sono fatte la mappa dei luoghi e le routine delle persone. Si continua con **i dialoghi per argomenti** (§4, punto 1), che partono da ciò che le routine sanno già: chi c'è nella scena.
 
-Le parole della mappa (strada, scena d'ingresso, uscite) Simone le ha approvate lo stesso giorno. Restano a lui la parola «routine» nei dati e la condizione «qui» (§2), e la lingua delle chiavi. La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
+Le parole nuove Simone le ha approvate lo stesso giorno: per la mappa strada, scena d'ingresso e uscite; per le routine la parola «routine», la condizione «qui» e «chi c'è». Resta a lui la lingua delle chiavi (§2). La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
 ---
 
@@ -47,7 +47,6 @@ Le parole della mappa (strada, scena d'ingresso, uscite) Simone le ha approvate 
 | Decisione | Che cosa c'è sul tavolo | Che cosa serve per chiuderla |
 |---|---|---|
 | **La lingua delle chiavi nei dati** | Oggi le chiavi dei file JSON sono in italiano (`sposta`, `scatti`, `nonRiesci`…). Era la decisione D-S4 del vecchio piano dello strumento. | Va decisa prima dello schema JSON della 3.1. Le altre decisioni di quel piano (D-S3, D-S5, D-S6, in `archivio/ROADMAP-STRUMENTO.md`) riguardavano il vecchio motore e non valgono più. |
-| **Le parole delle routine** | Dal 16 dicembre sono in uso: **routine** (la parola c'era già nella roadmap), con le voci che dicono `luogo` o `scena`, `momenti` e `se`; la condizione **qui** («Bressan è qui»); nella vista e nell'app, **chi c'è**. Chi gioca vede soltanto «Chi c'è: Zeno» e, sulle scelte chiuse, «che ci sia Bressan (sempre, tranne la notte)». | Un sì, oppure le parole che preferisci. |
 
 ---
 
