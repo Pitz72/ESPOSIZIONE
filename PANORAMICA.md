@@ -47,7 +47,7 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 - **Quarantuno controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
 - **Giocatori automatici** con tredici strategie, fra cui uno che gioca per vincere e che ha già trovato, e fatto correggere, una strada che vinceva sempre.
 - **Sulla carta** le notizie sono voci in fondo al libro, che si leggono solo quando le segni: la scheda non racconta la storia prima del tempo.
-- **Una storia di prova:** *Il registro della Santa Rita*, 59 scene in un porto del Seicento, giocabile nel librogame PDF, nel terminale e nell'app.
+- **Una storia di prova:** *Il registro della Santa Rita*, 59 scene in un porto del Seicento, giocabile nel librogame PDF, nel terminale, nell'app e nella demo grafica (`demo/`), un'avventura vettoriale con nove luoghi disegnati.
 
 ## Che cosa farà
 

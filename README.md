@@ -29,7 +29,7 @@ Tutto sta in un documento: [`ESPOSIZIONE-DESIGN-3.md`](ESPOSIZIONE-DESIGN-3.md),
 | sapere dove va il progetto | [`ROADMAP.md`](ROADMAP.md): le fasi, dal motore stabile a un sistema per ogni genere |
 | sapere che cosa resta da fare, voce per voce | [`DA-FARE.md`](DA-FARE.md): la prossima sessione, le decisioni aperte, le piccole cose |
 | sapere che cosa è provato | «Che cosa è provato e che cosa no», in apertura, e la Parte XI |
-| giocare subito | il librogame di prova [`pdf/SANTA-RITA-librogame.pdf`](pdf/SANTA-RITA-librogame.pdf), l'app web [`strumento/motore/libro/santa-rita.html`](strumento/motore/libro/santa-rita.html) da aprire nel browser, oppure `node src/cli.ts gioca` in `strumento/motore/` |
+| giocare subito | il librogame di prova [`pdf/SANTA-RITA-librogame.pdf`](pdf/SANTA-RITA-librogame.pdf), l'app web [`strumento/motore/libro/santa-rita.html`](strumento/motore/libro/santa-rita.html) da aprire nel browser, oppure `node src/cli.ts gioca` in `strumento/motore/`; la demo grafica, [`demo/`](demo/README.md), con `node demo/strumenti/serve.js` |
 
 ## Che cosa c'è
 
@@ -42,6 +42,7 @@ pdf/                     il documento e il librogame di prova, impaginati
 typst/                   la catena che produce i PDF, font compresi
 strumento/motore/        ESPOSIZIONE Studio 3.0: il motore, i dati del porto, la storia di prova,
                          controlli, simulazione, generatore del librogame e app web
+demo/                    la demo: Il registro della Santa Rita come avventura grafica, sullo stesso motore
 archivio/                il documento di design 2.0, la specifica 1.3, il vecchio strumento InteractiveWriter
                          e tutto il lavoro che li ha preceduti
 ```
@@ -50,7 +51,7 @@ archivio/                il documento di design 2.0, la specifica 1.3, il vecchi
 
 **Documento di design 3.0, settembre 2026, rivisto il 29 ottobre.** Il personaggio in sei parti, i luoghi descritti con proprietà che rispondono a tutte e quattro le domande, le persone con legami a più dimensioni, le notizie che si verificano e si smentiscono, le convinzioni, le quattro fasce, lo stato del mondo. La revisione di ottobre ha messo davanti le regole come sono oggi e ha spostato in appendice la storia delle scelte; l'appendice D dice che cosa è cambiato rispetto al 2.0, che sta in `archivio/`. Il 16 dicembre è cominciata la 3.1 con la mappa dei luoghi (§11.5), in cui l'autore dichiara le strade fra i luoghi e il motore compone da solo le scelte per spostarsi, e con le routine delle persone (§11.6), che dicono una volta sola dove sta ciascuno, e quando.
 
-**Che cosa è provato e che cosa no.** Il motore 3.0 esiste, passa i suoi 72 test (che controllano anche che i numeri del documento siano quelli che il motore produce) e i quarantuno controlli sui dati. Mille partite simulate per ciascuna delle tredici strategie automatiche finiscono tutte, senza blocchi né errori, e superano i sei criteri del §54.2. Il librogame di prova, *Il registro della Santa Rita*, esce dagli stessi dati della partita digitale. L'autore ha giocato per intero la versione 2.0 dell'app; nessuno ha ancora giocato il 3.0. Il progetto va avanti lo stesso: le decisioni si prendono con il ragionamento e con le simulazioni, e le prove con le persone, quando arrivano, le correggono con i criteri del §54.
+**Che cosa è provato e che cosa no.** Il motore 3.0 esiste, passa i suoi 77 test (che controllano anche che i numeri del documento siano quelli che il motore produce, e che librogame, app e demo escano dai sorgenti di adesso) e i quarantuno controlli sui dati. Mille partite simulate per ciascuna delle tredici strategie automatiche finiscono tutte, senza blocchi né errori, e superano i sei criteri del §54.2. Il librogame di prova, *Il registro della Santa Rita*, esce dagli stessi dati della partita digitale. L'autore ha giocato per intero la versione 2.0 dell'app; nessuno ha ancora giocato il 3.0. Il progetto va avanti lo stesso: le decisioni si prendono con il ragionamento e con le simulazioni, e le prove con le persone, quando arrivano, le correggono con i criteri del §54.
 
 Chi prova il gioco riceve l'app, [`strumento/motore/libro/santa-rita.html`](strumento/motore/libro/santa-rita.html), e il foglio [`PER-CHI-PROVA.txt`](PER-CHI-PROVA.txt): che cosa guardare, che cosa annotare, e che cosa mandarci alla fine.
 
@@ -70,7 +71,7 @@ I font usati sono TeX Gyre Pagella, TeX Gyre Heros e DejaVu Sans Mono, tutti lib
 
 ## Diritti
 
-I testi e il codice di questo repository — il documento di design, l'archivio e lo strumento in `strumento/` — sono © 2026 Simone Pizzi — Runtime Multimedia, rilasciati sotto licenza [Creative Commons Attribuzione – Condividi allo stesso modo 4.0 Internazionale](LICENSE) (CC BY-SA 4.0). Per il codice la CC BY-SA è una scelta non convenzionale e deliberata: una licenza sola per l'intero progetto. Chiunque può usarli, adattarli e costruirci sopra, anche commercialmente, a due condizioni: l'attribuzione a **Simone Pizzi — Runtime Multimedia** accompagna sempre ciò che deriva da qui, e ciò che ne deriva resta aperto, sotto questa stessa licenza. Le meccaniche in sé non sono di nessuno; il testo che le espone ha un autore.
+I testi e il codice di questo repository — il documento di design, l'archivio, lo strumento in `strumento/` e la demo in `demo/` — sono © 2026 Simone Pizzi — Runtime Multimedia, rilasciati sotto licenza [Creative Commons Attribuzione – Condividi allo stesso modo 4.0 Internazionale](LICENSE) (CC BY-SA 4.0). Per il codice la CC BY-SA è una scelta non convenzionale e deliberata: una licenza sola per l'intero progetto. Chiunque può usarli, adattarli e costruirci sopra, anche commercialmente, a due condizioni: l'attribuzione a **Simone Pizzi — Runtime Multimedia** accompagna sempre ciò che deriva da qui, e ciò che ne deriva resta aperto, sotto questa stessa licenza. Le meccaniche in sé non sono di nessuno; il testo che le espone ha un autore.
 
 Restano fuori dalla licenza:
 

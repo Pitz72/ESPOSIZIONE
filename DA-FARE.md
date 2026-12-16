@@ -4,12 +4,13 @@
 
 ## Dove siamo
 
-- **Il motore 3.0** (`strumento/motore/`, versione 3.0.0-alpha.2) passa tutti i 72 test. I quarantuno controlli non trovano errori né avvisi nelle 59 scene della Santa Rita, e i tipi sono a posto.
+- **Il motore 3.0** (`strumento/motore/`, versione 3.0.0-alpha.2) passa tutti i 77 test. I quarantuno controlli non trovano errori né avvisi nelle 59 scene della Santa Rita, e i tipi sono a posto.
 - **La 3.1 è cominciata** il 16 dicembre con la mappa dei luoghi (§11.5 del documento). L'ambientazione dichiara le strade fra i luoghi e le loro ore; la storia segna per ogni luogo la scena d'ingresso, e il motore offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato. Nella Santa Rita quattro strade hanno preso il posto di dodici scelte scritte a mano. Le simulazioni rifatte danno gli stessi risultati: con le strade in cima alla lista, il giocatore con un obiettivo ripete esattamente i numeri del 31 ottobre.
 - **Le routine delle persone** sono arrivate lo stesso giorno (§11.6). Ogni persona può dire dove sta, in quali momenti e a quali condizioni; la condizione `{ "qui": "bressan" }` vale quando la persona è nella scena; le prove fatte con una persona, o con il suo aiuto, si chiudono da sole quando lei non c'è; la vista dice chi c'è, e l'app lo mostra in «Qui e adesso». Nella Santa Rita quattro routine hanno preso il posto di nove condizioni ripetute, e le simulazioni e il librogame escono identici, cifra per cifra.
 - **Le simulazioni sono chiuse**: dal 31 ottobre tutti e sei i criteri del §54.2 sono misurati e superati. A volte conviene essere in vista: davanti alla guardia del porto, quando la nave sta per salpare, chi convince l'ufficiale vince 91 partite su 100, chi gli lascia la bolla e aspetta 54. E la temeraria si fa male in 67 partite su 100.
 - **Il documento di design** è stato rivisto il 29 ottobre: davanti le regole come sono oggi, in appendice la storia delle scelte. Gli ultimi due commit sono `4a5da65` (la revisione) e `e33b47d` (i nomi nuovi: il grado di mezzo si chiama «in vista», lo spostamento della soglia «scatto»).
 - **Tre formati dalla stessa fonte**: il librogame in PDF, la partita nel terminale, l'app web.
+- **La demo grafica** (`demo/`) è entrata nel repository il 16 dicembre, con la sua storia git: *Il registro della Santa Rita* come avventura grafica vettoriale, nata a novembre nella cartella *Avventura Vettoriale*. È la demo ufficiale di ESPOSIZIONE; l'app testuale resta il banco di prova. Usa il motore della 3.1, ma la mappa e «chi c'è» non si vedono ancora sulla scena. Nessuno l'ha giocata fino in fondo.
 - **Il *Quasi* è una scelta vera** dal 31 ottobre: le prove decisive della Santa Rita hanno un prezzo che pesa, e chi sceglie con giudizio vince 79 partite su 100 contro le 64 di chi prende sempre tutto (§54.2).
 - **InteractiveWriter è uscito** dal ramo principale il 31 ottobre: il motore ha i suoi strumenti di costruzione, e la storia del vecchio strumento è in [`archivio/interactivewriter/`](archivio/interactivewriter/LEGGIMI.md), con il codice nel segnalibro `interactivewriter`.
 - **Il logotipo è scelto**: la parola in minuscolo con due dadi al posto dei puntini delle i, il 29 ottobre. Le forme, i colori e le regole sono in [`typst/assets/logo/USO.md`](typst/assets/logo/USO.md).
@@ -26,9 +27,12 @@ node src/cli.ts simula --partite 1000    le simulazioni del §54.2 (una quaranti
 node src/cli.ts libro                    il librogame, in libro/santa-rita.md
 npm run app                              l'app, in libro/santa-rita.html
 npm run tipi                             il controllo dei tipi
+node ../../demo/strumenti/costruisci-motore.mjs   il motore e i dati della demo, in demo/sr/
 ```
 
-Gli ultimi due chiedono esbuild e TypeScript: la prima volta, nella stessa cartella, `npm install`.
+Gli ultimi tre chiedono esbuild (`npm run tipi` anche TypeScript): la prima volta, nella stessa cartella, `npm install`.
+
+**Di pari passo.** Ogni cambiamento del motore o dei dati porta con sé, nello stesso commit, il librogame (e il suo PDF, se il testo cambia), l'app e la demo. I test lo controllano per il librogame, l'app e la demo (`test/allineamento.test.ts`); il PDF no. Se cambia una scena, il test delle impronte la elenca: si rivede la sua messa in scena in `demo/sr/messa-in-scena.js`, poi `node ../../demo/strumenti/costruisci-motore.mjs --impronte`. Come si fa sta in [`demo/README.md`](demo/README.md).
 
 I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Servono Python e Typst 0.14 o successivo; i font sono già nel repository.
 

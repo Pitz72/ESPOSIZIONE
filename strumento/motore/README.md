@@ -52,7 +52,7 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 
 ## Per chi costruisce un'interfaccia
 
-Il motore non disegna e non scrive niente. Si usa così:
+Il motore non disegna e non scrive niente. Un gioco grafico intero costruito così è la demo, in [`demo/`](../../demo/README.md). Si usa così:
 
 ```ts
 import { prepara, nuovaPartita, vista, agisci } from "./src/index.ts";

@@ -21,7 +21,8 @@ Fatto fra il 23 e il 25 settembre 2026:
 - il **documento di design 2.0**, oggi in `archivio/`, e poi il **documento di design 3.0**, `ESPOSIZIONE-DESIGN-3.md`: il personaggio in sei parti, le proprietà dei luoghi, le persone, le notizie e le convinzioni, le quattro fasce del tiro;
 - il **motore 3.0** in `strumento/motore/`: dati, regole, i controlli, i compagni, la simulazione con tredici strategie (compreso un giocatore che gioca per vincere), i test;
 - **un'ambientazione** (il porto) e **una storia di prova**, *Il registro della Santa Rita*, di 59 scene;
-- **tre formati dalla stessa fonte**: il librogame in PDF, la partita nel terminale e l'app web.
+- **tre formati dalla stessa fonte**: il librogame in PDF, la partita nel terminale e l'app web;
+- **la demo grafica** in `demo/`: la stessa storia come avventura grafica vettoriale, nata a novembre fuori da qui ed entrata nel repository il 16 dicembre.
 
 Il 29 ottobre 2026 il documento di design è stato rivisto: le regole come sono oggi davanti, la storia delle scelte in appendice. Sono cambiate alcune regole (il *Quasi*, il quadro, le scadenze che avanzano per ciò che fai), e il librogame non rivela più la storia sulla scheda.
 

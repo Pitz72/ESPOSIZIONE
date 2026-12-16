@@ -1,5 +1,5 @@
 /* Aiuti per provare «santa-rita.html» da script, quando il pannello del browser è nascosto e l'animazione non avanza.
- * Si carica dalla console:  var s = document.createElement('script'); s.src = '/tools/aiuti-prova.js'; document.head.appendChild(s);
+ * Si carica dalla console:  var s = document.createElement('script'); s.src = '/strumenti/aiuti-prova.js'; document.head.appendChild(s);
  * Poi:  await corri()  fa avanzare il gioco, saltando le battute, finché non aspetta il giocatore;
  *       Game.punto('registro'), voce('Leggo'), UI.foglio.tira()  fanno ciò che farebbe un clic;  stato()  dice dove siamo. */
 (function () {

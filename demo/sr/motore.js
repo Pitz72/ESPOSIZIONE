@@ -1,4 +1,4 @@
-/* ESPOSIZIONE, il motore 3.0.0-alpha.2, commit 7fee71d del 2026-12-16 (CC-BY-SA-4.0). File generato da tools/costruisci-motore.mjs: non modificarlo a mano. */
+/* ESPOSIZIONE, il motore 3.0.0-alpha.2 (CC-BY-SA-4.0). File generato da demo/strumenti/costruisci-motore.mjs dai sorgenti di strumento/motore: non modificarlo a mano. */
 var Esposizione = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -18,7 +18,7 @@ var Esposizione = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/ingresso.ts
+  // strumento/motore/ingresso.ts
   var ingresso_exports = {};
   __export(ingresso_exports, {
     agisci: () => agisci,
@@ -34,7 +34,7 @@ var Esposizione = (() => {
     vista: () => vista
   });
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/dadi.ts
+  // strumento/motore/src/dadi.ts
   function prossimo(stato) {
     let a = stato | 0;
     a = a + 1831565813 | 0;
@@ -79,7 +79,7 @@ var Esposizione = (() => {
   }
   var NOMI_FASCIA = { pieno: "In pieno", riesci: "Riesci", quasi: "Quasi", non: "Non riesci" };
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/mappa.ts
+  // strumento/motore/src/mappa.ts
   var NUMERI = ["", "", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
   function inOre(amb, n) {
     const u = amb.tempo.unita;
@@ -133,7 +133,7 @@ var Esposizione = (() => {
     return { ...storia, scene };
   }
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/routine.ts
+  // strumento/motore/src/routine.ts
   function scenaDellaVoce(v, ingresso) {
     return v.scena ?? (v.luogo ? ingresso.get(v.luogo) : void 0);
   }
@@ -219,12 +219,12 @@ var Esposizione = (() => {
     return { ...storia, scene };
   }
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/completa.ts
+  // strumento/motore/src/completa.ts
   function completa(amb, grezza) {
     return conRoutine(amb, conMappa(amb, grezza));
   }
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/stato.ts
+  // strumento/motore/src/stato.ts
   function prepara(amb, grezza) {
     const storia = completa(amb, grezza);
     return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])), ingressi: ingressi(storia) };
@@ -995,7 +995,7 @@ var Esposizione = (() => {
     return ["al coperto", "in vista", "allo scoperto"][g];
   }
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/quadro.ts
+  // strumento/motore/src/quadro.ts
   var NOMI_GRADO = ["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"];
   var NOMI_GRADO_MINUSCOLI = ["al coperto", "in vista", "allo scoperto"];
   function tieni(somma, fondo) {
@@ -1084,7 +1084,7 @@ var Esposizione = (() => {
     };
   }
 
-  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/motore.ts
+  // strumento/motore/src/motore.ts
   var TIPO_SOGLIA = { 4: "Sotto Facile", 6: "Facile", 8: "Impegnativa", 10: "Ardua", 12: "Estrema", 14: "Oltre Estrema" };
   function voceDi(g, id) {
     const s = g.amb.catalogo.find((x) => x.id === id);
