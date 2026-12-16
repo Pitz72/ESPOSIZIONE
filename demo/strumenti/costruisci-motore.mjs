@@ -7,6 +7,7 @@
 // sr/motore.js e sr/dati.js, stanno nel repository: per giocare non serve rigenerarli.
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
@@ -31,7 +32,11 @@ const r = await esbuild.build({
   write: false,
   legalComments: "none",
 });
-const versione = JSON.parse(readFileSync(join(motore, "package.json"), "utf8")).version;
+// Il numero del pacchetto non cambia a ogni passo del motore: il commit e la data dicono quale è davvero.
+const pacchetto = JSON.parse(readFileSync(join(motore, "package.json"), "utf8")).version;
+let commit = "";
+try { commit = execFileSync("git", ["-C", motore, "log", "-1", "--format=%h del %cs"], { encoding: "utf8" }).trim(); } catch { /* senza git resta il solo numero */ }
+const versione = commit ? `${pacchetto}, commit ${commit}` : pacchetto;
 const testa = `/* ESPOSIZIONE, il motore ${versione} (CC-BY-SA-4.0). File generato da tools/costruisci-motore.mjs: non modificarlo a mano. */\n`;
 writeFileSync(join(uscita, "motore.js"), testa + r.outputFiles[0].text);
 

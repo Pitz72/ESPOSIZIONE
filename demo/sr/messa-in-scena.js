@@ -30,9 +30,13 @@ window.MessaInScena = (function () {
     guardia: { nome: 'La ronda' }
   };
 
+  /* le strade fra i luoghi le scrive il motore (la mappa di ESPOSIZIONE 3.1): la scelta si chiama
+   * «strada:» più il luogo dove porta, e dice da sé «Vado…» o «Torno…» */
+  var AL_PORTO = 'strada:banchina';
+
   /* dove si recita la scena «archivio»: di notte l'archivio è chiuso, e si sta nel cortile */
   function archivioDove(c) { return c.momento === 'notte' ? 'cortile' : 'archivio'; }
-  function esceDallArchivio(c) { return c.momento === 'notte' ? { finestra: ['esci'] } : { porta: ['esci'] }; }
+  function esceDallArchivio(c) { return c.momento === 'notte' ? { finestra: [AL_PORTO] } : { porta: [AL_PORTO] }; }
 
   var S = {};
 
@@ -61,7 +65,7 @@ window.MessaInScena = (function () {
       if (c.traccia('banchina') >= 2) r.push({ io: 'Qualche scaricatore smette di lavorare quando passo. Mi hanno notato.' });
       return r;
     },
-    punti: { capitaneria: ['archivio'], vicolo: ['magazzini'], gallo: ['gallo'], scalinata: ['chiesa'], facchini: ['facchini'], torre: ['guardia'], passerella: ['nave'] },
+    punti: { capitaneria: ['strada:archivio'], vicolo: ['strada:magazzini'], gallo: ['strada:gallo'], scalinata: ['strada:chiesa'], facchini: ['facchini'], torre: ['guardia'], passerella: ['nave'] },
     guarda: {
       reti: 'Reti stese ad asciugare. Sanno di sale e di alghe.',
       gru: 'La gru del molo. Oggi lavora solo per una nave.',
@@ -78,7 +82,7 @@ window.MessaInScena = (function () {
         var P = R.palco;
         return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3, { a: 0.47, fai: function () { P.scena.facchino = function (tempo) { var q = SRPose.fermo(tempo, { fase: 0.1, testa: -4 }); Rig.armIK(q, 'N', [q.root[0] + 20, q.root[1] + 14], 70); return q; }; } });
       },
-      archivio: function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); }
+      'strada:archivio': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); }
     }
   };
   S.facchini = {
@@ -117,7 +121,7 @@ window.MessaInScena = (function () {
       return r;
     },
     punti: function (c) {
-      var m = { porta: ['esci'], zeno: ['oste', 'compra', 'ascolta_zeno'], angolo: ['ascolta'], tavolo: ['lavandaia'] };
+      var m = { porta: [AL_PORTO], zeno: ['oste', 'compra', 'ascolta_zeno'], angolo: ['ascolta'], tavolo: ['lavandaia'] };
       if (c.momento !== 'alba') m.marinai = ['ascolta'];
       return m;
     },
@@ -217,7 +221,7 @@ window.MessaInScena = (function () {
       return r;
     },
     punti: function (c) {
-      var m = { portale: ['esci'], panche: ['dormi', 'calma'], sagrestia: ['medico'] };
+      var m = { portale: [AL_PORTO], panche: ['dormi', 'calma'], sagrestia: ['medico'] };
       if (c.momento !== 'notte' && !luciaCon(c)) m.lucia = ['lucia'];
       return m;
     },
@@ -281,7 +285,7 @@ window.MessaInScena = (function () {
       if (c.sa('lucernario_inchiodato')) r.push({ io: 'Il lucernario del sette è inchiodato dall\'interno.' });
       return r;
     },
-    punti: { vicolo: ['esci'], porte: ['cerca'], guardiano: ['osserva'], sette: ['forza'], grondaia: ['tetto'], servizio: ['aspetta'] },
+    punti: { vicolo: [AL_PORTO], porte: ['cerca'], guardiano: ['osserva'], sette: ['forza'], grondaia: ['tetto'], servizio: ['aspetta'] },
     dove: { forza: 1110, tetto: 1300, aspetta: 1370, osserva: 860, cerca: 680 },
     gesti: { cerca: 'guarda', osserva: 'guarda', tetto: 'vai' },
     guarda: {
@@ -342,7 +346,7 @@ window.MessaInScena = (function () {
       r.push({ io: c.vale({ proprieta: 'buio' }) ? 'Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c\'è, fra i barili.' : 'Alla luce della lanterna vedo anche il resto: barili, cime arrotolate, attrezzi appesi al muro.' });
       return r;
     },
-    punti: { porta: ['esci'], casse: ['prendi:moschetto'], tavolo: ['prendi:bolla'], barili: ['prendi:leva'] },
+    punti: { porta: [AL_PORTO], casse: ['prendi:moschetto'], tavolo: ['prendi:bolla'], barili: ['prendi:leva'] },
     dove: { 'prendi:moschetto': 640, 'prendi:bolla': 860, 'prendi:leva': 1200 },
     guarda: {
       casse: 'Lana grezza sopra, moschetti sotto. *Tessuti*, dice la scritta.',
@@ -701,8 +705,8 @@ window.MessaInScena = (function () {
     },
     punti: function (c) {
       return c.momento === 'notte'
-        ? { portone: ['portone', 'rientra'], grondaia: ['grondaia'], gradini: ['aspetta'], arco: ['esci'] }
-        : { porta: ['esci'], panca: ['osserva'], registro: ['leggi', 'sottrarre', 'facchino'], bressan: ['chiedere'] };
+        ? { portone: ['portone', 'rientra'], grondaia: ['grondaia'], gradini: ['aspetta'], arco: [AL_PORTO] }
+        : { porta: [AL_PORTO], panca: ['osserva'], registro: ['leggi', 'sottrarre', 'facchino'], bressan: ['chiedere'] };
     },
     dove: { leggi: 738, facchino: 738, sottrarre: 884, chiedere: 884 },
     /* chi sta nel salone reagisce al costo, non all'esito: se sei in vista, l'archivista alza gli occhi */
@@ -720,7 +724,7 @@ window.MessaInScena = (function () {
     prima: {
       osserva: function (R) { return R.siedi(1.0).then(function () { return R.passaTempo('Un\'ora dopo.'); }).then(function () { return R.alzati(0.85); }); },
       aspetta: function (R) { return R.siedi(1.0).then(function () { return R.passaTempo('Tre ore dopo.'); }).then(function () { return R.alzati(0.85); }); },
-      esci: function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); },
+      'strada:banchina': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); },
       facchino: function (R) { return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3); }
     },
     /* che cosa pensa il protagonista prima di una prova: sta in alto, mentre decide se tirare */
@@ -811,7 +815,7 @@ window.MessaInScena = (function () {
       { chi: 'bressan', t: 'E adesso vattene, prima che qualcuno ci senta.' },
       { fai: function (R) { R.bressan({}); } }
     ],
-    punti: { porta: ['esci'] }
+    punti: { porta: [AL_PORTO] }
   };
   S.bressan_nega = {
     palco: 'resta',
@@ -834,7 +838,7 @@ window.MessaInScena = (function () {
       { io: 'Me ne vado con quello che volevo sapere, e con cento occhi addosso.' },
       { fai: function (R) { R.bressan({}); } }
     ],
-    punti: { porta: ['esci'] }
+    punti: { porta: [AL_PORTO] }
   };
 
   /* ---------------- presi ---------------- */

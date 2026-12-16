@@ -1,4 +1,4 @@
-/* ESPOSIZIONE, il motore 3.0.0-alpha.2 (CC-BY-SA-4.0). File generato da tools/costruisci-motore.mjs: non modificarlo a mano. */
+/* ESPOSIZIONE, il motore 3.0.0-alpha.2, commit 7fee71d del 2026-12-16 (CC-BY-SA-4.0). File generato da tools/costruisci-motore.mjs: non modificarlo a mano. */
 var Esposizione = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -79,9 +79,166 @@ var Esposizione = (() => {
   }
   var NOMI_FASCIA = { pieno: "In pieno", riesci: "Riesci", quasi: "Quasi", non: "Non riesci" };
 
+  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/mappa.ts
+  var NUMERI = ["", "", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
+  function inOre(amb, n) {
+    const u = amb.tempo.unita;
+    if (n === 1) return /^[aeiou]/i.test(u) ? `un'${u}` : `un ${u}`;
+    return `${NUMERI[n] ?? n} ${amb.tempo.plurale}`;
+  }
+  function andarci(l) {
+    if (l.andarci) return l.andarci;
+    const art = [[/^La /, "alla "], [/^Il /, "al "], [/^I /, "ai "], [/^L'/, "all'"], [/^Lo /, "allo "], [/^Gli /, "agli "], [/^Le /, "alle "]];
+    for (const [re, a] of art) if (re.test(l.nome)) return l.nome.replace(re, a);
+    return `a ${l.nome}`;
+  }
+  function stradeDa(amb, luogo) {
+    const out = [];
+    for (const s of amb.strade ?? []) {
+      if (s.tra[0] === luogo) out.push({ strada: s, verso: s.tra[1] });
+      else if (s.tra[1] === luogo) out.push({ strada: s, verso: s.tra[0] });
+    }
+    return out;
+  }
+  function ingressi(storia) {
+    const m = /* @__PURE__ */ new Map();
+    for (const s of storia.scene) if (s.ingresso && !m.has(s.luogo)) m.set(s.luogo, s.id);
+    return m;
+  }
+  function conMappa(amb, storia) {
+    if (!amb.strade?.length) return storia;
+    const ingresso = ingressi(storia);
+    const partenza = storia.scene.find((s) => s.id === storia.inizio)?.luogo;
+    const scene = storia.scene.map((sc) => {
+      if (!(sc.ingresso || sc.uscite) || sc.confronto || sc.finale) return sc;
+      const nuove = [];
+      for (const { strada, verso } of stradeDa(amb, sc.luogo)) {
+        const arrivo = ingresso.get(verso);
+        const luogo = amb.luoghi.find((l) => l.id === verso);
+        if (!arrivo || !luogo || verso === sc.luogo) continue;
+        const ore = strada.ore > 0 ? ` (${inOre(amb, strada.ore)})` : "";
+        const vado = `Vado ${andarci(luogo)}${ore}`;
+        const torno = `Torno ${andarci(luogo)}${ore}`;
+        nuove.push({
+          id: `strada:${verso}`,
+          testo: verso === partenza ? torno : vado,
+          vai: arrivo,
+          ...strada.ore > 0 ? { effetti: [{ tempo: strada.ore }] } : {},
+          ...strada.se ? { requisito: strada.se, ...strada.richiede ? { richiede: strada.richiede } : { nascondiSeChiusa: true } } : {},
+          strada: { luogo: verso, vado, torno }
+        });
+      }
+      return nuove.length ? { ...sc, scelte: [...sc.scelte ?? [], ...nuove] } : sc;
+    });
+    return { ...storia, scene };
+  }
+
+  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/routine.ts
+  function scenaDellaVoce(v, ingresso) {
+    return v.scena ?? (v.luogo ? ingresso.get(v.luogo) : void 0);
+  }
+  function nomeInFrase(p) {
+    const n = p.nome.split(",")[0];
+    return /^(Il |Lo |La |L'|I |Gli |Le )/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n;
+  }
+  function momentiDi(amb, v) {
+    if (!v.momenti) return void 0;
+    return amb.momenti.every((m) => v.momenti.includes(m.id)) ? void 0 : v.momenti;
+  }
+  function condizioneVoce(amb, v) {
+    const parti = [];
+    const m = momentiDi(amb, v);
+    if (m) parti.push({ momento: m });
+    if (v.se) parti.push(v.se);
+    return parti.length === 0 ? true : parti.length === 1 ? parti[0] : { tutte: parti };
+  }
+  function presenza(amb, storia, persona, scena) {
+    const def = storia.persone.find((x) => x.id === persona);
+    const ingresso = ingressi(storia);
+    const voci = def?.routine ?? [];
+    const casi = [];
+    for (const [i, v] of voci.entries()) {
+      const c = condizioneVoce(amb, v);
+      if (scenaDellaVoce(v, ingresso) === scena) {
+        const mie = momentiDi(amb, v);
+        const prima = [];
+        for (const w of voci.slice(0, i)) {
+          if (scenaDellaVoce(w, ingresso) === scena) continue;
+          const sue = momentiDi(amb, w);
+          if (mie && sue && !sue.some((m) => mie.includes(m))) continue;
+          const cw = condizioneVoce(amb, w);
+          if (cw === true) return casi.length ? casi.length === 1 ? casi[0] : { una: casi } : false;
+          prima.push({ non: cw });
+        }
+        const parti = [...prima, ...c === true ? [] : [c]];
+        if (parti.length === 0) return true;
+        casi.push(parti.length === 1 ? parti[0] : { tutte: parti });
+      } else if (c === true) break;
+    }
+    return casi.length === 0 ? false : casi.length === 1 ? casi[0] : { una: casi };
+  }
+  function chiede(c, persona) {
+    if (!c) return false;
+    if ("qui" in c) return c.qui === persona;
+    if ("tutte" in c) return c.tutte.some((x) => chiede(x, persona));
+    if ("una" in c) return c.una.some((x) => chiede(x, persona));
+    if ("non" in c) return chiede(c.non, persona);
+    return false;
+  }
+  function quandoAParole(amb, momenti) {
+    const breve = (id) => amb.momenti.find((m) => m.id === id)?.nome.split(",")[0] ?? id;
+    const elenco = (ids, e) => ids.length <= 1 ? ids.map(breve).join("") : `${ids.slice(0, -1).map(breve).join(", ")} ${e} ${breve(ids[ids.length - 1])}`;
+    const fuori = amb.momenti.map((m) => m.id).filter((m) => !momenti.includes(m));
+    return momenti.length * 2 > amb.momenti.length ? `sempre, tranne ${elenco(fuori, "e")}` : elenco(momenti, "o");
+  }
+  function chiServe(amb, storia, persona, scena) {
+    const def = storia.persone.find((x) => x.id === persona);
+    const c = presenza(amb, storia, persona, scena);
+    const quando = typeof c === "object" && "momento" in c ? ` (${quandoAParole(amb, [c.momento].flat())})` : "";
+    return `che ci sia ${nomeInFrase(def)}${quando}`;
+  }
+  function conRoutine(amb, storia) {
+    const conVoci = new Set(storia.persone.filter((x) => x.routine?.length).map((x) => x.id));
+    if (!conVoci.size) return storia;
+    const scene = storia.scene.map((sc) => {
+      let cambiata = false;
+      const scelte = (sc.scelte ?? []).map((s) => {
+        const chi = [s.prova?.persona, s.prova?.aiuto].filter((x) => !!x && conVoci.has(x));
+        const da = [...new Set(chi)].filter((x) => presenza(amb, storia, x, sc.id) !== true && !chiede(s.requisito, x));
+        if (!da.length) return s;
+        cambiata = true;
+        const qui = da.map((x) => ({ qui: x }));
+        const tutte = [...s.requisito ? [s.requisito] : [], ...qui];
+        const requisito = tutte.length === 1 ? tutte[0] : { tutte };
+        const serve = da.map((x) => chiServe(amb, storia, x, sc.id)).join(", e ");
+        const richiede = s.nascondiSeChiusa ? s.richiede : s.richiede ? `${s.richiede}, e ${serve}` : serve;
+        return { ...s, requisito, ...richiede ? { richiede } : {} };
+      });
+      return cambiata ? { ...sc, scelte } : sc;
+    });
+    return { ...storia, scene };
+  }
+
+  // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/completa.ts
+  function completa(amb, grezza) {
+    return conRoutine(amb, conMappa(amb, grezza));
+  }
+
   // ../01_ESPOSIZIONE-ENGINE/strumento/motore/src/stato.ts
-  function prepara(amb, storia) {
-    return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])) };
+  function prepara(amb, grezza) {
+    const storia = completa(amb, grezza);
+    return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])), ingressi: ingressi(storia) };
+  }
+  function doveSta(g, p, id) {
+    if (p.compagni?.[id]) return p.scena;
+    const def = g.storia.persone.find((x) => x.id === id);
+    const mom = momentoDi(g, p).id;
+    for (const v of def?.routine ?? []) {
+      if (v.momenti && !v.momenti.includes(mom)) continue;
+      if (v.se && !vale(g, p, v.se)) continue;
+      return v.scena ?? (v.luogo ? g.ingressi.get(v.luogo) : void 0);
+    }
+    return void 0;
   }
   function clona(p) {
     return structuredClone(p);
@@ -210,7 +367,7 @@ var Esposizione = (() => {
     if (!def) return id;
     return def.riconosci && !riconosciuta(g, p, id) ? def.riconosci.nome : def.nome;
   }
-  function nomeInFrase(g, p, id) {
+  function nomeInFrase2(g, p, id) {
     return nomeVisto(g, p, id).replace(/^./, (x) => x.toLowerCase());
   }
   function postiDi(g, id) {
@@ -268,7 +425,7 @@ var Esposizione = (() => {
     (_a = p.posate)[_b = p.scena] ?? (_a[_b] = {});
     p.posate[p.scena][id] = (p.posate[p.scena][id] ?? 0) + n;
     p.trovate[`${p.scena}:${id}`] = true;
-    eventi.push({ tipo: "cosa", testo: `${testo}: ${nomeInFrase(g, p, id)}.` });
+    eventi.push({ tipo: "cosa", testo: `${testo}: ${nomeInFrase2(g, p, id)}.` });
   }
   function lasciaCoseDi(g, p, id, eventi) {
     for (const [c, n] of Object.entries(p.compagni[id]?.cose ?? {})) posa(g, p, c, n, eventi, `${nomePersona(g, id)} lascia qui`);
@@ -280,6 +437,7 @@ var Esposizione = (() => {
     p.riconosciute ?? (p.riconosciute = {});
     p.mondo ?? (p.mondo = {});
     p.logoraOre ?? (p.logoraOre = {});
+    p.visitati ?? (p.visitati = {});
     return p;
   }
   function vale(g, p, c, ctx) {
@@ -294,6 +452,7 @@ var Esposizione = (() => {
     }
     if ("cosa" in c) return usa(g, p, c.cosa, c.almeno ?? 1);
     if ("cosaProprieta" in c) return g.storia.cose.some((o) => o.proprieta?.includes(c.cosaProprieta) && haCosa(p, o.id));
+    if ("qui" in c) return doveSta(g, p, c.qui) === p.scena;
     if ("notizia" in c) return !!p.notizie[c.notizia] && p.notizie[c.notizia] !== "smentita";
     if ("nonNotizia" in c) return !p.notizie[c.nonNotizia];
     if ("tratto" in c) return c.tratto in p.tratti;
@@ -358,6 +517,7 @@ var Esposizione = (() => {
       rng: seme,
       scena: g.storia.inizio,
       ora: 0,
+      visitati: { [scenaDi(g, g.storia.inizio).luogo]: true },
       fatti: {},
       misure: {},
       cose: { ...pers.cose },
@@ -536,12 +696,12 @@ var Esposizione = (() => {
       } else if ("tacca" in e) tacca(g, p, e.tacca, eventi, true);
       else if ("stato" in e) tempo += cambiaStato(g, p, e.stato, e.valore, eventi);
       else if ("trova" in e) {
-        if (!p.trovate[`${p.scena}:${e.trova}`]) eventi.push({ tipo: "cosa", testo: `Trovi: ${nomeInFrase(g, p, e.trova)}.` });
+        if (!p.trovate[`${p.scena}:${e.trova}`]) eventi.push({ tipo: "cosa", testo: `Trovi: ${nomeInFrase2(g, p, e.trova)}.` });
         p.trovate[`${p.scena}:${e.trova}`] = true;
       } else if ("riconosci" in e) {
         if (!riconosciuta(g, p, e.riconosci)) {
           p.riconosciute[e.riconosci] = true;
-          eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'\xE8: ${nomeInFrase(g, p, e.riconosci)}.` });
+          eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'\xE8: ${nomeInFrase2(g, p, e.riconosci)}.` });
         }
         p.riconosciute[e.riconosci] = true;
       }
@@ -681,10 +841,7 @@ var Esposizione = (() => {
     eventi.push({ tipo: "ferita", testo: `${chi} \xE8 ferit${g.storia.persone.find((x) => x.id === id)?.femminile ? "a" : "o"}, ${gravita}: ${nome} (${ambito}).` });
   }
   function nomeOre(g, n) {
-    const numeri = ["", "", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
-    const u = g.amb.tempo.unita;
-    if (n === 1) return /^[aeiou]/i.test(u) ? `un'${u}` : `un ${u}`;
-    return `${numeri[n] ?? n} ${g.amb.tempo.plurale}`;
+    return inOre(g.amb, n);
   }
   function aggiornaScadenze(g, p, eventi) {
     for (const s of g.storia.scadenze) {
@@ -1127,7 +1284,8 @@ var Esposizione = (() => {
     return pr.meta.testo;
   }
   function resoconto(sc) {
-    return !sc.finale && !sc.confronto && !sc.cose?.length && (sc.scelte ?? []).length <= 1 && !(sc.scelte ?? []).some((x) => x.prova);
+    const scritte = (sc.scelte ?? []).filter((x) => !x.strada);
+    return !sc.finale && !sc.confronto && !sc.cose?.length && scritte.length <= 1 && !scritte.some((x) => x.prova);
   }
   function guadagni(g, scena, s) {
     const e = [...s.effetti ?? []];
@@ -1208,6 +1366,10 @@ var Esposizione = (() => {
       const v = varianti(g, p, scena, s);
       return { id: s.id, testo: s.testo, tipo: "prova", disponibile: !altro, ...altro ?? {}, quadro, ...v.length ? { varianti: v } : {} };
     }
+    if (s.strada) {
+      const testo = p.visitati?.[s.strada.luogo] ? s.strada.torno : s.strada.vado;
+      return { id: s.id, testo, tipo: "vai", disponibile: aperta, ...perRequisito ?? {}, luogo: s.strada.luogo };
+    }
     return { id: s.id, testo: s.testo, tipo: "vai", disponibile: aperta, ...perRequisito ?? {}, ripiego: s.ripiego };
   }
   function postaAvversario(g, avvId, grado) {
@@ -1279,6 +1441,7 @@ var Esposizione = (() => {
         return { id, nome: t?.nome ?? id, effetti: t?.effetti ?? "", origine };
       }),
       persone: g.storia.persone.filter((x) => (p.persone[x.id]?.livello ?? 0) >= 1).map((x) => ({ id: x.id, nome: x.nome, parole: parolePersona(g, p, x.id) })),
+      presenti: g.storia.persone.filter((x) => x.routine?.length && !p.compagni?.[x.id] && doveSta(g, p, x.id) === p.scena).map((x) => ({ id: x.id, nome: x.nome, parole: parolePersona(g, p, x.id) })),
       compagni: Object.entries(p.compagni ?? {}).map(([id, c]) => {
         const def = g.storia.persone.find((x) => x.id === id).compagno;
         return {
@@ -1333,19 +1496,19 @@ var Esposizione = (() => {
       const posti = postiDi(g, id);
       if (n <= 0 || posti === 0) continue;
       if (nuova && liberi + posti < postiDi(g, nuova)) continue;
-      out.push({ id: `posto:lascia:${id}`, testo: `Lascio qui ${nomeInFrase(g, p, id)}`, tipo: "posto", disponibile: true, costa: "resta qui: la ritrovi se torni" });
+      out.push({ id: `posto:lascia:${id}`, testo: `Lascio qui ${nomeInFrase2(g, p, id)}`, tipo: "posto", disponibile: true, costa: "resta qui: la ritrovi se torni" });
     }
     for (const c of Object.keys(p.compagni)) {
       const nome = nomePersona(g, c);
       if (nuova) {
-        if (ciSta(g, p, nuova, c)) out.push({ id: `posto:dai:${c}`, testo: `Do ${nomeInFrase(g, p, nuova)} a ${nome}`, tipo: "posto", disponibile: true });
+        if (ciSta(g, p, nuova, c)) out.push({ id: `posto:dai:${c}`, testo: `Do ${nomeInFrase2(g, p, nuova)} a ${nome}`, tipo: "posto", disponibile: true });
         continue;
       }
       for (const [id, n] of Object.entries(p.cose)) {
-        if (n > 0 && postiDi(g, id) > 0 && ciSta(g, p, id, c)) out.push({ id: `posto:dai:${c}:${id}`, testo: `Do ${nomeInFrase(g, p, id)} a ${nome}`, tipo: "posto", disponibile: true });
+        if (n > 0 && postiDi(g, id) > 0 && ciSta(g, p, id, c)) out.push({ id: `posto:dai:${c}:${id}`, testo: `Do ${nomeInFrase2(g, p, id)} a ${nome}`, tipo: "posto", disponibile: true });
       }
     }
-    if (nuova) out.push({ id: "posto:no", testo: `Non prendo ${nomeInFrase(g, p, nuova)}`, tipo: "posto", disponibile: true });
+    if (nuova) out.push({ id: "posto:no", testo: `Non prendo ${nomeInFrase2(g, p, nuova)}`, tipo: "posto", disponibile: true });
     return out;
   }
   function scelteAutomatiche(g, p, scena) {
@@ -1375,7 +1538,7 @@ var Esposizione = (() => {
       const costa = !ciSta(g, p, cosa) ? "non hai posto: dovrai lasciare qualcosa qui" : posti > 0 ? `occupa ${POSTI[posti] ?? `${posti} posti`}` : void 0;
       out.push({
         id: `prendi:${cosa}`,
-        testo: `Prendo ${nomeInFrase(g, p, cosa)}`,
+        testo: `Prendo ${nomeInFrase2(g, p, cosa)}`,
         tipo: "prendi",
         disponibile: forza.ok,
         ...forza.ok ? {} : { richiede: forza.manca, chiusaDa: "forza" },
@@ -1390,7 +1553,7 @@ var Esposizione = (() => {
     delete p.posate[p.scena][id];
     p.cose[id] = (p.cose[id] ?? 0) + n;
     delete p.prende;
-    eventi.push({ tipo: "cosa", testo: `Prendi: ${nomeInFrase(g, p, id)}.` });
+    eventi.push({ tipo: "cosa", testo: `Prendi: ${nomeInFrase2(g, p, id)}.` });
   }
   function risolviPosto(g, p, id, eventi) {
     const resta = { verso: p.scena, tempo: 0 };
@@ -1422,7 +1585,7 @@ var Esposizione = (() => {
       delete p.prende;
     }
     c.cose[cosa] = (c.cose[cosa] ?? 0) + n;
-    eventi.push({ tipo: "cosa", testo: `${nomePersona(g, a)} porta per te: ${nomeInFrase(g, p, cosa)}.` });
+    eventi.push({ tipo: "cosa", testo: `${nomePersona(g, a)} porta per te: ${nomeInFrase2(g, p, cosa)}.` });
     return resta;
   }
   function vista(g, p) {
@@ -1448,7 +1611,7 @@ var Esposizione = (() => {
       scelte.push({ id: "ripensa:lascia", testo: c.lasciare.testo, tipo: "ripensa", disponibile: true });
       scelte.push({ id: "ripensa:tieni", testo: c.tenere.testo, tipo: "ripensa", disponibile: true });
     } else if (p.prende || sovraccarico(g, p)) {
-      sospeso = p.prende ? { tipo: "posto", testo: `Non hai pi\xF9 posto per ${nomeInFrase(g, p, p.prende.cosa)}. Che cosa fai?` } : { tipo: "posto", testo: `Non riesci a portare tutto: occupi ${occupati(g, p)} posti, e adesso ne hai ${capienza(g, p)}. Che cosa lasci qui?` };
+      sospeso = p.prende ? { tipo: "posto", testo: `Non hai pi\xF9 posto per ${nomeInFrase2(g, p, p.prende.cosa)}. Che cosa fai?` } : { tipo: "posto", testo: `Non riesci a portare tutto: occupi ${occupati(g, p)} posti, e adesso ne hai ${capienza(g, p)}. Che cosa lasci qui?` };
       scelte.push(...sceltePosto(g, p));
     } else if (scena.confronto && p.confronto) {
       const c = p.confronto;
@@ -1862,6 +2025,7 @@ var Esposizione = (() => {
     p.scena = verso;
     const scena = scenaDi(g, verso);
     if (scena.luogo !== primaLuogo) p.preparazioni = p.preparazioni.filter((x) => !x.luogo);
+    p.visitati[scena.luogo] = true;
     p.taccheScena = {};
     if (p.ritento && p.ritento.verso !== verso && p.ritento.scena !== verso) delete p.ritento;
     if (scena.confronto) {
