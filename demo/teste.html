@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste dei personaggi — pagina di confronto</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;1,400&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+  :root { --bg: #0B0E13; --riquadro: #141922; --ink: #E5E9EF; --muted: #8492A6; --accent: #D2835A; --bordo: rgba(229, 233, 239, .14); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 'Barlow', system-ui, sans-serif; padding: 24px 16px 64px; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1, h2, .cond { font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  h1 { font-size: 1.7rem; font-weight: 600; margin: 0 0 .2em; letter-spacing: .01em; }
+  h2 { font-size: .86rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 2.2em 0 .5em; }
+  p { margin: 0 0 .6em; max-width: 70ch; }
+  .sotto { color: var(--muted); font-size: .92rem; }
+  .striscia { overflow-x: auto; border: 1px solid var(--bordo); background: var(--riquadro); }
+  .striscia svg { display: block; }
+  .striscia + .sotto { margin-top: .45em; }
+  .comandi { display: flex; flex-wrap: wrap; gap: .4em 1.4em; align-items: center; margin: 0 0 .7em; }
+  .comandi label { display: inline-flex; gap: .45em; align-items: center; cursor: pointer; color: var(--muted); font-size: .92rem; }
+  .comandi input { accent-color: var(--accent); }
+
+  .schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .scheda { border: 1px solid var(--bordo); background: var(--riquadro); display: flex; flex-direction: column; }
+  .scheda .grande { display: block; width: 100%; height: auto; background: #8C96A6; }
+  .scheda .piede { display: flex; gap: 12px; padding: 10px 12px 12px; align-items: flex-start; }
+  .scheda .ritratto { flex: 0 0 107px; width: 107px; height: 107px; overflow: hidden; }
+  .scheda .ritratto svg { width: 100%; height: 100%; display: block; }
+  .scheda b { display: block; font: 600 .95rem 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; margin-bottom: .2em; }
+  .scheda span { color: #B9C2CE; font-size: .88rem; line-height: 1.35; display: block; }
+  body.nero .scheda .grande polygon { fill: #05070B; }
+  body.nero .scheda .grande { background: #C9CED6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Teste dei personaggi</h1>
+  <p class="sotto">Pagina di confronto: sono le teste che usa il gioco, con gli abiti e le misure della tabella dei costumi. Ogni testa è disegnata di profilo, a tinte piatte, e sta sull'osso della testa di sempre: le animazioni non cambiano.</p>
+
+  <h2>Alla grandezza di gioco · banchina all'alba</h2>
+  <div class="striscia" id="alba"></div>
+  <p class="sotto">Figura intera alta circa 140 pixel, come su uno schermo largo 1400, col velo di luce dell'alba che ha la banchina.</p>
+
+  <h2>Alla grandezza di gioco · salone dell'archivio</h2>
+  <div class="striscia" id="interno"></div>
+
+  <h2>Sole sagome nere, alla grandezza di gioco</h2>
+  <div class="striscia" id="sagome"></div>
+  <p class="sotto">La prova del controluce: ognuno deve riconoscersi anche così.</p>
+
+  <h2 id="t-prima">Com'erano</h2>
+  <div class="striscia" id="prima"></div>
+  <p class="sotto">I sette costumi di prima: una testa sola, con barba e cappello diversi.</p>
+
+  <h2>Ingrandite, e come ritratto del dialogo</h2>
+  <div class="comandi">
+    <label><input type="checkbox" id="c-nero"> mostra le teste ingrandite come sagome nere</label>
+  </div>
+  <div class="schede" id="schede"></div>
+</main>
+
+<script src="js/rig.js"></script>
+<script src="sr/costumi.js"></script>
+<script src="sr/teste.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = Rig, POSA = R.CLIPS.idle.pose(0);
+  var PX = 140 / 180;        // pixel per centimetro alla grandezza di gioco
+  var PASSO = 86, ALTO = 200, SUOLO = 172;   // misure della striscia, in pixel
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  /* la figura a riposo come poligoni SVG; nero: tutta di un colore */
+  function figura(abito, nero) {
+    var lista = R.polys(POSA, abito), s = '';
+    for (var i = 0; i < lista.length; i++) s += '<polygon fill="' + (nero || lista[i].fill) + '" points="' + R.pointsAttr(lista[i].pts) + '"/>';
+    return s;
+  }
+  /* una fila di figure intere alla grandezza di gioco. o: { fondo: disegno dietro, velo: [colore, forza], nero, testo } */
+  function striscia(dove, gente, o) {
+    var largo = Math.max(gente.length * PASSO + 24, 520), s = '';
+    gente.forEach(function (g, i) {
+      var x = 12 + PASSO * (i + 0.5);
+      if (!o.nero) s += '<ellipse cx="' + x + '" cy="' + (SUOLO + 1) + '" rx="' + (21 * g.scala[0]).toFixed(1) + '" ry="3.2" fill="#05070C" opacity=".28"/>';
+      s += '<g transform="translate(' + x + ' ' + SUOLO + ') scale(' + (PX * g.scala[0]).toFixed(4) + ' ' + (PX * g.scala[1]).toFixed(4) + ')">' + figura(g.abito, o.nero) + '</g>';
+    });
+    var velo = o.velo ? '<rect width="' + largo + '" height="' + (SUOLO + 12) + '" fill="' + o.velo[0] + '" opacity="' + o.velo[1] + '" style="mix-blend-mode:multiply"/>' : '';
+    var nomi = gente.map(function (g, i) {
+      return '<text x="' + (12 + PASSO * (i + 0.5)) + '" y="' + (ALTO - 7) + '" text-anchor="middle" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" font-size="11.5" letter-spacing=".4" fill="' + o.testo + '">' + esc(g.breve) + '</text>';
+    }).join('');
+    document.getElementById(dove).innerHTML = '<svg width="' + largo + '" height="' + ALTO + '" viewBox="0 0 ' + largo + ' ' + ALTO + '">' + o.fondo(largo) + s + velo + nomi + '</svg>';
+  }
+
+  var FONDI = {
+    alba: function (w) {
+      return '<defs><linearGradient id="gAlba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E7FB4"/><stop offset=".55" stop-color="#E0A596"/><stop offset="1" stop-color="#F8D6A8"/></linearGradient></defs>' +
+        '<rect width="' + w + '" height="96" fill="url(#gAlba)"/><rect y="56" width="' + w + '" height="' + (SUOLO - 56 - 14) + '" fill="#B9A78E"/>' +
+        '<rect y="' + (SUOLO - 14) + '" width="' + w + '" height="' + (ALTO - SUOLO + 14) + '" fill="#8C8474"/><rect y="' + (SUOLO + 12) + '" width="' + w + '" height="' + (ALTO - SUOLO - 12) + '" fill="#0B0E13"/>';
+    },
+    interno: function (w) {
+      return '<rect width="' + w + '" height="' + (SUOLO - 12) + '" fill="#5E4A36"/><rect y="' + (SUOLO - 62) + '" width="' + w + '" height="50" fill="#4A3828"/>' +
+        '<rect y="' + (SUOLO - 12) + '" width="' + w + '" height="24" fill="#3A2C20"/><rect y="' + (SUOLO + 12) + '" width="' + w + '" height="' + (ALTO - SUOLO - 12) + '" fill="#0B0E13"/>';
+    },
+    chiaro: function (w) {
+      return '<defs><linearGradient id="gChiaro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9B4B8"/><stop offset="1" stop-color="#F8E2C0"/></linearGradient></defs>' +
+        '<rect width="' + w + '" height="' + (SUOLO + 12) + '" fill="url(#gChiaro)"/><rect y="' + (SUOLO + 12) + '" width="' + w + '" height="' + (ALTO - SUOLO - 12) + '" fill="#0B0E13"/>';
+    }
+  };
+
+  /* chi sono (Teste) e che cosa portano (Costumi) */
+  var gente = Teste.ordine.map(function (id) {
+    var t = Teste.chi[id], c = Costumi[id];
+    return { nome: t.nome, breve: t.breve, nota: t.nota, sfondo: t.sfondo, abito: c.abito, scala: c.scala };
+  });
+  striscia('alba', gente, { fondo: FONDI.alba, velo: ['#8F8AB4', 0.4], testo: '#C9D0DA' });
+  striscia('interno', gente, { fondo: FONDI.interno, testo: '#C9D0DA' });
+  striscia('sagome', gente, { fondo: FONDI.chiaro, nero: '#05070B', testo: '#C9D0DA' });
+
+  /* i costumi di prima, per confronto: la testa di base con una tavolozza e un cappello diversi */
+  var PRIMA = [
+    ['Io', { top: 'giubba', bottom: 'brache', shoes: 'scarpe', head: 'nuca', body: 'base' }, [1, 1]],
+    ['Bressan', { top: 'toga', bottom: 'gonna', shoes: 'scarpe', head: 'zucchetto', body: 'anziano' }, [0.97, 0.95]],
+    ['Capitano 1', { top: 'giubba_blu', bottom: 'brache_stivali', shoes: 'stivali', head: 'cappello_piuma', body: 'grigio' }, [1.05, 1.02]],
+    ['Capitano 2', { top: 'giubba_verde', bottom: 'brache_ocra', shoes: 'stivali', head: 'cappello', body: 'nero' }, [1, 0.99]],
+    ['Facchino', { top: 'camiciotto', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto', body: 'rasato' }, [1.14, 1.03]],
+    ['Facchino 2', { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', head: 'berretto_blu', body: 'nero' }, [1.06, 0.98]],
+    ['Carceriere', { top: 'camiciotto_blu', bottom: 'braghe', shoes: 'zoccoli', body: 'anziano' }, [1, 0.96]]
+  ];
+  striscia('prima', PRIMA.map(function (p) { return { breve: p[0], abito: p[1], scala: p[2] }; }), { fondo: FONDI.chiaro, nero: '#05070B', testo: '#C9D0DA' });
+
+  /* le schede: testa ingrandita (circa otto volte la grandezza di gioco), ritratto del dialogo a 107 pixel (com'è a 1400) */
+  document.getElementById('schede').innerHTML = gente.map(function (g) {
+    return '<div class="scheda"><svg class="grande" viewBox="-37 -200 66 60"><g transform="scale(' + g.scala[0] + ' ' + g.scala[1] + ')">' + figura(g.abito) + '</g></svg>' +
+      '<div class="piede"><div class="ritratto">' + Teste.ritratto(g.abito, g.sfondo) + '</div><div><b>' + esc(g.nome) + '</b><span>' + esc(g.nota) + '</span></div></div></div>';
+  }).join('');
+  document.getElementById('c-nero').addEventListener('change', function () { document.body.classList.toggle('nero', this.checked); });
+})();
+</script>
+</body>
+</html>

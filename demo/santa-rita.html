@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il registro della Santa Rita — scena di prova</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;1,400&family=Barlow+Semi+Condensed:wght@500;600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+<style>
+  :root { --bg: #07090D; --ink: #E5E9EF; --muted: #8492A6; --accent: #D2835A; --carta: #E9E1CC; --inchiostro: #2B2622;
+    --g0: #4F8A6C; --g1: #C9973A; --g2: #B8463A; --pieno: #3F7A5C; --riesci: #6E9C62; --quasi: #C9973A; --non: #A8483C; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 'Barlow', system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; }
+  button { font: inherit; color: inherit; }
+
+  /* il riquadro: 16:9, tutto il testo è in proporzione alla sua larghezza */
+  .riquadro { position: relative; width: min(100%, calc((100vh - 64px) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; overflow: hidden;
+    container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .riquadro > * { font-size: 1.36cqw; }
+  #scena { display: block; width: 100%; height: 100%; cursor: crosshair; font-size: initial; }
+  .punto { fill: transparent; cursor: pointer; pointer-events: all; }
+  .cond { font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; }
+
+  /* banda in alto: 84 su 630 */
+  #su { position: absolute; left: 0; right: 0; top: 0; height: 13.33%; padding: .55em 1.1em .5em; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 1em; pointer-events: none; }
+  #nome { font: 600 1em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .04em; color: var(--ink); min-height: 1.3em; }
+  #tempo { display: flex; gap: 1em; align-items: center; font: 500 .84em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  #tempo .momento { color: #F3E7CF; }
+  #tempo .caselle { display: inline-flex; gap: .18em; margin-left: .4em; vertical-align: middle; }
+  #tempo .caselle i { width: .5em; height: .8em; border: 1px solid #5A6678; }
+  #tempo .caselle i.piena { background: var(--accent); border-color: var(--accent); }
+  #tempo .stati { color: var(--g1); text-transform: none; letter-spacing: .02em; }
+  .riga { grid-column: 1 / -1; align-self: end; margin: 0; max-width: 78%; font-weight: 500; font-size: 1.06em; line-height: 1.28; color: #F3F1EA; opacity: 0; transition: opacity .3s; }
+  .riga.su { opacity: 1; }
+  .riga.did { font-style: italic; font-weight: 400; color: #B9C2CE; }
+  .riga.pensa { font: italic 1.22em/1.25 'IM Fell English', Georgia, serif; color: #F3EEE2; }
+  .riga.nota { font-family: Georgia, 'Times New Roman', serif; color: #F3E7CF; }
+
+  /* il dialogo: dentro la scena, in alto */
+  .dialogo { position: absolute; left: 7%; top: 16.5%; width: 60%; display: flex; align-items: stretch; gap: .9em; background: rgba(0, 0, 0, .9); padding: .7em .9em .7em .7em; }
+  .dialogo[hidden] { display: none; }
+  .dialogo .ritratto { flex: 0 0 5.6em; height: 5.6em; overflow: hidden; }
+  .dialogo .ritratto svg { width: 100%; height: 100%; display: block; }
+  .dialogo .voce { width: 100%; height: 100%; display: grid; place-items: center; background: #1B2130; color: var(--muted); font-size: .8em; letter-spacing: .1em; text-transform: uppercase; }
+  .dialogo .battuta { flex: 1; align-self: center; }
+  .dialogo .battuta b { display: block; font: 600 .82em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: .15em; }
+  .dialogo .battuta p { margin: 0; font-weight: 500; font-size: 1.06em; line-height: 1.3; }
+  .dialogo .avanti { align-self: center; width: 2em; height: 2em; border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 1.1em; opacity: .85; }
+
+  /* i gesti: tondi attorno al punto cliccato, e sopra il cartiglio che dice l'azione */
+  #gesti { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
+  #gesti[hidden] { display: none; }
+  .g-fondo { position: absolute; inset: 0; }
+  .g-gruppo { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: .55em; }
+  .cartiglio { margin: 0; max-width: 26em; padding: .4em 1em .45em; background: #E9DFC6; color: #2E2620; text-align: center; border-radius: .12em; box-shadow: 0 .3em .9em rgba(0, 0, 0, .55); line-height: 1.25; animation: esce .25s ease-out both; }
+  .cartiglio b { font-weight: 400; font-size: 1.08em; }
+  .cartiglio em { margin-left: .5em; font: .78em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
+  .cartiglio small { display: block; font-style: italic; font-size: .85em; color: #7A6E58; }
+  .rischio-testo { display: inline-flex; align-items: center; gap: .3em; margin-left: .6em; font: .85em 'IM Fell English SC', Georgia, serif; vertical-align: middle; }
+  .rischio-testo .occhio { width: 1.7em; height: 1.05em; }
+  .rischio-testo.o0, .s-fila .rischio.o0 { color: #4A7655; } .rischio-testo.o1, .s-fila .rischio.o1 { color: #93661A; } .rischio-testo.o2, .s-fila .rischio.o2 { color: #9E3E2D; }
+  .g-tondi { display: flex; gap: .55em; }
+  .tondo { position: relative; width: 3.1em; height: 3.1em; padding: .6em; border-radius: 50%; background: rgba(14, 10, 7, .84); border: .1em solid rgba(233, 223, 198, .6); color: #E9DFC6; cursor: pointer; box-shadow: 0 .2em .6em rgba(0, 0, 0, .5); animation: tondo .3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .tondo svg { width: 100%; height: 100%; display: block; }
+  .tondo:hover, .tondo:focus-visible { background: #E9DFC6; color: #2E2620; border-color: #E9DFC6; outline: none; }
+  .tondo.chiusa { opacity: .45; }
+  @keyframes tondo { from { opacity: 0; transform: translateY(.8em) scale(.5); } to { opacity: 1; transform: none; } }
+  .tondo .rischio { position: absolute; right: -.3em; bottom: -.25em; }
+  .tondo .rischio .occhio { display: none; }
+  .tondo .rischio.o0 { color: #8FC0A0; } .tondo .rischio.o1 { color: #E8C06A; } .tondo .rischio.o2 { color: #EE8E80; }
+  .dadino { display: block; width: 1em; height: 1em; border-radius: .22em; background: #F2EBD8 radial-gradient(circle, #2B2622 0 20%, transparent 23%); box-shadow: 0 0 0 .12em currentColor; }
+  /* le scelte in fila sopra la scena: cartigli, uno per scelta */
+  #scelte { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
+  #scelte[hidden] { display: none; }
+  .s-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: rgba(0, 0, 0, .55); }
+  #scelte.a-destra .s-velo { display: none; }
+  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .4em; padding: .3em; scrollbar-width: thin; scrollbar-color: rgba(233, 223, 198, .35) transparent; }
+  #scelte.a-destra .s-fila { left: auto; right: 3%; transform: none; width: 46%; }
+  .s-fila .capo { margin: 0; text-align: center; font: 1.2em 'IM Fell English SC', Georgia, serif; color: #E9DFC6; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
+  .s-fila ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
+  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .45em .85em; background: #E9DFC6; color: #2E2620; border: 0; border-radius: .12em; box-shadow: 0 .25em .7em rgba(0, 0, 0, .5); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: appare .3s ease-out both; }
+  @keyframes appare { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+  .s-fila li:nth-child(odd) button { rotate: -.35deg; } .s-fila li:nth-child(even) button { rotate: .3deg; }
+  .s-fila li button:hover, .s-fila li button:focus-visible { background: #FFF6E0; outline: none; box-shadow: 0 0 0 .12em #8E3B2E, 0 .25em .7em rgba(0, 0, 0, .5); }
+  .s-fila li.chiusa { opacity: .6; cursor: default; }
+  .g-icona { flex: none; width: 1.6em; height: 1.6em; color: #5A4E40; }
+  .g-icona svg { width: 100%; height: 100%; display: block; }
+  .s-fila .t { flex: 1; }
+  .s-fila .t em { margin-left: .5em; font: .75em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
+  .s-fila .t small { display: block; font-style: italic; font-size: .82em; color: #7A6E58; }
+  .s-fila .rischio { flex: none; display: inline-flex; align-items: center; gap: .35em; }
+  .s-fila .rischio .occhio { width: 1.8em; height: 1.1em; }
+  .s-fila .via { justify-self: center; margin-top: .2em; background: rgba(14, 10, 7, .75); border: 1px solid rgba(233, 223, 198, .45); color: #E9DFC6; padding: .3em 1.1em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .12em; }
+  .s-fila .via:hover, .s-fila .via:focus-visible { border-color: #E9DFC6; outline: none; }
+  .confronto { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; padding: .5em .85em; background: rgba(14, 10, 7, .82); color: #E9DFC6; border-radius: .12em; }
+  .confronto > b { font: 400 1.1em 'IM Fell English SC', Georgia, serif; }
+  .confronto > span { font-style: italic; color: #CBBB95; }
+  .confronto .vista { margin: 0 0 0 auto; }
+  .allarme { flex-basis: 100%; margin: 0; font-style: italic; color: #F2B8AC; }
+  /* la lettura: una scena senza luogo */
+  #lettura { position: absolute; left: 3%; top: 15.5%; width: 40%; max-height: 62%; overflow: auto; background: rgba(6, 8, 13, .86); padding: .8em 1.1em; }
+  #lettura[hidden] { display: none; }
+  #lettura .sopra { margin: 0; font: 500 .76em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  #lettura h2 { margin: .1em 0 .4em; font: 600 1.3em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; }
+  #lettura p { margin: 0 0 .6em; line-height: 1.42; }
+  #lettura .avvertenza { font-size: .8em; color: var(--muted); border-top: 1px solid rgba(229, 233, 239, .16); padding-top: .4em; }
+
+  /* il velo copre solo la scena */
+  #velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #velo.su { opacity: 1; }
+
+  /* banda in basso: 126 su 630 */
+  #giu { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 1.2em; padding: 0 1.1em; }
+  #cose { display: flex; gap: .5em; align-items: center; }
+  .cosa { position: relative; width: 4.2em; height: 4.2em; padding: .25em; background: none; border: 1px solid transparent; cursor: pointer; }
+  .cosa:hover, .cosa:focus-visible { border-color: rgba(229, 233, 239, .4); outline: none; }
+  .cosa svg { width: 100%; height: 100%; display: block; }
+  .cosa b { position: absolute; right: .1em; bottom: 0; font: 600 .8em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; color: #F3E7CF; }
+  @keyframes entra { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
+  #tasti { display: flex; flex-direction: column; gap: .35em; }
+  #tasti button[hidden] { display: none; }
+  #tasti button { font: 1.05em 'IM Fell English SC', Georgia, serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  #tasti button, .secondo { background: none; border: 1px solid rgba(229, 233, 239, .28); padding: .32em .9em; cursor: pointer;
+    font: 500 .82em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+  #tasti button:hover, #tasti button:focus-visible, .secondo:hover { border-color: var(--accent); color: var(--accent); outline: none; }
+
+  /* la prova: sopra la scena, che si abbassa ma resta visibile; i pulsanti stanno nella banda in basso */
+  #prova { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; color: #EDE3CC; pointer-events: none; }
+  #prova[hidden], #prova [hidden] { display: none; }
+  #prova button { pointer-events: auto; }
+  .p-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .58) 55%, rgba(0, 0, 0, .42)); transition: opacity .6s; }
+  #prova.tiro .p-velo { opacity: .9; }
+  #prova.esito .p-velo { opacity: .85; }
+  .in-prova #lettura { visibility: hidden; }
+  .p-dubbio { position: absolute; inset: 0; text-shadow: 0 0 .5em #000, 0 0 .15em #000; }
+  .p-azione, .p-col, .p-poste { transition: opacity .35s; }
+  #prova.tiro .p-azione, #prova.tiro .p-col, #prova.tiro .p-poste { opacity: 0; }
+  .p-azione { position: absolute; left: 28%; right: 28%; top: 15.6%; margin: 0; text-align: center; font: 1.3em/1.2 'IM Fell English SC', Georgia, serif; }
+  .p-meta { position: absolute; left: 50%; top: 23%; transform: translateX(-50%); text-align: center; }
+  .p-meta span { display: block; margin-top: .2em; font-style: italic; font-size: .92em; color: #CBBB95; }
+  #prova.esito .p-meta span { visibility: hidden; }
+  .anello { width: 5em; height: 5em; margin: 0 auto; border: .14em solid #EDE3CC; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .4); transition: background .4s, border-color .4s, color .4s; }
+  .anello b { font: 2.8em/1 'IM Fell English', Georgia, serif; font-weight: 400; }
+  .anello.sicuro b { font-size: 2.2em; }
+  .anello.f-pieno, .anello.f-riesci { border-color: #A9D49A; color: #C9E8BC; background: rgba(40, 70, 40, .55); }
+  .anello.f-quasi { border-color: #EAC46E; color: #F3DA9E; background: rgba(80, 60, 20, .55); }
+  .anello.f-non { border-color: #EE8E80; color: #F5B7AC; background: rgba(80, 30, 25, .55); }
+  .p-col { position: absolute; top: 23%; width: 29%; }
+  .p-col.sx { left: 3.5%; } .p-col.dx { right: 3.5%; text-align: right; }
+  .p-col h4 { margin: 0 0 .15em; font: 1em 'IM Fell English SC', Georgia, serif; color: #CBBB95; }
+  .p-col ul { list-style: none; margin: 0 0 .7em; padding: 0; display: grid; gap: .2em; }
+  .p-col li { line-height: 1.25; }
+  .p-col small { font-style: italic; color: #CBBB95; font-size: .88em; }
+  .p-col p { margin: 0; font-size: .88em; font-style: italic; color: #CBBB95; }
+  #prova li.spenta { text-decoration: line-through; opacity: .55; }
+  #prova:not(.conto) .n, #prova:not(.conto) li.spenta { display: none; }
+  #prova li > span.n { display: inline-block; min-width: 2.4em; margin-right: .4em; font: 600 .9em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; color: #F3E7CF; }
+  .p-col.dx li > span.n { float: right; margin: 0 0 0 .4em; text-align: right; }
+  .vista { display: inline-flex; align-items: center; gap: .4em; margin-bottom: .25em; }
+  .occhio { width: 2.9em; height: 1.8em; overflow: visible; }
+  .vista b { font: 1.15em 'IM Fell English SC', Georgia, serif; font-weight: 400; }
+  .vista.o0 { color: #9CCBA9; } .vista.o1 { color: #E8C06A; } .vista.o2 { color: #EE8E80; }
+  .p-poste { position: absolute; left: 27%; right: 27%; top: 60%; text-align: center; }
+  .p-poste p { margin: 0 0 .25em; line-height: 1.3; }
+  .p-poste p > span { font: .88em 'IM Fell English SC', Georgia, serif; color: #CBBB95; margin-right: .5em; }
+  .p-poste em { font-style: italic; }
+  .p-poste .male { color: #F2B8AC; }
+  .p-poste .avverti { font-style: italic; font-size: .9em; color: #CBBB95; }
+  .fasce { display: flex; height: 2.3em; margin: 0 0 .5em; border-radius: .2em; overflow: hidden; text-shadow: none; }
+  .fasce span { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; }
+  .fasce b { font: 600 .9em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; }
+  .fasce i { font-style: normal; font: 500 .56em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .fasce .f-pieno { background: var(--pieno); } .fasce .f-riesci { background: var(--riesci); } .fasce .f-quasi { background: var(--quasi); } .fasce .f-non { background: var(--non); }
+  /* i dadi: veri cubi, in prospettiva, sul pavimento della scena */
+  .tavolo { position: absolute; left: 50%; top: 66%; width: 0; height: 0; perspective: 38em; }
+  .dado3 { position: absolute; left: -2em; top: -2em; width: 4em; height: 4em; transform-style: preserve-3d; }
+  .cubo { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .faccia { position: absolute; inset: 0; background: #F2EBD8; border-radius: .6em; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: .6em; gap: .15em; backface-visibility: hidden;
+    box-shadow: inset 0 0 0 .09em #CDBF9C, inset 0 -.3em .5em rgba(110, 90, 50, .28); }
+  .faccia i { border-radius: 50%; }
+  .faccia i.p { background: #2B2622; }
+  .ombra { position: absolute; left: -2.3em; top: 1.5em; width: 4.6em; height: 1.1em; border-radius: 50%; background: rgba(0, 0, 0, .6); filter: blur(.28em); }
+  .somma { position: absolute; left: 25%; right: 25%; top: 72.5%; margin: 0; text-align: center; font: 600 1.15em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; letter-spacing: .05em; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
+  .somma b { font-size: 1.3em; }
+  /* l'esito: un timbro grande, e sotto quanto ti hanno visto */
+  .p-esito { position: absolute; left: 25%; right: 25%; top: 40.5%; display: grid; justify-items: center; gap: .35em; text-shadow: 0 0 .5em #000; }
+  .timbro { font: 3.1em/1 'IM Fell English SC', Georgia, serif; padding: .1em .45em .14em; border: .07em solid currentColor; background: rgba(8, 6, 4, .6); transform: rotate(-4deg); text-shadow: none; animation: timbra .32s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .timbro.f-pieno { color: #9ED8B0; } .timbro.f-riesci { color: #BEDCA2; } .timbro.f-quasi { color: #EAC46E; } .timbro.f-non { color: #EE8E80; }
+  .p-esito .vista { animation: entra .4s .3s both; }
+  @keyframes timbra { from { opacity: 0; transform: rotate(-4deg) scale(2.3); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
+  /* i pulsanti, nella banda in basso: coprono l'inventario finché la prova è aperta */
+  .p-azioni { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: #000; display: flex; gap: .6em; align-items: center; justify-content: center; padding: 0 1.1em; }
+  #tira { padding: .42em 1.5em; background: #EDE3CC; color: #2B2622; border: 0; border-radius: .15em; font: 1.15em 'IM Fell English SC', Georgia, serif; cursor: pointer; }
+  #tira:hover, #tira:focus-visible { background: #FFF8E6; outline: none; box-shadow: 0 0 0 .15em rgba(237, 227, 204, .35); }
+  #prova .secondo { font: 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: 0; text-transform: none; color: #EDE3CC; border: 1px solid rgba(237, 227, 204, .35); border-radius: .15em; padding: .35em 1em; background: none; cursor: pointer; }
+  #prova .secondo:hover, #prova .secondo:focus-visible { border-color: #EDE3CC; outline: none; }
+  #prova .secondo.piccolo { position: absolute; right: 1.1em; font-size: .9em; color: #CBBB95; }
+  .chi { display: flex; gap: .3em; margin-right: 1.2em; }
+  .chi button { background: none; border: 1px solid rgba(237, 227, 204, .35); color: #EDE3CC; padding: .35em .8em; font: .98em 'IM Fell English', Georgia, serif; cursor: pointer; }
+  .chi button.attivo { background: #EDE3CC; color: #2B2622; }
+  .chi button:disabled { opacity: .4; cursor: default; }
+
+  /* il diario: un libro aperto sopra tutto, scritto a mano dal protagonista */
+  #diario { position: absolute; inset: 0; background: rgba(14, 10, 7, .94); font-family: 'IM Fell English', Georgia, serif; color: #2E2620; }
+  #diario[hidden] { display: none; }
+  .libro { position: absolute; left: 7%; right: 12%; top: 8%; bottom: 7%; display: grid; grid-template-columns: 1fr 1fr; perspective: 140em; animation: apre .35s ease-out both; }
+  @keyframes apre { from { opacity: 0; transform: translateY(1.5em) scale(.97); } to { opacity: 1; transform: none; } }
+  .pagina { overflow: hidden auto; padding: 1.7em 2.1em 1.5em; scrollbar-width: thin; scrollbar-color: #B9AA86 transparent; }
+  .pagina.sx { border-radius: .4em 0 0 .4em; background: linear-gradient(to left, #C9BA96, #E9DFC6 8%); box-shadow: -.4em .6em 1.4em rgba(0, 0, 0, .55); }
+  .pagina.dx { border-radius: 0 .4em .4em 0; background: linear-gradient(to right, #C9BA96, #E9DFC6 8%); box-shadow: .4em .6em 1.4em rgba(0, 0, 0, .55); }
+  .pagina h4 { margin: 0 0 .45em; font: 400 1.3em 'IM Fell English SC', Georgia, serif; color: #8E3B2E; }
+  .pagina * + h4 { margin-top: 1.1em; }
+  .pagina ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
+  .pagina li, .pagina p { margin: 0; font-style: italic; font-size: 1.1em; line-height: 1.3; }
+  .pagina p + p { margin-top: .3em; }
+  .pagina small { font-size: .76em; color: #7A6E58; }
+  .notizie .n-verificata { text-decoration: underline; text-decoration-color: #4F6E4A; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+  .notizie .n-smentita { color: #A39780; text-decoration: line-through; text-decoration-color: #A0523F; }
+  .notizie .n-smentita small { color: #ADA28C; }
+  .notizie small, li.dubbio small { white-space: nowrap; }
+  li.dubbio { color: #6E624F; }
+  .pagina .parole { font: 400 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: .12em; }
+  .gente li { display: flex; gap: .8em; align-items: center; }
+  .volto { flex: none; width: 4.4em; height: 4.4em; border-radius: 50%; overflow: hidden; border: .1em solid #7A6E58; filter: sepia(.5) contrast(.95); }
+  .volto svg { width: 100%; height: 100%; display: block; }
+  .vuoto-volto { background: #D8CBA8; }
+  .gente b, .tratti b { display: block; font: 400 1em 'IM Fell English SC', Georgia, serif; color: #3E3228; }
+  .tratti b { display: inline; }
+  .orologio { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin-bottom: .45em; font-style: italic; font-size: 1.1em; }
+  .tacche { display: inline-flex; gap: .22em; flex: none; }
+  .tacche i { width: .6em; height: .95em; border: .08em solid #5A4E40; }
+  .tacche i.fatta { background: linear-gradient(to top right, transparent 42%, #8E3B2E 42%, #8E3B2E 58%, transparent 58%); }
+  .pagina .note li { font-size: 1em; }
+  .note small { display: inline-block; min-width: 3.6em; font: 400 .8em 'IM Fell English SC', Georgia, serif; }
+  .pagina .vuoto { color: #8A7E68; }
+  .segni { position: absolute; left: 88%; top: 13%; display: grid; gap: .35em; justify-items: start; }
+  .segni button { padding: .45em 1em .45em .8em; border: 0; border-radius: 0 .25em .25em 0; background: #5A4E40; color: #E9DFC6; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; box-shadow: .2em .2em .5em rgba(0, 0, 0, .4); }
+  .segni button.qui { background: #8E3B2E; padding-right: 1.4em; }
+  .segni button:hover, .segni button:focus-visible { background: #74372A; outline: none; }
+  #diario .chiudi { position: absolute; right: 2.2%; top: 2.4%; background: none; border: 1px solid rgba(233, 223, 198, .4); color: #E9DFC6; padding: .3em .9em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .15em; }
+  #diario .chiudi:hover, #diario .chiudi:focus-visible { border-color: #E9DFC6; outline: none; }
+  .gira { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; background: linear-gradient(to right, #C9BA96, #E9DFC6 25%); border-radius: 0 .4em .4em 0; backface-visibility: hidden; pointer-events: none; animation: gira .45s ease-in both; }
+  .gira.g-indietro { left: 0; transform-origin: right center; background: linear-gradient(to left, #C9BA96, #E9DFC6 25%); border-radius: .4em 0 0 .4em; animation-name: giraIndietro; }
+  @keyframes gira { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+  @keyframes giraIndietro { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+  /* il diario nella banda in basso, e i bigliettini che ne escono */
+  .diario-icona { width: 4.4em; height: 4.4em; padding: .2em; background: none; border: 1px solid transparent; cursor: pointer; }
+  .diario-icona svg { width: 100%; height: 100%; display: block; }
+  .diario-icona:hover, .diario-icona:focus-visible { border-color: rgba(229, 233, 239, .4); outline: none; }
+  .diario-icona.scrive { animation: scrive .5s ease-out; }
+  @keyframes scrive { 30% { transform: translateY(-.35em) rotate(-6deg); } 65% { transform: translateY(0) rotate(3deg); } }
+  #biglietti { position: absolute; left: 1.3em; bottom: 19%; width: 46%; display: flex; flex-direction: column; align-items: flex-start; gap: .35em; pointer-events: none; }
+  .biglietto { margin: 0; max-width: 100%; padding: .35em .85em .4em; background: #E9DFC6; color: #2E2620; font: italic 1.02em/1.25 'IM Fell English', Georgia, serif; border-radius: .12em; box-shadow: 0 .3em .8em rgba(0, 0, 0, .5); transform-origin: left bottom; animation: esce .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+  .biglietto:nth-child(odd) { rotate: -1.2deg; } .biglietto:nth-child(even) { rotate: .8deg; }
+  .biglietto.ferita, .biglietto.scadenza, .biglietto.traccia, .biglietto.mondo { border-left: .25em solid #8E3B2E; }
+  .biglietto.notizia { border-left: .25em solid #4F6E4A; }
+  .biglietto.via { animation: rientra .45s ease-in both; }
+  @keyframes esce { from { opacity: 0; transform: translateY(2.5em) scale(.4); } to { opacity: 1; transform: none; } }
+  @keyframes rientra { to { opacity: 0; transform: translateY(3em) scale(.3); } }
+
+  /* i cartelli: titoli e finali */
+  #cartello { position: absolute; inset: 0; background: #000; display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity .7s; padding: 6%; overflow: auto; }
+  #cartello[hidden] { display: none; }
+  #cartello.su { opacity: 1; }
+  #cartello h2 { margin: 0 0 .4em; font: 400 2.8em 'IM Fell English SC', Georgia, serif; color: #F3E7CF; }
+  #cartello .testo { max-width: 40em; margin: 0 auto; color: #D8D0BE; font: italic 1.2em/1.45 'IM Fell English', Georgia, serif; }
+  #cartello .testo p { margin: 0 0 .6em; }
+  #cartello button { margin-top: 1.2em; background: #EDE3CC; color: #2B2622; border: 0; border-radius: .15em; padding: .45em 1.5em; cursor: pointer; font: 1.15em 'IM Fell English SC', Georgia, serif; }
+
+  .strumenti { margin: 0; display: flex; gap: .8em; align-items: center; color: var(--muted); font-size: 13px; }
+  .strumenti button { background: none; border: 1px solid rgba(229, 233, 239, .25); padding: 2px 10px; cursor: pointer; color: var(--ink); font-size: 13px; }
+  .strumenti button:hover { border-color: var(--accent); color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .riga, #velo, #cartello { transition: none; } .biglietto, .timbro, .p-esito .vista, .libro, .gira, .diario-icona.scrive, .tondo, .cartiglio, .s-fila li button { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="riquadro" id="riquadro">
+  <!-- Unità: centimetri. La scena è la fascia fra y=84 e y=504; sopra e sotto, le bande nere con l'interfaccia. -->
+  <svg id="scena" viewBox="0 0 1120 630" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La scena">
+    <defs>
+      <clipPath id="banda"><rect x="0" y="84" width="1120" height="420"/></clipPath>
+      <filter id="fNero" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+      <radialGradient id="gBuco"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#000" stop-opacity=".72"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gCaldo"><stop offset="0" stop-color="#FFD99A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD99A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gFreddo"><stop offset="0" stop-color="#C9DAFF" stop-opacity=".6"/><stop offset="1" stop-color="#C9DAFF" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gFuoco"><stop offset="0" stop-color="#FF9A4A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A4A" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g clip-path="url(#banda)"><g id="palchi"></g></g>
+  </svg>
+
+  <div id="su"><div id="nome"></div><div id="tempo"></div><p id="riga" class="riga"></p></div>
+  <div id="dialogo" class="dialogo" hidden></div>
+  <div id="lettura" hidden></div>
+  <div id="velo" class="su"></div>
+  <div id="scelte" hidden></div>
+  <div id="giu">
+    <button type="button" id="b-diario" class="diario-icona" aria-label="Il diario"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="5" width="24" height="30" rx="2" fill="#6B3F26"/><rect x="8" y="5" width="4.5" height="30" rx="1.5" fill="#4E2C1A"/><rect x="31" y="7" width="2.4" height="26" fill="#E9DFC6"/><path d="M31 9.5H33.4M31 13H33.4M31 16.5H33.4M31 20H33.4M31 23.5H33.4M31 27H33.4M31 30.5H33.4" stroke="#B9AA86" stroke-width=".6"/><rect x="21" y="17.5" width="14" height="5" rx="1.2" fill="#3E2416"/><circle cx="33" cy="20" r="1.2" fill="#C9A45A"/><path d="M15 9H28" stroke="#8A5A3A" stroke-width=".8"/><path d="M15 31H28" stroke="#8A5A3A" stroke-width=".8"/></svg></button>
+    <div id="cose"></div>
+    <div></div>
+    <div id="tasti"><button type="button" id="b-scelte" hidden>Altro da fare</button></div>
+  </div>
+  <div id="biglietti" aria-live="polite"></div>
+  <div id="gesti" hidden></div>
+  <div id="prova" hidden></div>
+  <div id="diario" hidden></div>
+  <div id="cartello" hidden></div>
+</div>
+
+<p class="strumenti">Strumenti di prova: <button type="button" id="prova-ore">Fai passare 3 ore</button><button type="button" id="prova-nuova">Nuova partita</button><span id="prova-seme"></span></p>
+
+<script src="js/rig.js"></script>
+<script src="js/poses.js"></script>
+<script src="sr/motore.js"></script>
+<script src="sr/dati.js"></script>
+<script src="sr/costumi.js"></script>
+<script src="sr/teste.js"></script>
+<script src="sr/pose.js"></script>
+<script src="sr/palco.js"></script>
+<script src="sr/banchina.js"></script>
+<script src="sr/archivio.js"></script>
+<script src="sr/gallo.js"></script>
+<script src="sr/chiesa.js"></script>
+<script src="sr/magazzini.js"></script>
+<script src="sr/nave.js"></script>
+<script src="sr/torre.js"></script>
+<script src="sr/luoghi.js"></script>
+<script src="sr/messa-in-scena.js"></script>
+<script src="sr/interfaccia.js"></script>
+<script src="sr/regia.js"></script>
+</body>
+</html>
