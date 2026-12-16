@@ -37,7 +37,7 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 Il 16 dicembre Simone ha scelto la 3.1, e la mappa dei luoghi è fatta. Si continua con **le routine delle persone** (§4, punto 1).
 
-Intanto restano a Simone le parole della mappa e la lingua delle chiavi (§2). La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
+Le parole della mappa (strada, scena d'ingresso, uscite) Simone le ha approvate lo stesso giorno. Intanto gli resta la lingua delle chiavi (§2). La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
 ---
 
@@ -46,8 +46,6 @@ Intanto restano a Simone le parole della mappa e la lingua delle chiavi (§2). L
 | Decisione | Che cosa c'è sul tavolo | Che cosa serve per chiuderla |
 |---|---|---|
 | **La lingua delle chiavi nei dati** | Oggi le chiavi dei file JSON sono in italiano (`sposta`, `scatti`, `nonRiesci`…). Era la decisione D-S4 del vecchio piano dello strumento. | Va decisa prima dello schema JSON della 3.1. Le altre decisioni di quel piano (D-S3, D-S5, D-S6, in `archivio/ROADMAP-STRUMENTO.md`) riguardavano il vecchio motore e non valgono più. |
-| **Le parole della mappa** | Dal 16 dicembre sono in uso, nel documento e nei dati: **strada** (il collegamento fra due luoghi, anche quando è una porta fra due stanze), **scena d'ingresso** (dove arrivi quando vai in un luogo), **uscite** (le strade offerte da una scena che non è l'ingresso), e la chiave `andarci` («sulla banchina»). Chi gioca vede soltanto «Vado…» e «Torno…». | Un sì, oppure le parole che preferisci: si cambiano ovunque in un passaggio, come «in vista» e «scatto». |
-
 ---
 
 ## 3. Piccole cose da sistemare
