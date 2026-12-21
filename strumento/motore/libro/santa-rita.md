@@ -25,7 +25,7 @@ Poi tiri due dadi e aggiungi i tuoi bonus. Confronta il totale con la soglia:
 
 Il paragrafo ti dice dove andare in ogni caso. Poi segni il costo del tuo grado, con la tabella «Dopo il tiro».
 
-**Il Quasi.** Quando manca 1 o 2, scegli tu fra tre possibilità. **Tutto**: vai al paragrafo del Riesci, e paghi come chi riesce allo scoperto, cioè una tacca di Traccia e il prezzo; se eri già allo scoperto, segna ciò che il Riesci ti dà e vai al paragrafo del rovescio. **La metà**, se il paragrafo la offre: vai al suo paragrafo e paghi il costo del tuo grado. **Lasci perdere**: non ottieni niente, segni la voce del taccuino che avresti scoperto non riuscendo, e paghi solo una tacca di Traccia se eri in vista o allo scoperto.
+**Il Quasi.** Quando manca 1 o 2, scegli tu fra tre possibilità. **Tutto**: vai al paragrafo del Riesci, e paghi come chi riesce allo scoperto, cioè una tacca di Traccia e il prezzo; se eri già allo scoperto, segna ciò che il Riesci ti dà e vai al paragrafo del rovescio (ma non se il Riesci è la fine della storia: allora allo scoperto non puoi prendere tutto). **La metà**, se il paragrafo la offre: vai al suo paragrafo e paghi il costo del tuo grado. **Lasci perdere**: non ottieni niente, segni la voce del taccuino che avresti scoperto non riuscendo, e paghi solo una tacca di Traccia se eri in vista o allo scoperto.
 
 **Ritentare.** Se non sei riuscito al coperto o in vista, o se hai lasciato perdere, puoi tornare al paragrafo della prova e ritentare: rifai il quadro, tiri, e dopo il tiro segni un'ora in più. Le prove segnate «una volta sola» non si ritentano.
 

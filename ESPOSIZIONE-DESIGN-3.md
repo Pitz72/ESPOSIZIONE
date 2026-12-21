@@ -29,9 +29,9 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 109 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 126 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
 
-I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 78 partite su 100, chi si prepara sempre 32, chi sceglie a caso 15. Nel *Quasi* scegliere con giudizio vince 78 partite, prendere sempre tutto 63. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
+I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 78 partite su 100, chi si prepara sempre 33, chi sceglie a caso 15. Nel *Quasi* scegliere con giudizio vince 78 partite, prendere sempre tutto 63. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
 **Non provato.** Nessuno ha ancora giocato questa versione. L'autore ha giocato per intero la precedente, e da quella partita vengono alcune regole di questo documento: le parole, le scelte che spariscono quando non servono più, la struttura della difficoltà. Che le quattro fasce si sentano diverse, che il quadro si legga in pochi secondi, che i tratti e i legami arricchiscano la scheda senza appesantirla: questo lo possono dire soltanto le persone che giocano. Il progetto non le aspetta per andare avanti. Quando arriveranno le loro risposte, il §54.3 dice come leggerle e il §54.4 che cosa farne.
 
@@ -233,7 +233,7 @@ Se non hai nessuna delle tre cose, la via è chiusa, e il gioco te lo mostra con
 ### 6.2 Regole per i tratti
 
 - Un personaggio comincia con **da tre a cinque tratti**. Di più, e chi gioca non li ricorda; di meno, e i personaggi si somigliano.
-- **Ogni tratto iniziale dovrebbe tagliare in due direzioni**: aprire qualcosa e chiudere, o rendere più difficile, qualcos'altro. *Minuto* apre la finestrella e rende più difficile liberarsi da una presa. Un tratto soltanto buono fa della scelta del personaggio una somma di vantaggi. Il motore lo segnala come avviso, non come errore: in una storia per ragazzi, per esempio, può andar bene.
+- **Ogni tratto iniziale dovrebbe tagliare in due direzioni**: aprire qualcosa e chiudere, o rendere più difficile, qualcos'altro. *Minuto* apre la finestrella e rende più difficile liberarsi da una presa. Un tratto soltanto buono fa della scelta del personaggio una somma di vantaggi. Il programma dei controlli non lo sa vedere: si controlla rileggendo la scheda. E non è un errore: in una storia per ragazzi, per esempio, può andar bene.
 - **Un tratto che nessuna scena legge non serve.** Il controllo 8 lo segnala.
 - I tratti **si guadagnano e si perdono** con la storia: una cicatrice, un nome che si fa conoscere, una paura superata. Se ne parla nella Parte VIII.
 
@@ -594,7 +594,9 @@ Uno **snodo** è una scelta che non si disfa: tradire qualcuno, lasciare la citt
 
 Una scelta che non può più cambiare niente sparisce. Ogni scelta dichiara che cosa dà: una notizia, una cosa, un fatto, una preparazione, una tappa di un filo. Se hai già tutto quello che può darti, il motore non te la offre più. Lo fa da solo, leggendo gli effetti: l'autore non deve ricordarsene.
 
-Fanno eccezione le scelte che servono a muoversi («Torno sulla banchina») e quelle che l'autore segna come **sempre disponibili**. Le scelte da **una volta sola** («Offro una moneta ai facchini») spariscono dopo che le hai fatte, anche se darebbero ancora qualcosa.
+Fanno eccezione le scelte che servono a muoversi («Torno sulla banchina»): se una scelta porta in un luogo, o davanti a un ostacolo, resta anche quando ciò che dava per strada l'hai già. E fanno eccezione quelle che l'autore segna come **sempre disponibili**. Le scelte da **una volta sola** («Offro una moneta ai facchini») spariscono dopo che le hai fatte, anche se darebbero ancora qualcosa.
+
+Una scena non resta mai vuota per questo. Se, tolte le scelte esaurite, non ci fosse più niente da fare, il motore le offre di nuovo.
 
 ### 15.7 Ramificare senza esplodere
 
@@ -961,8 +963,8 @@ Chi raggiunge la soglia, o la supera di meno di 4, ottiene ciò che voleva, né 
 
 Chi manca la soglia di 1 o 2 sceglie fra tre possibilità, che il gioco gli mostra con il loro costo:
 
-- **Tutto.** Ottieni ciò che volevi, e paghi come chi riesce allo scoperto: una tacca di Traccia e il prezzo. Se eri già allo scoperto, ottieni ciò che volevi e arriva il rovescio lo stesso: esci dall'archivio con il registro sotto la giacca e la ronda alle calcagna.
-- **La metà.** Ottieni una parte di ciò che volevi, al tuo grado, come se fossi riuscito. La metà la scrive l'autore; se non la scrive e nella scena c'è un ripiego con lo stesso obiettivo, la metà è ciò che dà il ripiego. Se non c'è né l'una né l'altro, questa possibilità non c'è.
+- **Tutto.** Ottieni ciò che volevi, e paghi come chi riesce allo scoperto: una tacca di Traccia e il prezzo. Se eri già allo scoperto, ottieni ciò che volevi e arriva il rovescio lo stesso: esci dall'archivio con il registro sotto la giacca e la ronda alle calcagna. C'è un'eccezione: se riuscire vuol dire arrivare alla fine della storia, allo scoperto non si può prendere tutto, perché non puoi essere in salvo e ripreso nello stesso momento. Il quadro lo dice prima, e il *Quasi* offre le altre possibilità.
+- **La metà.** Ottieni una parte di ciò che volevi, al tuo grado, come se fossi riuscito. La metà la dichiara l'autore: la scrive, oppure indica un ripiego della scena, e allora la metà è ciò che dà quel ripiego, senza il suo costo. Se non la dichiara, questa possibilità non c'è.
 - **Lasci perdere.** Non ottieni niente, e **scopri ciò che avresti scoperto non riuscendo**: la notizia del *Non riesci*. Paghi solo il segno del tuo grado: una tacca di Traccia se eri in vista o allo scoperto, niente al coperto. Niente complicazione, niente prezzo, niente rovescio. Se la prova è ritentabile, puoi riprovare più tardi.
 
 | Grado | Tutto | La metà | Lasci perdere |
@@ -1008,7 +1010,7 @@ Il **prezzo**, se la scena non lo dichiara, si pesca dai prezzi del repertorio d
 
 | Obbligatori | Facoltativi, con predefinito |
 |---|---|
-| il riesci · la notizia del *Non riesci* · il rovescio, se la prova può essere allo scoperto | il dono (la notizia del *Non riesci*, poi un'ora) · la metà (il ripiego) · il prezzo (il repertorio) |
+| il riesci · la notizia del *Non riesci* · il rovescio, se la prova può essere allo scoperto | il dono (la notizia del *Non riesci*, poi un'ora) · il prezzo (il repertorio) · la metà, che senza una dichiarazione non si offre |
 
 Il *Non riesci* non ha un testo suo diverso dalla notizia: la notizia è il testo, e serve tre volte, al *Non riesci*, come dono di *In pieno* e a chi lascia perdere nel *Quasi*. Ecco la prova del registro scritta come dati, in forma leggibile:
 
@@ -1142,7 +1144,7 @@ Un **confronto** è un modo di stare con qualcuno: quello in cui l'altro ti si o
 
 **La scheda dell'avversario** ha cinque righe: la **natura** (*chi si chiude*, che difende una posizione; *chi avanza*, che ti viene addosso), la **copertura** da cui parte (al coperto, in vista, allo scoperto: le parole dell'esposizione, guardate dall'altra parte, perché un avversario allo scoperto è un bene per te), i **punti deboli** (che cosa lo scopre, con quale capacità, di quanti gradi), il **pericolo** (un'arma, oppure una conseguenza sociale: chiama la guardia, ti denuncia), il **movente** (che cosa vuole, che cosa lo fa smettere, se mantiene la parola). Il movente non si lascia mai vuoto. Ciò che non vuole niente, come una tempesta, non è un avversario: è il mondo, e si evita.
 
-**Lo scambio.** Un confronto avanza a scambi. In ogni scambio scegli: una prova contro un punto debole, una prova per fare altro (fuggire, nasconderti, prendere ciò per cui sei venuto), il ripiego, oppure parlare. Poi l'avversario reagisce secondo la sua natura: chi si chiude, se la tua prova non è riuscita, si ricopre di un grado; chi avanza si avvicina, e quando ti ha raggiunto ogni sua reazione è un attacco.
+**Lo scambio.** Un confronto avanza a scambi. In ogni scambio scegli: una prova contro un punto debole, una prova per fare altro (fuggire, nasconderti, prendere ciò per cui sei venuto), il ripiego, oppure parlare. Poi l'avversario reagisce secondo la sua natura: chi si chiude, se la tua prova non è riuscita, si ricopre di un grado; chi avanza si avvicina, e avvicinandosi si scopre di un grado da solo; quando ti ha raggiunto, ogni sua reazione è un attacco. Chi gli resiste abbastanza a lungo arriva quindi alla finestra anche senza averlo mai scoperto: resistere è una via, e si paga in colpi.
 
 **Le fasce contro un punto debole:**
 
@@ -1264,7 +1266,7 @@ In questo motore la violenza è realistica. Un colpo di coltello può uccidere, 
 
 Quattro regole rendono il pericolo onesto.
 
-> **1. Nessuna morte senza avviso.** Una prova può ucciderti solo se il quadro, prima del tiro, dice «Se va male: la vita».
+> **1. Nessuna morte senza avviso.** Una prova può ucciderti solo se il quadro, prima del tiro, dice «Se va male: la vita», o che la ferita può costartela. Conta tutto ciò che la prova può portare: gli esiti, il prezzo, la metà, e la scena dove si arriva. E una scelta che non si tira non dà mai una ferita che uccide.
 
 > **2. Un agguato non comincia con la morte.** Chi ti tende un agguato comincia in posizione migliore della tua, ma la prima decisione è sempre tua.
 
@@ -1425,7 +1427,7 @@ L'autore che scrive una prova cerca la cosa nel catalogo; se non c'è, la aggiun
 
 ### 45.1 Per una prova
 
-Per ogni via con una prova l'autore scrive tre cose obbligatorie: dove porta il *Riesci*, la notizia del *Non riesci*, e il rovescio, se la prova può essere allo scoperto. Tutto il resto ha un predefinito: il dono, la metà, il prezzo, la complicazione (§28.6–28.7).
+Per ogni via con una prova l'autore scrive tre cose obbligatorie: dove porta il *Riesci*, la notizia del *Non riesci*, e il rovescio, se la prova può essere allo scoperto. Il dono, il prezzo e la complicazione hanno un predefinito; la metà si offre soltanto se l'autore la dichiara, e basta indicare il ripiego da cui viene (§28.6–28.7).
 
 Quando serve, l'autore interviene a tre livelli:
 
@@ -1471,7 +1473,7 @@ Prima dei controlli c'è lo **schema dei dati**: la forma che un'ambientazione e
 | 2 | Nessuna prova da una volta sola è l'unica via di un ostacolo |
 | 3 | Ogni scontro ha un modo di andarsene che non si tira |
 | 4 | Nessuna prova può uccidere senza che il quadro lo dica |
-| 5 | Nessun agguato uccide prima della prima decisione di chi gioca |
+| 5 | Nessun agguato uccide prima della prima decisione di chi gioca, né comincia con chi lo tende già allo scoperto |
 | 6 | Ogni ferita dice che cosa impedisce |
 | 7 | Ogni logorio ha il suo rimedio, e nessun rimedio ne cura due |
 | 8 | Ogni tratto è letto da almeno una scena, una voce del catalogo o una proprietà |
@@ -1482,21 +1484,21 @@ Prima dei controlli c'è lo **schema dei dati**: la forma che un'ambientazione e
 | 13 | Ogni luogo, in almeno un momento, ha un ambito a −1 |
 | 14 | Tutti i valori di proprietà e righe proprie sono −1, 0 o +1 |
 | 15 | Ogni soglia viene dal catalogo, e nessuna prova la sposta di più di uno scatto per parte |
-| 16 | Nessuna cosa ha due usi nella stessa prova |
+| 16 | Nessuna cosa aiuta due volte la stessa prova: come attrezzo e come preparazione, o come attrezzo e come scatto |
 | 17 | Nessuna notizia falsa sposta una soglia o compare nel quadro |
 | 18 | Ogni notizia falsa si può smentire: con un'altra notizia, una scena o una verifica |
 | 19 | Ogni convinzione dichiara che cosa la mette in dubbio |
 | 20 | Ogni stato d'animo dice come passa |
 | 21 | Ogni persona che può tradire lo dichiara nel movente |
 | 22 | Ogni scelta che dà qualcosa si esaurisce, oppure è segnata come sempre disponibile |
-| 23 | Ogni memoria scritta da una scena è letta da almeno un'altra |
-| 24 | Ogni snodo ha testi scritti a mano |
+| 23 | *Avviso.* Ogni fatto e ogni notizia che una scena scrive è letta da almeno un'altra, e ogni fatto che si legge è scritto da qualche parte |
+| 24 | *A mano.* Ogni snodo ha testi scritti per lui |
 | 25 | Ogni avversario ha le cinque righe, e almeno due punti deboli con capacità di ambiti diversi |
 | 26 | Nessun ostacolo offre due vie che differiscono soltanto nel nome della capacità |
 | 27 | Ogni confronto è raggiunto da una pressione: restare al coperto per sempre non deve essere gratis |
 | 28 | Nessun *Non riesci* al coperto o in vista porta a un finale o a una ferita: solo il rovescio può chiudere la storia |
 | 29 | *Avviso.* Ogni scelta è scritta in prima persona |
-| 30 | *Avviso.* Ogni tratto iniziale apre e chiude, o rende più difficile, qualcosa |
+| 30 | *A mano.* Ogni tratto iniziale apre e chiude, o rende più difficile, qualcosa |
 | 31 | Ogni cosa di una scena esiste, e ciò che serve per vederla, riconoscerla o sollevarla rimanda a cose, tratti e notizie che esistono; nessuna cosa occupa posti negativi |
 | 32 | Il personaggio parte con cose che può portare |
 | 33 | Ogni stato del mondo ha il valore iniziale fra i suoi valori, almeno due valori, proprietà e luoghi esistenti, righe da −1 a +1 e durate di almeno un'ora |
@@ -1508,6 +1510,10 @@ Prima dei controlli c'è lo **schema dei dati**: la forma che un'ambientazione e
 | 39 | *Avviso.* Nessuna scelta scritta a mano rifà una strada che la mappa offre già |
 | 40 | Ogni voce di una routine porta in un luogo con una scena d'ingresso, o in una scena, che esistono, in momenti che esistono; e chi deve «essere qui» ha una routine, o può viaggiare con te |
 | 41 | *Avviso.* Nessuna scena chiede che ci sia una persona che la sua routine non porta mai lì |
+
+I due segnati *a mano* un programma non li sa giudicare: li fa chi rilegge.
+
+Insieme a questi il programma controlla la struttura, cioè ciò che serve perché i dati si possano giocare. Ogni condizione e ogni effetto, dovunque stiano, nominano cose che esistono: un fatto scritto male non dà errori nel gioco, chiude una via per sempre. Due elementi dello stesso elenco non hanno lo stesso id. Ogni scena si può raggiungere, e in ogni scena c'è sempre almeno una scelta aperta, oppure le scelte si danno il cambio.
 
 ## 48. Quattro formati
 
@@ -1867,6 +1873,8 @@ Un'osservazione per chi scrive. Nella Santa Rita una prova in vista batte soltan
 **Con le domande per argomento e le bugie, il 21 dicembre 2026.** Le domande non costano tempo e si fanno una volta (§31.1): i giocatori automatici, tranne il casuale, le fanno appena le trovano, prima di decidere il resto; il casuale le sceglie a caso, come le altre scelte. Le vittorie e le ore restano quelle di prima per tutte le strategie, entro il caso: il casuale passa da 14 a 15 partite vinte su 100. Crescono le azioni, da tre a sette in più per partita; il giocatore con un obiettivo ne fa 16,7 invece di 13,7. I bivi del criterio 4 si spostano di poco: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 82 partite e chi aspetta 50. Tutti e sei i criteri restano superati.
 
 **Con le correzioni della revisione, il 21 dicembre 2026.** Lo stesso giorno una revisione ha trovato due difetti che le simulazioni non potevano vedere, perché non li contavano. Quando si ritentava, l'ora passava prima del tiro: in nove ritenti su cento si tirava con un quadro diverso da quello letto. E quando una scadenza si riempiva, o una ferita uccideva, mentre si entrava in una scena, chi giocava faceva ancora una scelta prima di arrivare alla fine: succedeva in sei partite a caso su cento. Adesso l'ora passa dopo il tiro (§22) e la fine arriva subito (§15.4). I numeri si spostano entro il caso: il giocatore con un obiettivo vince 78 partite invece di 79, le sue tre copie 63, 57 e 56, la temeraria 22; le ore cambiano di pochi decimi. Dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 80 partite e chi aspetta 51, e la temeraria è colpita in 68 su 100. Tutti e sei i criteri restano superati.
+
+Poi sono cambiate due regole. Allo scoperto non si prende più tutto quando tutto è la fine della storia (§28.3): prima chi saltava sulla lancia con un *Quasi* poteva scegliere «tutto», risultare libero e venire ripreso. E le scelte che servono a muoversi non si esauriscono (§15.6). Il giocatore con un obiettivo e le sue copie vincono quanto prima, 78, 63, 57 e 56; chi rischia finisce meno spesso in un rovescio, e la temeraria vince 24 partite, la scrupolosa 33. I sei criteri restano superati.
 
 ### 54.3 Le persone
 

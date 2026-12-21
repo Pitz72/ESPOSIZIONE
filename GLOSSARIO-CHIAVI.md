@@ -333,7 +333,7 @@ Quelli che un gioco usa:
 - `Vista` → `View`; `Memoria` → `Memory`; `VistaScelta` → `ChoiceView`
 - `Quadro` → `Frame`; `Riuscita` → `Odds`, `RigaRiuscita` → `OddsLine`; `Composizione` → `Cost`, `Riga` → `CostLine`
 - `Fascia` → `Band`, `Fasce` → `Bands`; `Grado` → `Grade`
-- `Evento` → `Event`; `DatiTiro` → `RollData`, `DatiEsito` → `OutcomeData`, `DatiRisposta` → `AnswerData`
+- `Evento` → `Event`; `DatiTiro` → `RollData`, `DatiEsito` → `OutcomeData`, `DatiRisposta` → `AnswerData`; aggiunti dopo, con parole che il glossario aveva già: `EnduranceData` (la resistenza allo stremo) ed `EventData` (i dati di ogni evento che ne ha)
 - `Salvataggio` → `Save`; `Apertura` → `Loaded`
 - per gli strumenti: `Rilievo` → `Finding`, `Resoconto` → `Report`, `Politica` → `Strategy`, `ProblemaDiSchema` → `SchemaProblem`
 - tre tipi nuovi, per i valori che la vista dice in inglese mentre la partita li tiene in italiano: `ClueStatus` (lo stato di una notizia), `BeliefStatus` (una convinzione), `LieStatus` (una bugia)
@@ -435,6 +435,7 @@ I tipi dei dati prendono il nome delle loro chiavi: `Ambientazione` → `Setting
 - Una convinzione: `salda`, `in dubbio` → `firm`, `doubted`.
 - Una bugia: `creduta`, `scoperta` → `believed`, `found`.
 - Il tipo di un evento: `testo`, `tiro`, `esito`, `traccia`, `imprevisto`, `ferita`, `tempo`, `logorio`, `crescita`, `protezione`, `scadenza`, `morte`, `confronto`, `memoria`, `notizia`, `convinzione`, `tratto`, `persona`, `statoAnimo`, `cosa`, `mondo`, `risposta` → `text`, `roll`, `outcome`, `trace`, `mishap`, `wound`, `time`, `strain`, `growth`, `protection`, `deadline`, `death`, `confrontation`, `memory`, `clue`, `belief`, `trait`, `person`, `mood`, `item`, `world`, `answer`. L'evento `memory` dice che qualcosa è entrato nella memoria della storia: un fatto, una misura, una tappa di un filo, una preparazione.
+- Dal 21 dicembre, dopo la revisione, quattro eventi hanno un nome loro, preso dalle parole che c'erano già: la resistenza → `endurance`, una prova che non si tira → `noRoll`, il prezzo pagato → `price`, il dono di «In pieno» → `bonus`. Prima passavano per `roll` e `outcome`, senza dati.
 - Le righe di «Ci riesci?»: `soglia`, `scatto`, `livello`, `spinta`, `penalita`, `nota` → `threshold`, `step`, `level`, `boost`, `penalty`, `note`.
 - Le righe di «Quanto ti costa?»: `partenza`, `ambiente`, `scena`, `aggravante`, `preparazione` → `base`, `environment`, `scene`, `aggravator`, `preparation`.
 - La parte della scheda da cui viene una riga: `catalogo`, `tratto`, `notizia`, `proprieta`, `legame`, `stato d'animo`, `scena`, `capacità`, `cosa`, `aiuto`, `ferita`, `logorio` → `catalog`, `trait`, `clue`, `property`, `bond`, `mood`, `scene`, `skill`, `item`, `help`, `wound`, `strain`.

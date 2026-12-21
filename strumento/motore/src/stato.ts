@@ -10,16 +10,31 @@ import { ingressi, inOre } from "./mappa.ts";
 import { completa } from "./completa.ts";
 import { nomeInFrase as nomeDiPersonaInFrase } from "./routine.ts";
 
-export interface Event {
-  kind:
-    | "text" | "roll" | "outcome" | "trace" | "mishap" | "wound" | "time" | "strain" | "growth" | "protection"
-    | "deadline" | "death" | "confrontation" | "memory" | "clue" | "belief" | "trait" | "person" | "mood" | "item" | "world"
-    /** Che cosa ti risponde una persona a una domanda (§31): `data` dice chi parla e di che cosa. */
-    | "answer";
-  text: string;
-  /** Dati per le interfacce grafiche: i dadi di un tiro, la fascia e il grado di un esito. */
-  data?: RollData | OutcomeData | AnswerData;
+/** Gli eventi che portano sempre i loro dati, ciascuno i suoi. */
+export interface EventData {
+  /** Il tiro di una prova: i dadi, già tirati. C'è una volta per ogni prova che si tira. */
+  roll: RollData;
+  /** L'esito di una prova: la fascia, il grado, e in breve che cosa è successo. */
+  outcome: OutcomeData;
+  /** Che cosa ti risponde una persona a una domanda (§31): chi parla e di che cosa. */
+  answer: AnswerData;
+  /** La prova di resistenza allo stremo (§34): la tira il tempo che passa, non chi gioca. */
+  endurance: EnduranceData;
 }
+
+export type Event =
+  | { [K in keyof EventData]: { kind: K; text: string; data: EventData[K] } }[keyof EventData]
+  | {
+      kind:
+        | "text" | "trace" | "mishap" | "wound" | "time" | "strain" | "growth" | "protection" | "deadline" | "death"
+        | "confrontation" | "memory" | "clue" | "belief" | "trait" | "person" | "mood" | "item" | "world"
+        /** Una prova sotto Facile: non si tira, e riesce (§18.1). */
+        | "noRoll"
+        /** Il prezzo pagato (§28.6), e il dono di «In pieno» (§28.1). */
+        | "price" | "bonus";
+      text: string;
+      data?: undefined;
+    };
 
 export interface AnswerData {
   person: string;
@@ -34,6 +49,11 @@ export interface RollData {
   margin: number;
   band: Band;
   grade: Grade;
+}
+
+/** Come un tiro, senza grado: qui non c'è un costo da pagare. `strain` è il logorio allo stremo, per id. */
+export interface EnduranceData extends Omit<RollData, "grade"> {
+  strain: string;
 }
 
 export interface OutcomeData {
@@ -1077,7 +1097,11 @@ function resistenza(g: Engine, p: Game, eventi: Event[]): number {
     p.rng = t.stato;
     const totale = t.totale + livello - 1;
     const f = bandOf(totale - 8);
-    eventi.push({ kind: "roll", text: `${l.name} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} − 1 = ${totale} contro 8: ${BAND_NAMES[f]}.` });
+    eventi.push({
+      kind: "endurance",
+      text: `${l.name} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} − 1 = ${totale} contro 8: ${BAND_NAMES[f]}.`,
+      data: { dice: t.dadi, bonus: livello - 1, total: totale, threshold: 8, margin: totale - 8, band: f, strain: l.id },
+    });
     if (f === "almost") {
       eventi.push({ kind: "strain", text: "Tieni duro, ma devi fermarti un'ora." });
       ore += 1;
@@ -1121,12 +1145,12 @@ export function prezzoPredefinito(g: Engine, p: Game, eventi: Event[]): number {
   const zona = luogoDi(g, p).zone;
   const voci = g.amb.repertoire.filter((v) => v.zone === zona && v.kind === "price" && (!v.when || holds(g, p, v.when)));
   if (voci.length === 0) {
-    eventi.push({ kind: "outcome", text: "Il prezzo: ci perdi un'ora." });
+    eventi.push({ kind: "price", text: "Il prezzo: ci perdi un'ora." });
     return 1;
   }
   const i = intero(p.rng, 0, voci.length - 1);
   p.rng = i.stato;
-  eventi.push({ kind: "outcome", text: `Il prezzo: ${voci[i.valore].text}` });
+  eventi.push({ kind: "price", text: `Il prezzo: ${voci[i.valore].text}` });
   return applica(g, p, voci[i.valore].effects, eventi);
 }
 

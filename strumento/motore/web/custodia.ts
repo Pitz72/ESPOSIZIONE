@@ -6,7 +6,7 @@
  * Il cassetto è `localStorage`, passato da fuori: così i test lo provano senza browser.
  */
 
-import { load, view, type Band, type Engine, type Event, type Game } from "../src/index.ts";
+import { load, type Band, type Engine, type Event, type Game } from "../src/index.ts";
 
 export type Cassetto = Pick<Storage, "getItem" | "setItem">;
 
@@ -68,13 +68,7 @@ export function leggiConservata<D extends VoceConservata, M>(cassetto: Cassetto,
     // Le partite salvate prima del 21 dicembre 2026 sono nude, senza involucro: sono il formato 1.
     aperta = load(g, d?.salvataggio ?? d?.partita);
   } catch (e) {
-    // Il motore dice perché non si apre; gli altri errori sono di una partita guasta, e a chi gioca non dicono niente.
-    return illeggibile(e instanceof Error && e.constructor === Error ? e.message : ROVINATO);
-  }
-  try {
-    view(g, aperta.game);
-  } catch {
-    return illeggibile(ROVINATO);
+    return illeggibile(e instanceof Error ? e.message : ROVINATO); // il motore dice perché non si apre
   }
   // Il diario è soltanto ciò che si rilegge: se è guasto si perde lui, non la partita.
   let diario: D[] = [];

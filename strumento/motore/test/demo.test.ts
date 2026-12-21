@@ -64,6 +64,55 @@ test("la demo si gioca fino in fondo: niente errori, niente scelte irraggiungibi
   assert.ok(finali.size >= 2, `finali raggiunti: ${[...finali].join(", ")}`);
 });
 
+test("la demo conserva la partita, la riprende, e non perde un salvataggio che non si apre", async () => {
+  const conservato = new Map<string, string>(), chiave = "esposizione:santa-rita:demo:1";
+  const premi = async (pg: ReturnType<typeof pagina>, id: string) => { pg.elemento(id).manda("click"); await respiro(); };
+  // Una partita nuova, qualche scelta, e si chiude la pagina.
+  let pg = pagina(undefined, conservato);
+  await avanti(pg);
+  assert.equal(pg.w.Game.scena, "banchina");
+  pg.w.Game.scegli("route:gallo");
+  await avanti(pg);
+  assert.equal(JSON.parse(conservato.get(chiave)!).salvataggio.place, "gallo");
+  // Si riapre: il cartello dice dove eri, e si riprende da lì.
+  pg = pagina(undefined, conservato);
+  await respiro();
+  assert.match(pg.elemento("cartello").innerHTML, /La taverna del Gallo/);
+  await premi(pg, "cartello-ok");
+  await avanti(pg);
+  assert.deepEqual([pg.w.Game.scena, pg.w.Game.vista.memory.hours, pg.errori], ["gallo", 1, []]);
+  // Un salvataggio di un gioco più nuovo: si dice perché, e finché non si ricomincia resta dov'è.
+  const nuovo = JSON.stringify({ salvataggio: { ...JSON.parse(conservato.get(chiave)!).salvataggio, format: 99 } });
+  conservato.set(chiave, nuovo);
+  pg = pagina(undefined, conservato);
+  await respiro();
+  assert.match(pg.elemento("cartello").innerHTML, /non si apre.*versione più nuova/s);
+  assert.equal(conservato.get(chiave), nuovo);
+  await premi(pg, "cartello-ok");
+  await avanti(pg);
+  assert.deepEqual([...conservato].filter(([k]) => k.startsWith(`${chiave}:da-parte:`)).map(([, v]) => v), [nuovo]);
+  assert.equal(JSON.parse(conservato.get(chiave)!).salvataggio.format, 3);
+  // Con un seme nell'indirizzo si sta provando: la partita conservata non si tocca.
+  const prima = conservato.get(chiave);
+  pg = pagina(5, conservato);
+  await avanti(pg);
+  assert.equal(conservato.get(chiave), prima);
+});
+
+test("col diario aperto la scena aspetta", async () => {
+  const pg = pagina(5), { w } = pg, G = w.Game;
+  for (let i = 0; i < 400 && G.modo !== "battute"; i++) { G.step(0.05); await respiro(); }
+  assert.equal(G.modo, "battute");
+  const t = G.tempo;
+  w.UI.diario(G.vista);
+  for (let i = 0; i < 1200; i++) G.step(0.05);
+  await respiro();
+  assert.deepEqual([G.modo, G.tempo], ["battute", t], "un minuto dopo, la stessa battuta");
+  w.UI.diario(null);
+  await avanti(pg);
+  assert.equal(G.scena, "banchina");
+});
+
 test("la demo chiede al motore condizioni che esistono, con id che esistono", () => {
   const sr = join(DEMO, "sr");
   const condizioni: Array<[string, Condition]> = [];

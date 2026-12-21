@@ -8,15 +8,15 @@
  * - un formato vecchio si porta a quello di adesso, un passo alla volta (le migrazioni);
  * - una partita di un'altra storia, o di un motore più nuovo, non si apre, e si dice perché;
  * - se la storia è stata corretta da quando hai salvato, la partita si ripara: ciò che la
- *   storia non ha più esce dalla scheda, le persone nuove entrano con il loro legame di
- *   partenza, e se la scena in cui eri non c'è più riparti dall'ingresso del luogo. Chi gioca
+ *   storia non ha più esce dalla scheda, ciò che ha in più (persone, logorii, scadenze) entra
+ *   com'è all'inizio, e se la scena in cui eri non c'è più riparti dall'ingresso del luogo. Chi gioca
  *   lo legge negli avvisi.
  *
  * Non tocca il disco e non usa il browser: chi salva decide dove (l'app usa il browser).
  */
 
 import { newGame, normalizza, type Engine, type Game } from "./stato.ts";
-import { seguiDeviazione } from "./motore.ts";
+import { seguiDeviazione, view } from "./motore.ts";
 import type { Band } from "./tipi.ts";
 
 /**
@@ -100,6 +100,15 @@ export function load(g: Engine, dati: unknown): Loaded {
   if (s.format > SAVE_FORMAT) throw new Error("Questo salvataggio viene da una versione più nuova del gioco: aggiornalo per aprirlo.");
   if (s.story.id !== g.storia.id) throw new Error(`Questo salvataggio è di un'altra storia («${s.story.id}»): qui si gioca «${g.storia.title}».`);
 
+  // Una partita a cui manca un pezzo può rompersi in qualunque punto: a chi gioca si dice una cosa sola, che è rovinata.
+  try {
+    return apri(g, s);
+  } catch (e) {
+    throw new Error("Il salvataggio è rovinato: la partita dentro non è intera.", { cause: e });
+  }
+}
+
+function apri(g: Engine, s: Save): Loaded {
   const p = s.game;
   for (let f = s.format; f < SAVE_FORMAT; f++) MIGRAZIONI[f]?.(p);
   normalizza(p);
@@ -112,6 +121,7 @@ export function load(g: Engine, dati: unknown): Loaded {
     seguiDeviazione(g, p, []);
     avvisi.push(`Quando hai salvato era già successo qualcosa che cambia la storia: riparti da «${g.scene.get(p.scena)!.title}».`);
   }
+  view(g, p); // se la partita non si può mostrare, non si può nemmeno giocare: meglio saperlo adesso
   return { game: p, notices: avvisi };
 }
 
@@ -162,6 +172,7 @@ function ripara(g: Engine, p: Game, luogo: string): string[] {
     ...tieni(p.tacche, (k) => capacita.has(k)), ...tieni(p.tratti, (k) => tratti.has(k)), ...tieni(p.protezioni, (k) => protezioni.has(k)),
     ...tieni(p.logorio, (k) => logorii.has(k)), ...tieni(p.visitati, (k) => luoghi.has(k)), ...tieni(p.compagni, (k) => persone.has(k)),
     ...tieni(p.persone, (k) => persone.has(k)),
+    ...Object.values(p.posate).flatMap((x) => tieni(x, (k) => cose.has(k))), ...Object.values(p.compagni).flatMap((x) => tieni(x.cose, (k) => cose.has(k))),
     ...tieni(p.mondo, (k) => !!stati.get(k)?.has(p.mondo[k].valore)),
   ];
   const umori = p.statiAnimo.filter((x) => !a.moods.some((m) => m.id === x.id)).map((x) => x.id);
@@ -171,11 +182,17 @@ function ripara(g: Engine, p: Game, luogo: string): string[] {
   via.push(...umori, ...prep);
   if (via.length) avvisi.push(`La storia è stata corretta da quando hai salvato: dalla partita è uscito ciò che non c'è più (${[...new Set(via)].join(", ")}).`);
 
-  // Le persone nuove entrano con il loro legame di partenza.
-  const nuove = s.people.filter((x) => !p.persone[x.id]);
-  if (nuove.length) {
-    const modello = newGame(g, p.seme);
-    for (const x of nuove) p.persone[x.id] = modello.persone[x.id];
+  // Ciò che la storia ha in più entra com'è all'inizio di una partita: le persone con il loro legame di partenza,
+  // i logorii a posto, le cose delle scene nuove al loro posto. Una scadenza nuova comincia da adesso, non dall'inizio.
+  const modello = newGame(g, p.seme);
+  for (const x of s.people) p.persone[x.id] ??= modello.persone[x.id];
+  for (const l of a.strains) p.logorio[l.id] ??= modello.logorio[l.id];
+  for (const c of a.skills) p.livelli[c.id] ??= modello.livelli[c.id];
+  for (const x of s.scenes) if (modello.posate[x.id] && !p.posate[x.id]) p.posate[x.id] = modello.posate[x.id];
+  for (const x of s.deadlines) {
+    if (p.scadenze[x.id] !== undefined) continue;
+    p.scadenze[x.id] = 0;
+    p.spinte = { ...(p.spinte ?? {}), [x.id]: -Math.floor(p.ora / x.everyHours) };
   }
   return avvisi;
 }

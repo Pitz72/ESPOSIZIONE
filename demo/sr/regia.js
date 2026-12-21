@@ -13,7 +13,21 @@
   /* La partita è del motore: la demo la conserva e la passa ad agisci, e del mondo sa soltanto
    * ciò che dice la vista, a parole (scene, status) e in id e numeri (memory). */
   var partita = null, mem = null, vista = null;
-  function tieni(p) { partita = p; mem = E.view(gioco, p).memory; }
+  /* La partita si conserva nel browser a ogni scelta. Con un seme nell'indirizzo si sta provando: non si legge e non si scrive niente.
+   * Un salvataggio che non si apre non si tocca finché chi gioca non decide di ricominciare: allora va da parte, e resta. */
+  var CHIAVE = 'esposizione:santa-rita:demo:1', conserva = false;
+  function cassetto(fai) { try { return fai(window.localStorage); } catch (e) { return undefined; } }
+  function salva() {
+    if (!conserva) return;
+    cassetto(function (c) { c.setItem(CHIAVE, JSON.stringify({ salvataggio: E.save(gioco, partita), stiva: !!K.palchi.stiva.pagato })); });
+  }
+  function conservata() {
+    var testo = semeUrl ? null : cassetto(function (c) { return c.getItem(CHIAVE); }), d;
+    if (!testo) return null;
+    try { d = JSON.parse(testo); } catch (e) { return { testo: testo, perche: 'Il salvataggio è rovinato.' }; }
+    try { return { testo: testo, aperta: E.load(gioco, d && d.salvataggio), stiva: !!(d && d.stiva) }; } catch (e) { return { testo: testo, perche: e.message }; }
+  }
+  function tieni(p) { partita = p; mem = E.view(gioco, p).memory; salva(); }
   tieni(E.newGame(gioco, seme));
   var MOMENTI = { alba: 'Alba', giorno: 'Giorno', sera: 'Sera', notte: 'Notte' };
 
@@ -192,7 +206,7 @@
   function annota(eventi) {
     var racconto = [], tiro = null;
     eventi.forEach(function (e) {
-      if (e.kind === 'roll') { tiro = e; return; }
+      if (e.kind === 'roll' || e.kind === 'noRoll') { tiro = e; return; }
       if (e.kind === 'answer' && e.data && MS.persone[e.data.person]) { racconto.push.apply(racconto, battute(e)); return; }
       if (e.kind === 'mishap' || e.kind === 'death' || e.kind === 'text') racconto.push({ did: inPrima(e.text) });
       else if (e.kind !== 'outcome' || !tiro) UI.avviso(e.text, e.kind);
@@ -424,6 +438,7 @@
   /* ---------- un fotogramma ---------- */
   function aggiorna(dt) {
     var i, a;
+    if (UI.diarioAperto) return;   // si sta leggendo: la scena aspetta, e nessuna battuta passa sotto il libro
     tempo += dt; fusT += dt;
     for (i = attese.length - 1; i >= 0; i--) { a = attese[i]; a.t -= dt; if (a.t <= 0) { attese.splice(i, 1); a.ok(); } }
     if (avantiP) { avantiP.el += dt; if (avantiP.el >= avantiP.t) avanti(true); }
@@ -497,7 +512,7 @@
     var b = ev.target.closest('button');
     /* col diario aperto la scena aspetta: il diario si sfoglia da sé, e si chiude */
     if (UI.diarioAperto) { if (b && b.id === 'chiudi-diario') UI.diario(null); return; }
-    if (modo === 'battute' && !ev.target.closest('#scena')) avanti();
+    if (modo === 'battute' && !ev.target.closest('#scena') && !(b && b.id === 'b-diario')) avanti();
     if (!b) return;
     if (b.classList.contains('cosa')) cosaCliccata(b.getAttribute('data-cosa'), b.getAttribute('data-nome'));
     else if (b.id === 'b-scelte') tutteLeScelte();
@@ -524,7 +539,12 @@
     entra(corrente.id, annota(ev));
   }
   $('prova-ore').addEventListener('click', prova6);
-  $('prova-nuova').addEventListener('click', function () { location.href = location.pathname; });
+  /* ricominciare butta la partita: lo si chiede due volte */
+  var certo = false;
+  $('prova-nuova').addEventListener('click', function () {
+    if (!certo && !semeUrl) { certo = true; $('prova-nuova').textContent = 'Sicuro? Ricomincia da capo'; setTimeout(function () { certo = false; $('prova-nuova').textContent = 'Nuova partita'; }, 4000); return; }
+    conserva = false; cassetto(function (c) { c.removeItem(CHIAVE); }); location.href = location.pathname;
+  });
   $('prova-seme').textContent = 'seme ' + seme;
 
   /* ---------- il ciclo ---------- */
@@ -537,7 +557,31 @@
 
   UI.avvia({ attendi: attendi });
   UI.velo(true);
-  entra(null).catch(function (e) { console.error(e); });
+  /* si comincia: da dove si era rimasti, se c'è una partita e chi gioca lo vuole */
+  function comincia() {
+    var c = conservata();
+    function dacapo() { conserva = !semeUrl; salva(); return entra(null); }
+    if (!c || (c.aperta && E.view(gioco, c.aperta.game).ending)) return dacapo();
+    modo = 'attesa';
+    if (!c.aperta) {
+      return UI.cartello({ titolo: 'La partita salvata non si apre', testo: c.perche + '\n\nÈ ancora qui: se ricominci la metto da parte, in questo browser, e non si cancella.', pulsante: 'Comincio da capo' }).then(function () {
+        var altra = CHIAVE + ':da-parte:' + new Date().toISOString();
+        /* se il browser non ha posto per metterla da parte, la partita nuova non si salva: meglio che perdere quella di prima */
+        var messa = cassetto(function (s) { s.setItem(altra, c.testo); return s.getItem(altra) === c.testo; });
+        if (messa) return dacapo();
+        return entra(null);
+      });
+    }
+    var v = E.view(gioco, c.aperta.game);
+    return UI.cartello({ titolo: 'Il registro della Santa Rita', testo: 'Eri qui: ' + v.scene.place + ', ' + v.scene.period.split(',')[0] + '.' + (c.aperta.notices.length ? '\n\n' + c.aperta.notices.join(' ') : ''), pulsante: 'Riprendo', altro: 'Comincio da capo' }).then(function (r) {
+      if (r === 'altro') return dacapo();
+      conserva = true; primaVolta = false; K.palchi.stiva.pagato = c.stiva;
+      seme = v.memory.seed; $('prova-seme').textContent = 'seme ' + seme;
+      tieni(c.aperta.game);
+      return UI.cartello(null).then(function () { return entra(null); });
+    });
+  }
+  comincia().catch(function (e) { console.error(e); });
   requestAnimationFrame(giroFoto);
 
   /* per le prove: Game.step(0.05), Game.punto('registro'), Game.scegli('leggi'), Game.avanti() */

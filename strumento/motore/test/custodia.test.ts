@@ -37,8 +37,8 @@ test("un salvataggio che non si apre dice perché, e resta com'era", () => {
     ["un gioco più nuovo", conservata({ format: SAVE_FORMAT + 1 }), /versione più nuova del gioco/],
     ["un'altra storia", conservata({ story: { id: "villa", fingerprint: "" } }), /un'altra storia/],
     ["un testo troncato", conservata().slice(0, 400), /^Il salvataggio è rovinato\.$/],
-    ["una partita a cui manca un pezzo", conservata({ game: { scena: "banchina", ora: 3 } }), /^Il salvataggio è rovinato\.$/],
-    ["una scena che non esiste", conservata({ game: { ...partita, scena: "altrove" } }), /^Il salvataggio è rovinato\.$/],
+    ["una partita a cui manca un pezzo", conservata({ game: { scena: "banchina", ora: 3 } }), /^Il salvataggio è rovinato: la partita dentro non è intera\.$/],
+    ["una scena che non esiste", conservata({ game: { ...partita, scena: "altrove" } }), /^Il salvataggio è rovinato: la partita dentro non è intera\.$/],
     ["niente di riconoscibile", "null", /^Il salvataggio è rovinato\.$|^Non è un salvataggio/],
   ];
   for (const [nome, testo, perche] of casi) {

@@ -318,6 +318,47 @@ test("In pieno: il dono predefinito è la notizia del Non riesci (§28.1)", () =
   assert.ok(q.notizie.bressan_armadio);
 });
 
+test("nel Quasi allo scoperto non si prende tutto, se tutto è la fine della storia (§28.3)", () => {
+  // Il salto sulla lancia, con l'equipaggio addosso: riuscire è la vittoria, il rovescio è essere ripresi.
+  for (const [scena, scelta] of [["allarme", "salta"], ["archivio", "sottrarre"]] as const) {
+    let q: Game | undefined;
+    for (let seme = 1; seme < 3000 && !q; seme++) {
+      const p = in_(scena, scena === "allarme" ? 20 : 7);
+      p.rng = seme;
+      p.traccia = { nave: 3, archivio: 3 };
+      const v = view(g, p).choices.find((x) => x.id === scelta)!;
+      if (v.frame?.grade !== 2) break;
+      const r = a(p, scelta);
+      if (r.quasi) q = r;
+    }
+    if (scena === "archivio" && !q) continue; // lì allo scoperto si arriva solo in certe ore
+    assert.ok(q, `${scena}: un Quasi allo scoperto`);
+    const offerte = view(g, q).choices.map((x) => x.id);
+    if (scena === "allarme") {
+      assert.ok(!offerte.includes("almost:all"));
+      assert.throws(() => act(g, q!, "almost:all"));
+      assert.equal(a(q, "almost:giveUp").fatti.matteo_libero, undefined);
+    } else assert.ok(offerte.includes("almost:all"), "il registro si può prendere anche con la ronda alle calcagna");
+  }
+  const quadro = view(g, Object.assign(in_("allarme", 20), { traccia: { nave: 3 } })).choices.find((x) => x.id === "salta")!.frame!;
+  assert.equal(quadro.grade, 2);
+  assert.ok(!quadro.outcomes.almost.some((x) => x.startsWith("tutto")), "il quadro non promette ciò che il Quasi non dà");
+});
+
+test("la metà presa da un ripiego dà ciò che dà il ripiego, senza il suo costo (§28.3)", () => {
+  const s2: Story = structuredClone(storia);
+  const archivio = s2.scenes.find((x) => x.id === "archivio")!;
+  archivio.choices!.find((x) => x.id === "sottrarre")!.check!.half = { fallback: "facchino" };
+  archivio.choices!.find((x) => x.id === "facchino")!.effects!.push({ clue: "taglia" });
+  const g2 = prepare(amb, s2);
+  const p = semeCon("archivio", "sottrarre", "almost");
+  const q = act(g2, p, "sottrarre").game;
+  const meta = act(g2, q, "almost:half").game;
+  assert.equal(meta.scena, "registro_mezzo");
+  assert.equal(meta.notizie.taglia, "sentita");
+  assert.equal(meta.cose.monete, q.cose.monete, "il facchino non lo paghi");
+});
+
 test("ritentare costa un'ora (§22)", () => {
   const p = semeCon("liberare", "forza", "failure", 6);
   const dopo = a(p, "forza");
@@ -423,6 +464,89 @@ test("le scelte che non danno più niente spariscono (§15.6)", () => {
   assert.equal(view(g, q).choices.some((s) => s.id === "chiedere"), false);
   // Muoversi non si esaurisce mai.
   assert.ok(view(g, q).choices.some((s) => s.id === "route:banchina"));
+});
+
+test("una scelta che serve a muoversi non si esaurisce, e una scena non resta mai senza scelte (§15.6)", () => {
+  const s2: Story = structuredClone(storia);
+  s2.facts.push({ id: "visto_faro", keyword: "FARO" }, { id: "letto_muro", keyword: "MURO" });
+  s2.scenes.find((x) => x.id === "banchina")!.choices!.push({ id: "faro", text: "Salgo al faro", goTo: "faro", effects: [{ fact: "visto_faro" }] });
+  s2.scenes.push(
+    // Un luogo: due scelte, quindi non è un resoconto.
+    { id: "faro", place: "banchina", title: "Il faro", text: "…", choices: [{ id: "giu", text: "Scendo", goTo: "banchina" }, { id: "muro", text: "Leggo le scritte sul muro", goTo: "muro", effects: [{ fact: "letto_muro" }] }] },
+    { id: "muro", place: "banchina", title: "Le scritte", text: "…", choices: [{ id: "basta", text: "Basta così", goTo: "faro" }] },
+    // Una stanza con una scelta sola, che dà qualcosa e porta a un resoconto: finché c'è solo quella, resta.
+    { id: "stanza", place: "banchina", title: "La stanza", text: "…", choices: [{ id: "leggo", text: "Leggo", goTo: "muro2", effects: [{ fact: "letto_muro" }] }] },
+    { id: "muro2", place: "banchina", title: "Le scritte", text: "…", choices: [{ id: "basta", text: "Basta così", goTo: "stanza" }] },
+  );
+  const g2 = prepare(amb, s2);
+  const scelte = (p: Game) => view(g2, p).choices.filter((x) => x.available).map((x) => x.id);
+  let p = act(g2, in_("banchina"), "faro").game;
+  assert.ok(scelte(p).includes("muro"));
+  p = act(g2, act(g2, p, "muro").game, "basta").game;
+  assert.ok(!scelte(p).includes("muro"), "le scritte le hai già lette: quella scelta si esaurisce");
+  p = act(g2, p, "giu").game;
+  assert.ok(scelte(p).includes("faro"), "al faro si torna quando si vuole");
+  let q = in_("stanza");
+  q = act(g2, act(g2, q, "leggo").game, "basta").game;
+  assert.deepEqual(scelte(q), ["leggo"], "senza altre scelte, quella esaurita si offre lo stesso");
+  assert.equal(act(g2, q, "leggo").game.scena, "muro2");
+});
+
+test("gli eventi del tiro e dell'esito portano sempre i loro dati; il resto ha un nome suo", () => {
+  const visti = new Set<string>();
+  for (let seme = 1; seme <= 300; seme++) {
+    let p = newGame(g, seme), rng = seme * 7919;
+    for (let i = 0; i < 90; i++) {
+      const aperte = view(g, p).choices.flatMap((s) => [s, ...(s.variants ?? [])]).filter((s) => s.available);
+      if (!aperte.length) break;
+      rng = (rng * 1103515245 + 12345) % 2147483648;
+      const r = act(g, p, aperte[(rng >> 8) % aperte.length].id);
+      for (const e of r.events) {
+        visti.add(e.kind);
+        if (e.kind === "roll" || e.kind === "endurance") assert.ok(e.data.dice[0] + e.data.dice[1] + e.data.bonus === e.data.total && e.data.margin === e.data.total - e.data.threshold, e.text);
+        if (e.kind === "roll") assert.ok([0, 1, 2].includes(e.data.grade));
+        if (e.kind === "outcome") assert.ok(e.data.band && e.data.how, e.text);
+        if (e.kind === "endurance") assert.ok(amb.strains.some((l) => l.id === e.data.strain));
+      }
+      p = r.game;
+    }
+  }
+  for (const k of ["roll", "outcome", "endurance", "noRoll", "price", "bonus"]) assert.ok(visti.has(k), `nelle partite a caso: ${k}`);
+});
+
+test("nessuna morte senza avviso: il quadro guarda anche il prezzo, la metà e la scena dove si arriva (§38)", () => {
+  const ferita = { wound: { name: "una caduta", severity: "death" as const, domain: "corpo" } };
+  const prova = (cambia: (s: Story, c: NonNullable<NonNullable<Story["scenes"][number]["choices"]>[number]["check"]>) => void) => {
+    const s2: Story = structuredClone(storia);
+    cambia(s2, s2.scenes.find((x) => x.id === "archivio")!.choices!.find((x) => x.id === "sottrarre")!.check!);
+    const v = view(prepare(amb, s2), in_("archivio", 7)).choices.find((x) => x.id === "sottrarre")!;
+    return { mortale: v.frame!.outcomes.deadly, rilievo: audit(amb, s2).some((x) => x.rule === "4") };
+  };
+  assert.deepEqual(prova(() => {}), { mortale: false, rilievo: false });
+  assert.deepEqual(prova((_, c) => { c.price = { text: "cadi dalla scala", effects: [ferita] }; }), { mortale: true, rilievo: true });
+  assert.deepEqual(prova((_, c) => { c.half = { text: "la nave", goTo: "registro_meta", effects: [ferita] }; }), { mortale: true, rilievo: true });
+  // Il rovescio arriva soltanto allo scoperto: in vista il controllo lo dice all'autore, ma il quadro non spaventa per niente.
+  assert.deepEqual(prova((s2, c) => { s2.scenes.find((x) => x.id === c.reversal!.goTo)!.onEnter = [ferita]; }), { mortale: false, rilievo: true });
+  const nuotata = (traccia: number) => {
+    const p = in_("passerella", 19);
+    p.compagni = { lucia: { ferite: [] } };
+    p.traccia.nave = traccia;
+    const f = view(g, p).choices.find((x) => x.id === "nuota")!.frame!;
+    return [f.grade, f.outcomes.deadly];
+  };
+  assert.deepEqual([nuotata(0), nuotata(3)].map(([gr, m]) => m === (gr === 2)), [true, true]);
+  const salto = in_("allarme", 20);
+  salto.compagni = { lucia: { ferite: [] } };
+  salto.traccia.nave = 3;
+  const tuffo = view(g, salto).choices.find((x) => x.id === "tuffo")!.frame!;
+  assert.deepEqual([tuffo.grade, tuffo.outcomes.deadly], [2, true]);
+  // Il coltello di Teodoro, allo scoperto, lascia una ferita mortale: la posta lo dice, e il quadro anche.
+  const p = in_("banchina");
+  p.scena = "agguato";
+  p.confronto = { scena: "agguato", avversario: "teodoro", esposizione: 0, partenza: 0, ultimoGrado: 0, parlato: false, inDifesa: false };
+  const colpo = view(g, p).choices.find((x) => x.id === "weak:colpire")!.frame!;
+  assert.equal(colpo.outcomes.deadly, true);
+  assert.match(colpo.outcomes.stake, /ferita mortale, che può costarti la vita/);
 });
 
 test("una notizia falsa si smentisce, e non entra mai nel quadro (§8)", () => {
@@ -1201,6 +1325,70 @@ test("il librogame di un'altra storia non porta con sé le parole della Santa Ri
   assert.ok(!gamebook({ ...a2, preparations: a2.preparations.filter((x) => x.duration !== "item") }, s2).includes("perdi il travestimento"));
 });
 
+test("il librogame con zone che non hanno il nome di un luogo, e con condizioni «al massimo» (§48.1)", () => {
+  const cambia = (o: unknown) => JSON.parse(JSON.stringify(o).replaceAll('"zone":"archivio"', '"zone":"capitaneria"').replaceAll('"zone":"chiesa"', '"zone":"capitaneria"').replaceAll('"trace":"archivio"', '"trace":"capitaneria"').replaceAll('"trace":"chiesa"', '"trace":"capitaneria"'));
+  const amb2: Setting = cambia(amb), s2: Story = cambia(storia);
+  s2.measures.push({ id: "fama", name: "La fama", max: 9 });
+  s2.scenes.find((x) => x.id === "banchina")!.choices!.push({
+    id: "prova_libro", text: "Passo inosservato", goTo: "gallo", always: true, requiresText: "poca fama",
+    requires: { all: [{ measure: "fama", atMost: 2 }, { person: "bressan", dimension: "grudge", atMost: 1 }, { traceHere: 1 }, { deadline: "salpa", atLeast: 4 }] },
+  });
+  const libro = gamebook(amb2, s2);
+  const riga = libro.split("\n").find((x) => x.includes("Passo inosservato"))!;
+  assert.match(riga, /solo se La fama è al massimo 2 e Bressan ha rancore al massimo 1 e la Traccia di questo luogo è almeno 1 e «La Santa Rita salpa» ha almeno quattro caselle annerite/);
+  assert.match(libro, /L'archivio della capitaneria, La chiesa dei marinai ☐☐☐.*I luoghi scritti insieme hanno una Traccia sola/);
+  assert.doesNotMatch(libro, /condizione di prova|undefined/);
+});
+
+/** Gli errori che chi scrive una storia fa più spesso: fino al 21 dicembre 2026 passavano tutti, tranne uno, senza un rilievo. */
+test("i controlli vedono gli errori più comuni di chi scrive (§47)", () => {
+  type S = Story["scenes"][number];
+  const casi: Array<[string, (a: Setting, s: Story, banchina: S) => void, string]> = [
+    ["un fatto scritto male in un requisito", (_, __, b) => { b.choices![0].requires = { fact: "registro_perso" }; b.choices![0].requiresText = "x"; }, "rimandi"],
+    ["un fatto non dichiarato in un effetto", (_, __, b) => { b.onEnter = [{ fact: "mai_dichiarato" }]; }, "rimandi"],
+    ["un momento", (_, __, b) => { b.choices![0].requires = { any: [{ period: ["alba", "mezzogiorno"] }] }; }, "rimandi"],
+    ["un luogo", (_, __, b) => { b.choices![0].requires = { not: { place: "boh" } }; }, "rimandi"],
+    ["un filo", (_, __, b) => { b.choices![0].requires = { thread: "boh", atLeast: 1 }; }, "rimandi"],
+    ["un logorio", (_, __, b) => { b.choices![0].effects = [{ strain: "boh", amount: 1 }]; }, "rimandi"],
+    ["una zona", (_, __, b) => { b.choices![0].effects = [{ trace: "boh", amount: 1 }]; }, "rimandi"],
+    ["l'ambito di una ferita", (_, __, b) => { b.choices![0].effects = [{ wound: { name: "botta", severity: "light", domain: "boh" } }]; }, "rimandi"],
+    ["una condizione dentro un pezzo di testo", (_, __, b) => { b.text = [{ if: { clue: "boh" }, text: "…" }]; }, "rimandi"],
+    ["la capacità con cui si parla", (_, s) => { s.scenes.find((x) => x.id === "agguato")!.confrontation!.talk!.skill = "sedurre"; }, "rimandi"],
+    ["la soglia con cui si parla", (_, s) => { s.scenes.find((x) => x.id === "agguato")!.confrontation!.talk!.threshold = "boh"; }, "rimandi"],
+    ["la capacità di difesa", (a) => { a.defense = ["schivare"]; }, "rimandi"],
+    ["l'arma di un avversario", (a) => { a.opponents[1].danger.weapon = "spadone"; }, "rimandi"],
+    ["uno stato del mondo in un luogo dell'ambientazione", (a) => { a.places[0].states = [{ if: { state: "boh", value: "x" }, add: [], text: "" } as never]; }, "rimandi|schema"],
+    ["due scene uguali", (_, s, b) => { s.scenes.push(structuredClone(b)); }, "id"],
+    ["due scelte uguali", (_, __, b) => { b.choices!.push(structuredClone(b.choices![0])); }, "id"],
+    ["due notizie uguali", (_, s) => { s.clues.push(structuredClone(s.clues[0])); }, "id"],
+    ["un id con una sigla del motore", (_, __, b) => { b.choices!.push({ id: "take:monete", text: "Guardo", goTo: "gallo" }); }, "id"],
+    ["un id riservato", (_, __, b) => { b.choices!.push({ id: "retry", text: "Guardo", goTo: "gallo" }); }, "id"],
+    ["una scena in cui tutto può chiudersi", (_, s) => { for (const c of s.scenes.find((x) => x.id === "cella_lunga")!.choices!) { c.requires = { fact: "matteo_libero" }; c.hideIfClosed = true; } }, "vicolo cieco"],
+    ["una scelta che non fa niente", (_, __, b) => { b.choices!.push({ id: "niente", text: "Resto qui" }); }, "scelta vuota"],
+    ["un momento senza ore", (a) => { a.periods[0].hours = 0; }, "tempo"],
+    ["una scadenza senza ore", (_, s) => { s.deadlines[0].everyHours = 0; }, "tempo"],
+    ["una scelta che uccide senza una prova", (_, __, b) => { b.choices!.push({ id: "salto", text: "Mi butto dal molo", goTo: "gallo", effects: [{ wound: { name: "la caduta", severity: "death", domain: "corpo" } }] }); }, "4"],
+    ["un agguato che uccide prima di cominciare", (_, s) => { const x = s.scenes.find((y) => y.id === "agguato")!; x.tags = ["agguato"]; x.onEnter = [{ wound: { name: "alle spalle", severity: "mortal", domain: "corpo" } }]; }, "5"],
+    ["una cosa che aiuta due volte", (a, s) => { a.preparations.find((x) => x.duration === "item")!.item = "leva"; assert.ok(s.items.find((x) => x.id === "leva")!.tool); }, "16"],
+    ["un fatto che si legge e niente scrive", (_, s, b) => { s.facts.push({ id: "mai", keyword: "MAI" }); b.choices!.push({ id: "x", text: "Entro", goTo: "gallo", requires: { fact: "mai" }, requiresText: "x" }); }, "23"],
+  ];
+  for (const [nome, rompi, regola] of casi) {
+    const a2: Setting = structuredClone(amb), s2: Story = structuredClone(storia);
+    rompi(a2, s2, s2.scenes.find((x) => x.id === "banchina")!);
+    const rilievi = audit(a2, s2);
+    assert.ok(rilievi.some((x) => regola.split("|").includes(x.rule)), `${nome}: atteso [${regola}], trovati ${JSON.stringify(rilievi.slice(0, 3))}`);
+  }
+});
+
+test("due scelte che si danno il cambio non sono un vicolo cieco", () => {
+  const s2: Story = structuredClone(storia);
+  const c = s2.scenes.find((x) => x.id === "cella_lunga")!.choices!;
+  c[0].requires = { any: [{ fact: "matteo_libero" }, { clue: "taglia" }] };
+  c.push({ ...structuredClone(c[0]), id: "altra", requires: { all: [{ notFact: "matteo_libero" }, { not: { clue: "taglia" } }] } });
+  for (const x of c) x.hideIfClosed = true;
+  assert.ok(!audit(amb, s2).some((x) => x.rule === "vicolo cieco"));
+});
+
 test("i controlli delle domande e delle bugie: rimandi esistenti", () => {
   assert.equal(audit(amb, storia).length, 0, "la Santa Rita è in regola");
   const s2: Story = structuredClone(storia);
@@ -1274,6 +1462,35 @@ test("i salvataggi: una partita del formato 1, nuda e con i nomi italiani, si ap
   assert.ok(view(g, r.game).choices.length > 0);
 });
 
+test("i salvataggi: ciò che la storia ha in più entra com'è all'inizio, e una scadenza nuova comincia da adesso", () => {
+  const amb2: Setting = structuredClone(amb), s2: Story = structuredClone(storia);
+  amb2.strains.push({ ...structuredClone(amb.strains[0]), id: "sete", name: "Sete", remedy: "acqua" });
+  s2.deadlines.push({ id: "chiusura", name: "Il porto chiude", boxes: 4, everyHours: 2, onExpiry: "salpata" });
+  s2.scenes.find((x) => x.id === "gallo")!.items = [{ item: "monete", count: 2 }];
+  s2.items = s2.items.filter((x) => x.id !== "leva");
+  const p = in_("banchina", 13);
+  p.posate.banchina = { leva: 1 };
+  const g2 = prepare(amb2, s2);
+  const r = load(g2, salvaPartita(g, p)).game;
+  const v = view(g2, r);
+  assert.deepEqual(v.memory.deadlines.chiusura, { filled: 0, boxes: 4 });
+  assert.ok(v.status.deadlines.includes("Il porto chiude: 0 su 4"));
+  assert.equal(v.memory.strains.sete, 1);
+  assert.deepEqual(r.posate.gallo, { monete: 2 });
+  assert.equal(r.posate.banchina?.leva, undefined, "una cosa che la storia non ha più non resta a terra");
+  assert.ok(!v.status.deadlines.join().includes("undefined"));
+  const dopo = passHours(g2, r, 8).game;
+  assert.equal(dopo.scena, "salpata", "quattro caselle da due ore, contate da quando si riapre");
+});
+
+test("i salvataggi: una partita a cui manca un pezzo non si apre, invece di rompersi giocando", () => {
+  for (const pezzo of ["logorio", "persone", "scadenze", "tentativi"]) {
+    const s = JSON.parse(JSON.stringify(salvaPartita(g, in_("archivio", 7))));
+    delete s.game[pezzo];
+    assert.throws(() => load(g, s), /rovinato: la partita dentro non è intera/, pezzo);
+  }
+});
+
 test("i salvataggi: una partita salvata con la fine già decisa riparte da quella fine", () => {
   const p = in_("cella", 24);
   p.deviazione = "salpata";
@@ -1311,6 +1528,7 @@ test("i salvataggi: dopo una correzione della storia la partita si ripara, e lo 
   // La storia corretta: la scena «oste» non c'è più, la parola chiave TAGLIA nemmeno, e c'è una persona nuova.
   const s2: Story = structuredClone(storia);
   s2.scenes = s2.scenes.filter((x) => x.id !== "oste");
+  for (const x of s2.scenes) x.choices = x.choices?.filter((c) => c.goTo !== "oste" && c.check?.success.goTo !== "oste");
   s2.facts = s2.facts.filter((f) => f.id !== "teodoro_cerca");
   s2.people.push({ id: "mozzo", name: "Il mozzo", bond: { trust: 1 } });
   const g2 = prepare(amb, s2);

@@ -25,9 +25,11 @@ var Esposizione = (() => {
     describePerson: () => describePerson,
     holds: () => holds,
     jumpTo: () => jumpTo,
+    load: () => load,
     newGame: () => newGame,
     passHours: () => passHours,
     prepare: () => prepare,
+    save: () => save,
     view: () => view
   });
 
@@ -980,7 +982,11 @@ var Esposizione = (() => {
       p.rng = t.stato;
       const totale = t.totale + livello - 1;
       const f = bandOf(totale - 8);
-      eventi.push({ kind: "roll", text: `${l.name} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} \u2212 1 = ${totale} contro 8: ${BAND_NAMES[f]}.` });
+      eventi.push({
+        kind: "endurance",
+        text: `${l.name} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} \u2212 1 = ${totale} contro 8: ${BAND_NAMES[f]}.`,
+        data: { dice: t.dadi, bonus: livello - 1, total: totale, threshold: 8, margin: totale - 8, band: f, strain: l.id }
+      });
       if (f === "almost") {
         eventi.push({ kind: "strain", text: "Tieni duro, ma devi fermarti un'ora." });
         ore += 1;
@@ -1019,12 +1025,12 @@ var Esposizione = (() => {
     const zona = luogoDi(g, p).zone;
     const voci = g.amb.repertoire.filter((v) => v.zone === zona && v.kind === "price" && (!v.when || holds(g, p, v.when)));
     if (voci.length === 0) {
-      eventi.push({ kind: "outcome", text: "Il prezzo: ci perdi un'ora." });
+      eventi.push({ kind: "price", text: "Il prezzo: ci perdi un'ora." });
       return 1;
     }
     const i = intero(p.rng, 0, voci.length - 1);
     p.rng = i.stato;
-    eventi.push({ kind: "outcome", text: `Il prezzo: ${voci[i.valore].text}` });
+    eventi.push({ kind: "price", text: `Il prezzo: ${voci[i.valore].text}` });
     return applica(g, p, voci[i.valore].effects, eventi);
   }
   function nomeGrado(g) {
@@ -1295,7 +1301,7 @@ var Esposizione = (() => {
     const ottieni = pr ? pr.gain ?? scenaDi(g, pr.success.goTo).title.toLowerCase() : "ci\xF2 che volevi";
     const quasi = [];
     if (grado < 2) quasi.push("tutto, e paghi il prezzo");
-    else quasi.push("tutto, e il rovescio lo stesso");
+    else if (!pr || tuttoPossibile(g, pr, grado)) quasi.push("tutto, e il rovescio lo stesso");
     const meta = pr ? testoMeta(g, scena, pr) : void 0;
     if (meta) quasi.push(`la met\xE0: ${meta}`);
     quasi.push("lasci perdere, e scopri qualcosa sull'ostacolo");
@@ -1320,7 +1326,7 @@ var Esposizione = (() => {
         almost: quasi,
         failure: nonRiesci,
         stake: spec.posta || (grado === 0 ? "Se va male: niente di peggio che non riuscire." : ""),
-        deadly: spec.mortale ?? (pr ? checkCanKill(pr, (id) => g.scene.get(id)) : false),
+        deadly: spec.mortale ?? (pr ? checkCanKill(pr, (id) => g.scene.get(id), grado) : false),
         people: persone
       },
       isRetry: (p.tentativi[spec.chiave] ?? 0) > 0,
@@ -1430,11 +1436,16 @@ var Esposizione = (() => {
     return !sc.ending && !sc.confrontation && !sc.items?.length && scritte.length <= 1 && !scritte.some((x) => x.check);
   }
   function guadagni(g, scena, s) {
-    const e = [...s.effects ?? []];
     const dest = s.check ? s.check.success.goTo : s.goTo;
-    if (dest && dest !== scena.id && resoconto(scenaDi(g, dest))) e.push(...scenaDi(g, dest).onEnter ?? []);
+    const altrove = dest && dest !== scena.id ? scenaDi(g, dest) : void 0;
+    if (altrove && !resoconto(altrove)) return [];
+    const e = [...s.effects ?? []];
+    if (altrove) e.push(...altrove.onEnter ?? []);
     if (s.check) e.push(...s.check.success.effects ?? []);
-    return e.filter((x) => "clue" in x || "verify" in x || "fact" in x || "preparation" in x || "belief" in x || "trait" in x || "item" in x && x.amount > 0 && !g.storia.items.find((o) => o.id === x.item)?.supply);
+    return e.filter((x) => dona(x) && !("item" in x && g.storia.items.find((o) => o.id === x.item)?.supply));
+  }
+  function dona(x) {
+    return "clue" in x || "verify" in x || "fact" in x || "preparation" in x || "belief" in x || "trait" in x || "item" in x && x.amount > 0;
   }
   function giaTuo(g, p, e) {
     if ("clue" in e) return !!p.notizie[e.clue];
@@ -1491,10 +1502,15 @@ var Esposizione = (() => {
     }
     return out;
   }
-  function sceltaNormale(g, p, scena, s) {
+  function scelteScritte(g, p, scena) {
+    const offerte = (ancheEsaurite) => (scena.choices ?? []).map((s) => sceltaNormale(g, p, scena, s, ancheEsaurite)).filter((v2) => v2 !== null);
+    const v = offerte(false);
+    return v.some((x) => x.available || x.variants?.some((y) => y.available)) ? v : offerte(true);
+  }
+  function sceltaNormale(g, p, scena, s, ancheEsaurite) {
     const chiave = `${scena.id}:${s.id}`;
     if (p.usate[chiave] && s.onceOnly) return null;
-    if (esaurita(g, p, scena, s)) return null;
+    if (!ancheEsaurite && esaurita(g, p, scena, s)) return null;
     const aperta = !s.requires || holds(g, p, s.requires);
     const conv = aperta ? void 0 : convinzioneCheChiude(g, p, s.requires);
     if (!aperta && s.hideIfClosed && !conv) return null;
@@ -1514,16 +1530,18 @@ var Esposizione = (() => {
     }
     return { id: s.id, text: s.text, kind: "go", available: aperta, ...perRequisito ?? {}, fallback: s.fallback, ...s.noReturn ? { noReturn: true } : {} };
   }
-  function checkCanKill(pr, scena) {
-    return [pr.success, pr.failure, ...pr.reversal ? [pr.reversal] : []].some(
-      (e) => scena(e.goTo)?.ending?.kind === "death" || (e.effects ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death"))
-    );
+  var uccide = (effetti) => (effetti ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death"));
+  function checkCanKill(pr, scena, grado = 2) {
+    const meta = pr.half && !("fallback" in pr.half) ? [pr.half] : [];
+    const arrivi = [pr.success, pr.failure, ...pr.reversal && grado === 2 ? [pr.reversal] : [], ...meta];
+    return arrivi.some((e) => scena(e.goTo)?.ending?.kind === "death" || uccide(scena(e.goTo)?.onEnter) || uccide(e.effects)) || uccide(pr.price?.effects) || uccide(pr.bonus?.effects);
   }
   function armaUccide(g, avvId, grado) {
     const avv = g.amb.opponents.find((a) => a.id === avvId);
     const arma = avv.danger.weapon ? g.amb.weapons.find((a) => a.id === avv.danger.weapon) : void 0;
     if (!arma || grado === 0) return false;
-    return (grado === 1 ? arma.inSight : arma.inTheOpen) === "death";
+    const ferita = grado === 1 ? arma.inSight : arma.inTheOpen;
+    return ferita === "death" || ferita === "mortal";
   }
   function postaAvversario(g, avvId, grado) {
     const avv = g.amb.opponents.find((a) => a.id === avvId);
@@ -1531,7 +1549,7 @@ var Esposizione = (() => {
       const arma = g.amb.weapons.find((a) => a.id === avv.danger.weapon);
       if (grado === 0) return `Al coperto: ${arma.name} non ti raggiunge.`;
       const gr = grado === 1 ? arma.inSight : arma.inTheOpen;
-      return `Se ti colpisce: ${gr === "death" ? "la vita" : `ferita ${SEVERITY_NAMES[gr]}`} (${arma.name}).`;
+      return `Se ti colpisce: ${gr === "death" ? "la vita" : gr === "mortal" ? "una ferita mortale, che pu\xF2 costarti la vita" : `ferita ${SEVERITY_NAMES[gr]}`} (${arma.name}).`;
     }
     return grado === 2 ? `Se va male: ${avv.danger.social}.` : "Se va male: si chiude di pi\xF9.";
   }
@@ -1659,6 +1677,9 @@ var Esposizione = (() => {
       lies: tradotto(p.bugie, STATO_BUGIA)
     };
   }
+  function tuttoPossibile(g, pr, grado) {
+    return grado < 2 || !scenaDi(g, pr.success.goTo).ending;
+  }
   function scelteQuasi(g, p) {
     const q = p.quasi;
     const su = (gr) => gr < 2 ? "+1 Traccia e il prezzo" : "+1 Traccia e il rovescio";
@@ -1674,7 +1695,7 @@ var Esposizione = (() => {
     const tutto = q.tipo === "prova" ? "Prendo tutto, e pago quello che costa" : q.tipo === "debole" ? "Lo scopro, anche se mi espongo di pi\xF9" : "Insisto, anche se mi espongo di pi\xF9";
     const pr = q.tipo === "prova" ? (scenaDi(g, q.scena).choices ?? []).find((x) => x.id === q.scelta).check : void 0;
     const prezzo = pr?.price ? `+1 Traccia e il prezzo: ${pr.price.text}` : "+1 Traccia e il prezzo";
-    out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? q.grado < 2 ? prezzo : su(q.grado) : `+1 Traccia, e da qui in poi sei ${GRADE_NAMES_LOWER[Math.min(2, q.grado + 1)]}` });
+    if (!pr || tuttoPossibile(g, pr, q.grado)) out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? q.grado < 2 ? prezzo : su(q.grado) : `+1 Traccia, e da qui in poi sei ${GRADE_NAMES_LOWER[Math.min(2, q.grado + 1)]}` });
     if (pr) {
       const meta = testoMeta(g, scenaDi(g, q.scena), pr);
       if (meta) out.push({ id: "almost:half", text: `Mi accontento della met\xE0: ${meta}`, kind: "almost", available: true, cost: q.grado === 2 ? prezzo : segno(q.grado) });
@@ -1886,10 +1907,7 @@ var Esposizione = (() => {
       }
     } else {
       scelte.push(...scelteAutomatiche(g, p, scena).filter((s) => s.id === "retry"));
-      for (const s of scena.choices ?? []) {
-        const v = sceltaNormale(g, p, scena, s);
-        if (v) scelte.push(v);
-      }
+      scelte.push(...scelteScritte(g, p, scena));
       scelte.push(...scelteAutomatiche(g, p, scena).filter((s) => s.id !== "retry"));
     }
     return {
@@ -1937,7 +1955,7 @@ var Esposizione = (() => {
     if (grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     if (grado === 2) {
       if (pr?.price) {
-        eventi.push({ kind: "outcome", text: `Il prezzo: ${pr.price.text}` });
+        eventi.push({ kind: "price", text: `Il prezzo: ${pr.price.text}` });
         tempo += applica(g, p, pr.price.effects, eventi);
       } else tempo += prezzoPredefinito(g, p, eventi);
     }
@@ -1977,7 +1995,7 @@ var Esposizione = (() => {
     const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
     p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
     const fascia = q.odds.noRoll ? "success" : tira(p, q, eventi);
-    if (q.odds.noRoll) eventi.push({ kind: "roll", text: `${s.text}: \xE8 sotto Facile, non si tira.` });
+    if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: `${s.text}: \xE8 sotto Facile, non si tira.` });
     consumaPreparazioni(g, p);
     if (pr.oneShot) p.usate[chiave] = true;
     if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, "l'hai minacciato");
@@ -2022,18 +2040,18 @@ var Esposizione = (() => {
   }
   function dono(g, p, pr, s, eventi) {
     if (pr.bonus) {
-      eventi.push({ kind: "outcome", text: `In pi\xF9: ${pr.bonus.text}` });
+      eventi.push({ kind: "bonus", text: `In pi\xF9: ${pr.bonus.text}` });
       applica(g, p, pr.bonus.effects, eventi);
       return 0;
     }
     if (!p.notizie[pr.failure.clue]) {
-      eventi.push({ kind: "outcome", text: "In pi\xF9: vedi anche ci\xF2 che avresti scoperto non riuscendo." });
+      eventi.push({ kind: "bonus", text: "In pi\xF9: vedi anche ci\xF2 che avresti scoperto non riuscendo." });
       applica(g, p, [{ clue: pr.failure.clue }], eventi);
       return 0;
     }
     const ore = (s.effects ?? []).reduce((n, e) => n + ("time" in e ? e.time : 0), 0);
     if (ore > 0) {
-      eventi.push({ kind: "outcome", text: "In pi\xF9: fai presto, e risparmi un'ora." });
+      eventi.push({ kind: "bonus", text: "In pi\xF9: fai presto, e risparmi un'ora." });
       return 1;
     }
     return 0;
@@ -2070,6 +2088,7 @@ var Esposizione = (() => {
     const usati = [];
     const attore = q.modo?.startsWith("by:") ? q.modo.slice("by:".length) : void 0;
     if (id === "almost:all") {
+      if (!tuttoPossibile(g, pr, q.grado)) throw new Error("Allo scoperto non si pu\xF2 prendere tutto, se tutto \xE8 la fine della storia.");
       if (!attore) tacca(g, p, q.capacita, eventi);
       delete p.tentativi[q.chiave];
       dopoAiuto(g, p, pr, q.grado === 2, eventi, q.modo);
@@ -2093,6 +2112,7 @@ var Esposizione = (() => {
       let tempo = costoOttenuto(g, p, q.grado, pr, eventi);
       if ("fallback" in m) {
         const r = (scena.choices ?? []).find((x) => x.id === m.fallback);
+        tempo += applica(g, p, (r.effects ?? []).filter(dona), eventi);
         return { verso: r.goTo ?? scena.id, tempo };
       }
       tempo += applica(g, p, m.effects, eventi);
@@ -2121,7 +2141,7 @@ var Esposizione = (() => {
     if (id === "almost:loseGround") {
       esito(eventi, "almost", c.ultimoGrado, "eviti la ferita, e perdi qualcosa");
       if (avv.loss) {
-        eventi.push({ kind: "outcome", text: avv.loss.text });
+        eventi.push({ kind: "price", text: avv.loss.text });
         return { verso: c.scena, tempo: applica(g, p, avv.loss.effects, eventi) };
       }
       aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
@@ -2387,7 +2407,7 @@ var Esposizione = (() => {
       const [base, modo] = sceltaId.split("@");
       const s = (scena.choices ?? []).find((x) => x.id === base);
       if (!s) throw new Error(`Scelta inesistente: ${sceltaId}`);
-      const v0 = sceltaNormale(g, p, scena, s);
+      const v0 = scelteScritte(g, p, scena).find((x) => x.id === base);
       const v = modo ? v0?.variants?.find((x) => x.id === sceltaId) : v0;
       if (!v || !v.available) throw new Error(`Scelta non disponibile: ${sceltaId}`);
       if (s.onceOnly) p.usate[`${scena.id}:${s.id}`] = true;
@@ -2407,6 +2427,164 @@ var Esposizione = (() => {
     reagisci(g, p, eventi);
     seguiDeviazione(g, p, eventi);
     return { game: p, events: eventi };
+  }
+
+  // strumento/motore/src/salvataggi.ts
+  var SAVE_FORMAT = 3;
+  var FASCE_DI_PRIMA = { pieno: "full", riesci: "success", quasi: "almost", non: "failure" };
+  var MIGRAZIONI = {
+    1: (p) => {
+      normalizza(p);
+    },
+    2: (p) => {
+      for (const v of Object.values(p.primaVolta ?? {})) v.fascia = FASCE_DI_PRIMA[v.fascia] ?? v.fascia;
+      if (p.quasi) {
+        p.quasi.scelta = p.quasi.scelta.replace(/^debole:/, "weak:").replace(/^difesa:/, "defend:").replace(/^parlare$/, "talk");
+        if (p.quasi.modo) p.quasi.modo = p.quasi.modo.replace(/^fa:/, "by:").replace(/^aiuto:/, "help:");
+      }
+    }
+  };
+  function improntaDiPrima(g) {
+    const storia = structuredClone(g.storia);
+    for (const s of storia.scenes) for (const c of s.choices ?? []) if (c.id.startsWith("route:")) c.id = `strada:${c.id.slice("route:".length)}`;
+    return impronta({ ...g, storia });
+  }
+  function eInvolucroDiPrima(x) {
+    return "formato" in x && "partita" in x;
+  }
+  function impronta(g) {
+    const t = JSON.stringify({ amb: g.amb, storia: g.storia });
+    let h = 2166136261;
+    for (let i = 0; i < t.length; i++) {
+      h ^= t.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16).padStart(8, "0");
+  }
+  function save(g, p) {
+    return { format: SAVE_FORMAT, story: { id: g.storia.id, fingerprint: impronta(g) }, place: g.scene.get(p.scena)?.place ?? "", game: structuredClone(p) };
+  }
+  function eUnaPartita(x) {
+    return !!x && typeof x === "object" && typeof x.scena === "string" && typeof x.ora === "number";
+  }
+  function load(g, dati) {
+    let s;
+    if (dati && typeof dati === "object" && "format" in dati && "game" in dati) s = structuredClone(dati);
+    else if (dati && typeof dati === "object" && eInvolucroDiPrima(dati)) {
+      const d = structuredClone(dati);
+      s = { format: d.formato, story: { id: d.storia.id, fingerprint: d.storia.impronta }, place: d.luogo, game: d.partita };
+    } else if (eUnaPartita(dati)) s = { format: 1, story: { id: g.storia.id, fingerprint: "" }, place: "", game: structuredClone(dati) };
+    else throw new Error("Non \xE8 un salvataggio di ESPOSIZIONE.");
+    if (!eUnaPartita(s.game)) throw new Error("Il salvataggio \xE8 rovinato: dentro non c'\xE8 una partita.");
+    if (s.format > SAVE_FORMAT) throw new Error("Questo salvataggio viene da una versione pi\xF9 nuova del gioco: aggiornalo per aprirlo.");
+    if (s.story.id !== g.storia.id) throw new Error(`Questo salvataggio \xE8 di un'altra storia (\xAB${s.story.id}\xBB): qui si gioca \xAB${g.storia.title}\xBB.`);
+    try {
+      return apri(g, s);
+    } catch (e) {
+      throw new Error("Il salvataggio \xE8 rovinato: la partita dentro non \xE8 intera.", { cause: e });
+    }
+  }
+  function apri(g, s) {
+    const p = s.game;
+    for (let f = s.format; f < SAVE_FORMAT; f++) MIGRAZIONI[f]?.(p);
+    normalizza(p);
+    const uguale = s.story.fingerprint === impronta(g) || s.format === 2 && s.story.fingerprint === improntaDiPrima(g);
+    const avvisi = uguale ? [] : ripara(g, p, s.place);
+    if (!uguale && s.story.fingerprint && !avvisi.length) avvisi.push("La storia \xE8 stata corretta da quando hai salvato: la partita continua da dove eri.");
+    if (p.deviazione) {
+      seguiDeviazione(g, p, []);
+      avvisi.push(`Quando hai salvato era gi\xE0 successo qualcosa che cambia la storia: riparti da \xAB${g.scene.get(p.scena).title}\xBB.`);
+    }
+    view(g, p);
+    return { game: p, notices: avvisi };
+  }
+  function tieni(r, ok) {
+    if (!r) return [];
+    const via = Object.keys(r).filter((k) => !ok(k));
+    for (const k of via) delete r[k];
+    return via;
+  }
+  function ripara(g, p, luogo) {
+    var _a, _b, _c, _d, _e, _f;
+    const avvisi = [];
+    const s = g.storia, a = g.amb;
+    const ids = (xs) => new Set((xs ?? []).map((x) => x.id));
+    const fatti = ids(s.facts), notizie = ids(s.clues), convinzioni = ids(s.beliefs), cose = ids(s.items), persone = ids(s.people);
+    const bugie = ids(s.lies), fili = ids(s.threads), scadenze = ids(s.deadlines), misure = ids(s.measures);
+    const capacita = ids(a.skills), tratti = ids(a.traits), protezioni = ids(a.protections), logorii = ids(a.strains), luoghi = ids(a.places);
+    const stati = new Map((s.states ?? []).map((x) => [x.id, new Set(x.values.map((v) => v.id))]));
+    const sceltaC = (scena, scelta) => !!g.scene.get(scena)?.choices?.some((c) => c.id === scelta.split("@")[0]);
+    if (!g.scene.has(p.scena)) {
+      p.scena = g.ingressi.get(luogo) ?? s.start;
+      avvisi.push(`La scena in cui avevi salvato non c'\xE8 pi\xF9: riparti da \xAB${g.scene.get(p.scena).title}\xBB.`);
+    }
+    let sospeso = false;
+    if (p.quasi && (p.quasi.tipo === "prova" ? !sceltaC(p.quasi.scena, p.quasi.scelta) : !g.scene.get(p.quasi.scena)?.confrontation)) {
+      delete p.quasi;
+      sospeso = true;
+    }
+    if (p.ritento && (!sceltaC(p.ritento.scena, p.ritento.scelta) || !g.scene.has(p.ritento.verso))) {
+      delete p.ritento;
+      sospeso = true;
+    }
+    if (p.confronto && (!g.scene.get(p.confronto.scena)?.confrontation || !a.opponents.some((x) => x.id === p.confronto.avversario))) {
+      delete p.confronto;
+      sospeso = true;
+    }
+    if (p.prende && (!cose.has(p.prende.cosa) || !g.scene.has(p.prende.scena))) {
+      delete p.prende;
+      sospeso = true;
+    }
+    if (p.ripensa && !convinzioni.has(p.ripensa)) {
+      delete p.ripensa;
+      sospeso = true;
+    }
+    if (p.deviazione && !g.scene.has(p.deviazione)) {
+      delete p.deviazione;
+      sospeso = true;
+    }
+    if (sospeso) avvisi.push("Ci\xF2 che avevi in sospeso non c'\xE8 pi\xF9 nella storia: riprendi dalla scena.");
+    const via = [
+      ...tieni(p.fatti, (k) => fatti.has(k)),
+      ...tieni(p.notizie, (k) => notizie.has(k)),
+      ...tieni(p.convinzioni, (k) => convinzioni.has(k)),
+      ...tieni(p.cose, (k) => cose.has(k)),
+      ...tieni(p.riconosciute, (k) => cose.has(k)),
+      ...tieni(p.statoCose, (k) => cose.has(k)),
+      ...tieni(p.bugie, (k) => bugie.has(k)),
+      ...tieni(p.fili, (k) => fili.has(k)),
+      ...tieni(p.scadenze, (k) => scadenze.has(k)),
+      ...tieni(p.spinte, (k) => scadenze.has(k)),
+      ...tieni(p.misure, (k) => misure.has(k)),
+      ...tieni(p.livelli, (k) => capacita.has(k)),
+      ...tieni(p.tacche, (k) => capacita.has(k)),
+      ...tieni(p.tratti, (k) => tratti.has(k)),
+      ...tieni(p.protezioni, (k) => protezioni.has(k)),
+      ...tieni(p.logorio, (k) => logorii.has(k)),
+      ...tieni(p.visitati, (k) => luoghi.has(k)),
+      ...tieni(p.compagni, (k) => persone.has(k)),
+      ...tieni(p.persone, (k) => persone.has(k)),
+      ...Object.values(p.posate).flatMap((x) => tieni(x, (k) => cose.has(k))),
+      ...Object.values(p.compagni).flatMap((x) => tieni(x.cose, (k) => cose.has(k))),
+      ...tieni(p.mondo, (k) => !!stati.get(k)?.has(p.mondo[k].valore))
+    ];
+    const umori = p.statiAnimo.filter((x) => !a.moods.some((m) => m.id === x.id)).map((x) => x.id);
+    p.statiAnimo = p.statiAnimo.filter((x) => !umori.includes(x.id));
+    const prep = p.preparazioni.filter((x) => !a.preparations.some((d) => d.id === x.id)).map((x) => x.id);
+    p.preparazioni = p.preparazioni.filter((x) => !prep.includes(x.id));
+    via.push(...umori, ...prep);
+    if (via.length) avvisi.push(`La storia \xE8 stata corretta da quando hai salvato: dalla partita \xE8 uscito ci\xF2 che non c'\xE8 pi\xF9 (${[...new Set(via)].join(", ")}).`);
+    const modello = newGame(g, p.seme);
+    for (const x of s.people) (_a = p.persone)[_b = x.id] ?? (_a[_b] = modello.persone[x.id]);
+    for (const l of a.strains) (_c = p.logorio)[_d = l.id] ?? (_c[_d] = modello.logorio[l.id]);
+    for (const c of a.skills) (_e = p.livelli)[_f = c.id] ?? (_e[_f] = modello.livelli[c.id]);
+    for (const x of s.scenes) if (modello.posate[x.id] && !p.posate[x.id]) p.posate[x.id] = modello.posate[x.id];
+    for (const x of s.deadlines) {
+      if (p.scadenze[x.id] !== void 0) continue;
+      p.scadenze[x.id] = 0;
+      p.spinte = { ...p.spinte ?? {}, [x.id]: -Math.floor(p.ora / x.everyHours) };
+    }
+    return avvisi;
   }
   return __toCommonJS(ingresso_exports);
 })();

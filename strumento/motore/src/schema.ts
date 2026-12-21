@@ -133,6 +133,8 @@ function primaFrase(t: string | undefined): string {
 /** Controlla dei dati contro uno schema e dice, per chi scrive, che cosa non va. */
 class Lettore {
   problemi: SchemaProblem[] = [];
+  /** Le condizioni e gli effetti incontrati leggendo, con il punto in cui stanno. */
+  trovati: Array<{ che: string; dove: string; valore: unknown }> = [];
   private radice: Schema;
   private nomeRadice: string;
   constructor(radice: Schema, nomeRadice: string) {
@@ -155,6 +157,7 @@ class Lettore {
   }
   leggi(v: unknown, s0: Schema, dove: string[]): void {
     const { s, nome } = this.definizione(s0);
+    if (nome === "Condition" || nome === "Effect") this.trovati.push({ che: nome, dove: [this.nomeRadice, ...dove].join(", "), valore: v });
     if (s.anyOf) return this.alternative(v, s, nome, dove);
     if (s.enum) {
       if (!s.enum.includes(v)) {
@@ -220,7 +223,8 @@ class Lettore {
     }
     // Le altre alternative (un testo o un elenco di pezzi, per esempio): basta che una vada bene.
     const esiti = varianti.map((a) => this.prova(v, a, dove));
-    if (esiti.some((e) => e.length === 0)) return;
+    const buona = esiti.findIndex((e) => e.length === 0);
+    if (buona >= 0) return this.leggi(v, varianti[buona], dove);
     const tipi = varianti.map((a) => a.type).filter(Boolean) as string[];
     if (!varianti.some((a) => !a.type || a.type === tipoDi(v))) {
       this.segna(dove, `Deve essere ${tipi.map((t) => TIPI[t]).join(", oppure ")}.`);
@@ -228,6 +232,14 @@ class Lettore {
     }
     this.problemi.push(...esiti.sort((a, b) => a.length - b.length)[0]);
   }
+}
+
+/** Ogni condizione, o ogni effetto, di un'ambientazione o di una storia, anche annidati, con il punto in cui sta. I dati devono essere in regola con lo schema. */
+export function trovaNeiDati<T>(dati: unknown, quale: "ambientazione" | "storia", che: "Condition" | "Effect"): Array<{ dove: string; valore: T }> {
+  const schema = (quale === "ambientazione" ? schemaAmbientazione : schemaStoria) as unknown as Schema;
+  const l = new Lettore(schema, quale);
+  l.leggi(dati, schema, []);
+  return l.trovati.filter((x) => x.che === che).map((x) => ({ dove: x.dove, valore: x.valore as T }));
 }
 
 /** I problemi di un'ambientazione o di una storia, rispetto al loro schema. Nessun problema: un elenco vuoto. */

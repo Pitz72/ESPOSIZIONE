@@ -74,11 +74,11 @@ node --test
 
 Costruisci in `prova-esterna/gemini/gioco/` un gioco testuale per il browser sopra la tua storia, con un design estetico tuo: la tua idea di colori, caratteri, impaginazione, movimento, suono se vuoi. L'app della Santa Rita (`strumento/motore/web/`) e la demo grafica (`demo/`) sono due esempi di interfacce costruite sul motore; non copiarne l'aspetto.
 
-- Usa il motore **soltanto dalla sua interfaccia pubblica**, `strumento/motore/src/index.ts`: `prepara` e `nuovaPartita` per cominciare, `vista` per sapere che cosa mostrare, `agisci` per risolvere una scelta, `salva` e `apri` per i salvataggi. Il quadro di ogni prova (le quattro domande del §21) arriva dentro `vista`: mostralo prima che chi gioca tiri.
-- La documentazione dell'interfaccia non è ancora scritta (è un punto della 3.1). Per capire che cosa c'è dentro `vista` e negli eventi dovrai leggere `src/motore.ts`, `src/stato.ts` e l'app di esempio: annota nel registro tutto quello che ti è mancato. Le chiavi della vista e degli eventi sono ancora in italiano, a differenza di quelle dei dati.
+- Usa il motore **soltanto dalla sua interfaccia pubblica**, `strumento/motore/src/index.ts`: `prepare` e `newGame` per cominciare, `view` per sapere che cosa mostrare, `act` per risolvere una scelta, `save` e `load` per i salvataggi, `holds` per chiedere se una condizione dei dati vale. La partita è del motore: si conserva e si passa, non si legge. Le regole sono in [`AGENTS.md`](../AGENTS.md), e valgono tutte. Il quadro di ogni prova (le quattro domande del §21) arriva nella vista, nel `frame` di ogni scelta: mostralo prima che chi gioca tiri.
+- La guida dell'interfaccia è nel [`README.md` del motore](../strumento/motore/README.md), «Per chi costruisce un gioco»; i nomi, tutti in inglese, sono nella seconda parte di [`GLOSSARIO-CHIAVI.md`](../GLOSSARIO-CHIAVI.md). I tipi completi della vista e degli eventi sono commentati in `src/motore.ts` e `src/stato.ts`. Annota nel registro tutto quello che ti è mancato.
 - Per il browser il motore va impacchettato: `strumento/motore/web/costruisci.mjs` mostra come, con esbuild. Il risultato migliore è un solo file HTML che si apre senza server e senza rete, con i caratteri tipografici dentro o di sistema.
 - Il testo deve essere comodo da leggere: corpo generoso e contrasto alto. Deve funzionare anche con la tastiera.
-- Il gioco deve ricordare la partita fra una visita e l'altra, con `salva` e `apri`.
+- Il gioco deve ricordare la partita fra una visita e l'altra, con `save` e `load`. Se un salvataggio non si apre, `load` lancia un errore con il perché: dillo a chi gioca, e non scriverci sopra.
 
 ### 5. Il registro delle difficoltà
 

@@ -15,7 +15,8 @@ import { completa } from "./completa.ts";
 import { presenza } from "./routine.ts";
 import { condizioni } from "./condizioni.ts";
 import { validateSchema } from "./schema.ts";
-import { checkCanKill } from "./motore.ts";
+import { condizioniOvunque, effettiOvunque, idAmbigui, rimandiRotti } from "./rimandi.ts";
+import { checkCanKill, uccide } from "./motore.ts";
 
 export { condizioni };
 
@@ -57,6 +58,11 @@ function effettiDellaScena(s: Scene): Effect[] {
   return e;
 }
 
+/** Tutte le prove della storia. */
+function prove(storia: Story) {
+  return storia.scenes.flatMap((s) => (s.choices ?? []).flatMap((c) => (c.check ? [c.check] : [])));
+}
+
 function destinazioni(s: Scene): string[] {
   const d: string[] = [];
   for (const c of s.choices ?? []) {
@@ -74,6 +80,35 @@ function destinazioni(s: Scene): string[] {
     if (s.confrontation.ifCaught) d.push(s.confrontation.ifCaught);
   }
   return d;
+}
+
+/**
+ * Se in ogni situazione almeno una scelta che si può rifare è aperta: perché niente la chiude, o perché le
+ * scelte si danno il cambio («se hai la chiave…», «se non ce l'hai…»). Si provano tutte le combinazioni di ciò
+ * che le condizioni nominano; se sono troppe, non si dice niente.
+ */
+function sempreAperta(scelte: Choice[]): boolean {
+  const vie = scelte.filter((c) => !c.onceOnly && !c.check?.oneShot).map((c) => c.requires);
+  if (vie.some((c) => !c)) return true;
+  const atomi = new Map<string, number>();
+  const nome = (c: Condition) => JSON.stringify("notFact" in c ? { fact: c.notFact } : c);
+  const raccogli = (c: Condition): void => {
+    if ("all" in c) c.all.forEach(raccogli);
+    else if ("any" in c) c.any.forEach(raccogli);
+    else if ("not" in c) raccogli(c.not);
+    else if (!atomi.has(nome(c))) atomi.set(nome(c), atomi.size);
+  };
+  for (const c of vie) raccogli(c!);
+  if (atomi.size > 14) return true;
+  const vale = (c: Condition, caso: number): boolean => {
+    if ("all" in c) return c.all.every((x) => vale(x, caso));
+    if ("any" in c) return c.any.some((x) => vale(x, caso));
+    if ("not" in c) return !vale(c.not, caso);
+    const si = !!(caso & (1 << atomi.get(nome(c))!));
+    return "notFact" in c ? !si : si;
+  };
+  for (let caso = 0; caso < 1 << atomi.size; caso++) if (!vie.some((c) => vale(c!, caso))) return false;
+  return true;
 }
 
 export function audit(amb: Setting, grezza: Story): Finding[] {
@@ -100,61 +135,20 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   const bugie = new Set((storia.lies ?? []).map((b) => b.id));
   const bugieDette = new Set<string>();
 
-  // Un rimando a un tratto, una notizia, una cosa, una persona che non esistono.
-  const rimandi = (c: Condition | undefined, dove: string) => {
-    for (const x of condizioni(c)) {
-      if ("trait" in x && !tratti.has(x.trait)) err("rimandi", dove, `Tratto inesistente: ${x.trait}.`);
-      if ("clue" in x && !notizie.has(x.clue)) err("rimandi", dove, `Notizia inesistente: ${x.clue}.`);
-      if ("notClue" in x && !notizie.has(x.notClue)) err("rimandi", dove, `Notizia inesistente: ${x.notClue}.`);
-      if ("item" in x && !cose.has(x.item)) err("rimandi", dove, `Cosa inesistente: ${x.item}.`);
-      if ("person" in x && !persone.has(x.person)) err("rimandi", dove, `Persona inesistente: ${x.person}.`);
-      if ("belief" in x && !storia.beliefs.some((k) => k.id === x.belief)) err("rimandi", dove, `Convinzione inesistente: ${x.belief}.`);
-      if ("companion" in x && !storia.people.find((k) => k.id === x.companion)?.companion) err("rimandi", dove, `Non è un compagno: ${x.companion}.`);
-      if ("here" in x) {
-        const pe = storia.people.find((k) => k.id === x.here);
-        if (!pe) err("rimandi", dove, `Persona inesistente: ${x.here}.`);
-        else if (!pe.routine?.length && !pe.companion) err("40", dove, `${x.here} non ha una routine e non viaggia con te: «qui» non vale mai.`);
-      }
-      if ("companionTrait" in x && !tratti.has(x.companionTrait)) err("rimandi", dove, `Tratto inesistente: ${x.companionTrait}.`);
-      if ("property" in x && !proprieta.has(x.property)) err("rimandi", dove, `Proprietà inesistente: ${x.property}.`);
-      if ("lie" in x && !bugie.has(x.lie)) err("rimandi", dove, `Bugia inesistente: ${x.lie}.`);
-      if ("lieFound" in x && !bugie.has(x.lieFound)) err("rimandi", dove, `Bugia inesistente: ${x.lieFound}.`);
-      if ("state" in x) {
-        const st = stati.get(x.state);
-        if (!st) err("rimandi", dove, `Stato del mondo inesistente: ${x.state}.`);
-        else for (const v of [x.value].flat()) if (!st.values.some((k) => k.id === v)) err("rimandi", dove, `Lo stato ${x.state} non ha il valore ${v}.`);
-      }
-    }
-  };
-  const rimandiEffetti = (effetti: Effect[], dove: string) => {
-    for (const e of effetti) {
-      if ("clue" in e && !notizie.has(e.clue)) err("rimandi", dove, `Notizia inesistente: ${e.clue}.`);
-      if ("verify" in e) {
-        if (!notizie.has(e.verify)) err("rimandi", dove, `Notizia inesistente: ${e.verify}.`);
-        else if (notizie.get(e.verify)!.truth === "false") err("18", dove, `Una notizia falsa non si verifica: ${e.verify}.`);
-      }
-      if ("item" in e && !cose.has(e.item)) err("rimandi", dove, `Cosa inesistente: ${e.item}.`);
-      if ("break" in e && !cose.has(e.break)) err("rimandi", dove, `Cosa inesistente: ${e.break}.`);
-      if ("trait" in e && !tratti.has(e.trait)) err("rimandi", dove, `Tratto inesistente: ${e.trait}.`);
-      if ("person" in e && !persone.has(e.person)) err("rimandi", dove, `Persona inesistente: ${e.person}.`);
-      if ("mood" in e && !amb.moods.some((x) => x.id === e.mood)) err("rimandi", dove, `Stato d'animo inesistente: ${e.mood}.`);
-      if ("companion" in e && !storia.people.find((k) => k.id === e.companion)?.companion) err("33", dove, `${e.companion} non ha una scheda da compagno.`);
-      if ("preparation" in e && !amb.preparations.some((p) => p.id === e.preparation)) err("rimandi", dove, `Preparazione inesistente: ${e.preparation}.`);
-      if ("deadline" in e && !storia.deadlines.some((x) => x.id === e.deadline)) err("rimandi", dove, `Scadenza inesistente: ${e.deadline}.`);
-      if ("find" in e && !cose.has(e.find)) err("rimandi", dove, `Cosa inesistente: ${e.find}.`);
-      if ("recognize" in e && !cose.has(e.recognize)) err("rimandi", dove, `Cosa inesistente: ${e.recognize}.`);
-      if ("lie" in e) {
-        if (!bugie.has(e.lie)) err("rimandi", dove, `Bugia inesistente: ${e.lie}.`);
-        bugieDette.add(e.lie);
-      }
-      if ("state" in e) {
-        statiCambiati.add(e.state);
-        const st = stati.get(e.state);
-        if (!st) err("rimandi", dove, `Stato del mondo inesistente: ${e.state}.`);
-        else if (!st.values.some((k) => k.id === e.value)) err("rimandi", dove, `Lo stato ${e.state} non ha il valore ${e.value}.`);
-      }
-    }
-  };
+  // I rimandi a ciò che non esiste, dovunque stiano, e gli id che il motore non distingue (src/rimandi.ts).
+  for (const x of rimandiRotti(amb, grezza)) err("rimandi", x.dove, x.testo);
+  for (const x of idAmbigui(amb, grezza)) err("id", x.dove, x.testo);
+  const tutteCondizioni = condizioniOvunque(amb, grezza), tuttiEffetti = effettiOvunque(amb, grezza);
+  for (const { valore: x, dove } of tutteCondizioni) {
+    if (!("here" in x)) continue;
+    const pe = storia.people.find((k) => k.id === x.here);
+    if (pe && !pe.routine?.length && !pe.companion) err("40", dove, `${x.here} non ha una routine e non viaggia con te: «qui» non vale mai.`);
+  }
+  for (const { valore: e, dove } of tuttiEffetti) {
+    if ("verify" in e && notizie.get(e.verify)?.truth === "false") err("18", dove, `Una notizia falsa non si verifica: ${e.verify}.`);
+    if ("state" in e) statiCambiati.add(e.state);
+    if ("lie" in e) bugieDette.add(e.lie);
+  }
 
   // Chi legge i tratti (controllo 8).
   const trattiLetti = new Set<string>();
@@ -219,12 +213,20 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   }
   if (amb.aggravators.length < 3 || amb.aggravators.length > 5) err("scheda 9", "aggravanti", "Le aggravanti devono essere da 3 a 5.");
   for (const a of amb.aggravators) leggiTratti(a.when);
+  // Controllo 16: una cosa è un attrezzo oppure una preparazione (§7.2), e non aiuta due volte la stessa prova.
+  for (const o of storia.items) {
+    if (!o.tool) continue;
+    if (amb.preparations.some((p) => p.duration === "item" && p.item === o.id)) err("16", `cosa ${o.id}`, "È un attrezzo e anche una preparazione: nella stessa prova aiuterebbe la riuscita e abbasserebbe il costo.");
+    for (const v of amb.catalog) {
+      const serve = o.tool.kinds?.some((k) => v.kinds?.includes(k)) || prove(storia).some((c) => c.threshold === v.id && o.tool!.skills?.includes(c.skill));
+      if (serve && (v.shifts ?? []).some((s) => s.steps < 0 && [...positive(s.if)].some((x) => "item" in x && x.item === o.id))) err("16", `cosa ${o.id}`, `Aiuta due volte la stessa prova: come attrezzo e come scatto della voce ${v.id}.`);
+    }
+  }
   if (amb.preparations.length < 3 || amb.preparations.length > 6) err("scheda 10", "preparazioni", "Le preparazioni devono essere da 3 a 6.");
   // Il catalogo (controlli 9 e 17)
   for (const v of amb.catalog) {
     for (const s of v.shifts ?? []) {
       leggiTratti(s.if);
-      rimandi(s.if, `catalogo ${v.id}`);
       for (const x of condizioni(s.if)) if ("clue" in x && notizie.get(x.clue)?.truth === "false") err("17", `catalogo ${v.id}`, `Una notizia falsa sposta la soglia: ${x.clue}.`);
     }
     if (v.needs) {
@@ -261,7 +263,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
     for (const p of a.weakPoints) {
       if (!capacita.has(p.skill)) err("rimandi", `avversario ${a.id}`, `Capacità inesistente: ${p.skill}.`);
       if (!catalogo.has(p.threshold)) err("15", `avversario ${a.id}`, `Soglia non in catalogo: ${p.threshold}.`);
-      rimandi(p.requires, `avversario ${a.id}`);
     }
   }
   // I posti (§7.3)
@@ -283,23 +284,23 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
     const k = [...st.between].sort().join("|");
     if (coppie.has(k)) err("37", dove, "Due strade collegano gli stessi due luoghi.");
     coppie.add(k);
-    rimandi(st.if, dove);
     if (st.requiresText && !st.if) avviso("37", dove, "Dice che cosa richiede, ma niente la chiude.");
   }
   for (const z of new Set(amb.places.map((l) => l.zone))) {
     if (!amb.repertoire.some((v) => v.zone === z && !v.goTo && !v.when && v.kind !== "price")) avviso("repertorio", `zona ${z}`, "Nessuna complicazione sempre disponibile per il Non riesci in vista.");
   }
-  for (const v of amb.repertoire) rimandiEffetti(v.effects, `repertorio ${v.id}`);
 
   // --- La storia ------------------------------------------------------------
   if (storia.setting !== amb.id) err("rimandi", "storia", `La storia chiede l'ambientazione ${storia.setting}.`);
   if (!scene.has(storia.start)) err("rimandi", "storia", `Scena iniziale inesistente: ${storia.start}.`);
   if (!scene.has(storia.death)) err("rimandi", "storia", `Scena della morte inesistente: ${storia.death}.`);
   if (!amb.periods.some((m) => m.id === storia.startPeriod)) err("rimandi", "storia", "Momento iniziale inesistente.");
+  // Con zero ore il tempo si ferma, o gira all'infinito.
+  for (const m of amb.periods) if (!Number.isInteger(m.hours) || m.hours < 1) err("tempo", `momento ${m.id}`, "Un momento dura almeno un'ora, in ore intere.");
+  for (const s of storia.deadlines) if (!(s.everyHours >= 1) || !(s.boxes >= 1)) err("tempo", `scadenza ${s.id}`, "Una scadenza ha almeno una casella, e avanza ogni tante ore: almeno una.");
   for (const s of storia.deadlines) {
     if (!s.onExpiry && !s.effects?.length) err("34", `scadenza ${s.id}`, "Una scadenza dice che cosa succede quando è piena: una scena, o degli effetti.");
     if (s.onExpiry && !scene.has(s.onExpiry)) err("rimandi", `scadenza ${s.id}`, `Scena inesistente: ${s.onExpiry}.`);
-    rimandiEffetti(s.effects ?? [], `scadenza ${s.id}`);
   }
   // Gli stati del mondo (§11.4): valori, proprietà e luoghi esistenti, righe da −1 a +1, durate positive.
   for (const st of storia.states ?? []) {
@@ -317,13 +318,11 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       }
       if (v.lasts !== undefined && !(v.lasts >= 1)) err("33", dove, `Il valore ${v.id} dura almeno un'ora.`);
       if (v.then && !valori.has(v.then)) err("rimandi", dove, `Valore inesistente: ${v.then}.`);
-      rimandiEffetti(v.onEnter ?? [], dove);
     }
   }
   // Le cose (§7.3): condizioni per la forza e per riconoscerle, posti non negativi.
   for (const c of storia.items) {
     const dove = `cosa ${c.id}`;
-    for (const x of [...(c.heavy?.any ?? []), ...(c.recognize?.any ?? [])]) rimandi(x, dove);
     if ((c.slots ?? 0) < 0 || (c.holds ?? 0) < 0) err("31", dove, "I posti non sono mai negativi.");
     if (!amb.slots && (c.slots !== undefined || c.holds)) avviso("31", dove, "L'ambientazione non conta i posti: questo numero non serve.");
   }
@@ -368,7 +367,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   }
   // Controllo 21: chi può tradire lo dichiara.
   for (const pers of storia.people) {
-    for (const re of pers.reactions ?? []) rimandi(re.if, `persona ${pers.id}`);
     const avv = amb.opponents.find((a) => a.person === pers.id);
     if (pers.canBetray && avv && avv.motive.keepsWord) err("21", `persona ${pers.id}`, "Può tradire, ma il suo movente dice che mantiene la parola.");
   }
@@ -398,6 +396,8 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   for (const d of storia.deductions) for (const x of d.from) lette.notizie.add(x);
   for (const c of storia.beliefs) for (const x of c.doubtedBy) lette.notizie.add(x);
   for (const n of storia.clues) for (const x of [...(n.disprovedBy ?? []), ...(n.conflictsWith ?? [])]) lette.notizie.add(x);
+  // Una notizia con un argomento serve a chiedere (§31.1): è letta.
+  for (const n of storia.clues) if (n.topic) lette.notizie.add(n.id);
   for (const t of storia.protagonist.traits) if (tratti.get(t)?.shifts?.length) trattiLetti.add(t);
 
   for (const s of storia.scenes) {
@@ -409,7 +409,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       leggiTratti(c);
     }
     const effetti = effettiDellaScena(s);
-    rimandiEffetti(effetti, dove);
     for (const e of effetti) {
       if ("fact" in e) scritte.fatti.add(e.fact);
       if ("clue" in e) scritte.notizie.add(e.clue);
@@ -421,7 +420,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
     for (const c of s.items ?? []) {
       if (!cose.has(c.item)) err("rimandi", dove, `Cosa inesistente: ${c.item}.`);
       if (c.count !== undefined && !(c.count >= 1)) err("31", dove, `Una cosa del luogo c'è almeno una volta: ${c.item}.`);
-      rimandi(c.hidden?.if, dove);
       leggiTutto(c.hidden?.if);
       if (s.ending) avviso("finale", dove, "Una cosa in una scena finale: non la prenderà nessuno.");
     }
@@ -431,7 +429,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
     for (const c of scelte) {
       const qui = `${dove}, scelta ${c.id}`;
       leggiTutto(c.requires);
-      rimandi(c.requires, qui);
       if (c.requires && !c.hideIfClosed && !c.requiresText) avviso("14.3", qui, "Una scelta chiusa si mostra: scrivi che cosa richiede.");
       // Controllo 29
       if (/^[A-ZÀ-Ú]?[a-zà-ú']+(are|ere|ire|arsi|ersi|irsi|arti|erti|irti)\b/.test(c.text)) avviso("29", qui, `La scelta sembra all'infinito: «${c.text}». Si scrive in prima persona.`);
@@ -439,6 +436,9 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       const delCorpo = [...positive(c.requires)].some((x) => "trait" in x && tratti.get(x.trait)?.bodily);
       if (delCorpo && !scelte.some((x) => x.fallback)) err("9", qui, "Un tratto del corpo chiude questa via, e l'ostacolo non ha un ripiego.");
       const p = c.check;
+      // Controllo 4: senza un tiro non c'è una posta che avvisi, quindi una scelta senza prova non può uccidere.
+      if (!p && (uccide(c.effects) || (c.goTo && uccide(scene.get(c.goTo)?.onEnter)))) err("4", qui, "Questa scelta può uccidere senza una prova, e niente lo dice prima.");
+      if (!p && !c.goTo && !c.effects?.length) avviso("scelta vuota", qui, "Non porta da nessuna parte e non cambia niente.");
       if (!p) continue;
       if (!capacita.has(p.skill)) err("rimandi", qui, `Capacità inesistente: ${p.skill}.`);
       const voce = catalogo.get(p.threshold);
@@ -456,8 +456,8 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       // Controllo 11: una prova che può essere allo scoperto ha un rovescio. Lo sono tutte, salvo il Fondo e le tabelle: lo chiediamo sempre.
       if (!p.reversal) err("11", qui, "Manca il rovescio.");
       // Controllo 4: una prova che può uccidere lo dice nella posta.
-      const uccide = checkCanKill(p, (id) => scene.get(id));
-      if (uccide && !/vita/i.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
+      const mortale = checkCanKill(p, (id) => scene.get(id));
+      if (mortale && !/vita/i.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
       if (!p.stake) err("4", qui, "Manca la posta.");
       // Controllo 28: al coperto il dado non può rovinarti; in vista il peggio è una complicazione.
       if (scene.get(p.failure.goTo)?.ending) err("28", qui, "Un Non riesci al coperto o in vista porta a un finale: solo il rovescio può chiudere la storia.");
@@ -466,6 +466,8 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       if (p.half && "fallback" in p.half && !scelte.some((x) => x.id === (p.half as { fallback: string }).fallback && x.fallback)) err("rimandi", qui, "La metà rimanda a un ripiego che non c'è.");
       if (voce?.needs) for (const x of voce.needs.any) leggiTratti(x);
     }
+    // Una scena in cui ogni scelta può chiudersi, o si fa una volta sola, può lasciare chi gioca senza niente da fare.
+    if (!s.ending && !s.confrontation && scelte.length > 0 && !sempreAperta(scelte)) avviso("vicolo cieco", dove, "Ogni scelta di questa scena può chiudersi, o si fa una volta sola: se succede a tutte insieme, chi gioca resta fermo. Lasciane una sempre aperta.");
     if (prove.length > 0) {
       // Controllo 1
       if (!scelte.some((c) => c.fallback && !c.check)) err("1", dove, "L'ostacolo non ha un ripiego.");
@@ -493,9 +495,11 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       if (avv?.danger.social && !conf.ifCaught) err("rimandi", dove, "Il pericolo sociale non dice dove porta.");
       if (conf.endings.length === 0) err("32", dove, "La finestra non offre nessuna fine.");
       leggiTutto(conf.talk?.requires);
-      // Controllo 5
-      if (s.tags?.includes("agguato") && avv?.cover === 2) err("5", dove, "Un agguato comincia con la finestra aperta per l'avversario.");
+      // Controllo 5: chi tende un agguato comincia in posizione migliore di chi gioca (§38).
+      if (s.tags?.includes("agguato") && avv?.cover === 2) err("5", dove, "Chi tende l'agguato parte allo scoperto: la finestra è già aperta per chi gioca, e non è un agguato.");
     }
+    // Controllo 5: un agguato può ferire, ma la prima decisione è di chi gioca (§38).
+    if ((s.tags?.includes("agguato") || amb.repertoire.some((v) => v.goTo === s.id && uccide(v.effects))) && (uccide(s.onEnter) || amb.repertoire.some((v) => v.goTo === s.id && uccide(v.effects)))) err("5", dove, "L'agguato può uccidere prima della prima decisione di chi gioca.");
     if (s.ending && (s.choices ?? []).length > 0) avviso("finale", dove, "Una scena finale con delle scelte: le scelte non verranno mostrate.");
   }
   // Controllo 38: un ingresso per luogo, al massimo; l'ingresso e le scene con le uscite non sono confronti né finali.
@@ -529,7 +533,6 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       if (v.scene && !scene.has(v.scene)) err("40", dove, `Scena inesistente: ${v.scene}.`);
       for (const m of v.periods ?? []) if (!momenti.has(m)) err("40", dove, `Momento inesistente: ${m}.`);
       if (v.periods && !v.periods.length) err("40", dove, "Una voce senza momenti non vale mai: togli «momenti», se vale sempre.");
-      rimandi(v.if, dove);
     }
   }
   // Controllo 41, avviso: una presenza chiesta dove la routine non porta mai la persona. Vale anche per le prove fatte con lei.
@@ -559,10 +562,8 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
     if (pers.answers?.length && !pers.routine?.length && !pers.companion) avviso("argomenti", dove, "Ha delle risposte, ma non ha una routine e non viaggia con te: non le si chiede mai niente.");
     for (const r of pers.answers ?? []) {
       if (!argomenti.has(r.topic)) err("rimandi", dove, `Argomento inesistente: ${r.topic}.`);
-      rimandi(r.if, dove);
       leggiTutto(r.if);
       const eff = [...(r.effects ?? []), ...(r.guarded?.effects ?? [])];
-      rimandiEffetti(eff, dove);
       for (const e of eff) {
         if ("fact" in e) scritte.fatti.add(e.fact);
         if ("clue" in e) scritte.notizie.add(e.clue);
@@ -573,9 +574,7 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   for (const b of storia.lies ?? []) {
     const dove = `bugia ${b.id}`;
     if (!persone.has(b.person)) err("rimandi", dove, `Persona inesistente: ${b.person}.`);
-    rimandi(b.discovery, dove);
     leggiTutto(b.discovery);
-    rimandiEffetti(b.effects ?? [], dove);
     if (!bugieDette.has(b.id)) avviso("bugie", dove, "Nessuna scena la fa dire: non la crederà mai nessuno.");
   }
   // Controllo 8
@@ -583,6 +582,9 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   // Controllo 23
   for (const f of scritte.fatti) if (!lette.fatti.has(f)) avviso("23", `fatto ${f}`, "Viene scritto ma nessuna scena lo legge.");
   for (const k of scritte.notizie) if (!lette.notizie.has(k) && !notizieNonRiesci.has(k)) avviso("23", `notizia ${k}`, "Viene scritta ma nessuna scena la legge.");
+  // E al contrario: un fatto che si legge e che niente scrive chiude una via per sempre.
+  const scrittiOvunque = new Set(tuttiEffetti.flatMap(({ valore: e }) => ("fact" in e ? [e.fact] : [])));
+  for (const f of lette.fatti) if (!scrittiOvunque.has(f)) avviso("23", `fatto ${f}`, "Una condizione lo legge, ma niente lo scrive mai.");
   for (const k of storia.clues) if (!scritte.notizie.has(k.id) && !storia.deductions.some((d) => d.clue === k.id)) avviso("23", `notizia ${k.id}`, "È dichiarata ma nessuna scena la dà.");
   // Controllo 27
   if (storia.deadlines.length === 0 && !amb.strains.some((l) => l.everyHours > 0)) err("27", "storia", "Nessuna pressione: restare al coperto sarebbe gratis.");

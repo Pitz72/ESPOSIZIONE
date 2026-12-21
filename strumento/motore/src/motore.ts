@@ -81,8 +81,8 @@ export interface Frame {
   /** Il grado di esposizione, per comodità: è `costo.grado`. */
   grade: Grade;
   /**
-   * `deadly` dice se la prova può costare la vita (§38, controllo 4 del §47): un gioco lo usa per
-   * segnalarla, senza cercarlo nelle parole della posta, che lo dice a chi legge.
+   * `deadly` dice se la prova può costare la vita, al grado di adesso (§38, controllo 4 del §47): un gioco
+   * lo usa per segnalarla, senza cercarlo nelle parole della posta, che lo dice a chi legge.
    */
   outcomes: { full: string; success: string; almost: string[]; failure: string; stake: string; deadly: boolean; people: string[] };
   /** Un nuovo tentativo costa un'ora (§22). */
@@ -449,7 +449,7 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
   const ottieni = pr ? pr.gain ?? scenaDi(g, pr.success.goTo).title.toLowerCase() : "ciò che volevi";
   const quasi: string[] = [];
   if (grado < 2) quasi.push("tutto, e paghi il prezzo");
-  else quasi.push("tutto, e il rovescio lo stesso");
+  else if (!pr || tuttoPossibile(g, pr, grado)) quasi.push("tutto, e il rovescio lo stesso");
   const meta = pr ? testoMeta(g, scena, pr) : undefined;
   if (meta) quasi.push(`la metà: ${meta}`);
   quasi.push("lasci perdere, e scopri qualcosa sull'ostacolo");
@@ -475,7 +475,7 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
       almost: quasi,
       failure: nonRiesci,
       stake: spec.posta || (grado === 0 ? "Se va male: niente di peggio che non riuscire." : ""),
-      deadly: spec.mortale ?? (pr ? checkCanKill(pr, (id) => g.scene.get(id)) : false),
+      deadly: spec.mortale ?? (pr ? checkCanKill(pr, (id) => g.scene.get(id), grado) : false),
       people: persone,
     },
     isRetry: (p.tentativi[spec.chiave] ?? 0) > 0,
@@ -590,12 +590,20 @@ function resoconto(sc: Scene): boolean {
 }
 
 function guadagni(g: Engine, scena: Scene, s: Choice): Effect[] {
-  const e: Effect[] = [...(s.effects ?? [])];
   const dest = s.check ? s.check.success.goTo : s.goTo;
-  // Conta ciò che dà la scena di arrivo solo se è un resoconto: un luogo o un ostacolo non si esauriscono.
-  if (dest && dest !== scena.id && resoconto(scenaDi(g, dest))) e.push(...(scenaDi(g, dest).onEnter ?? []));
+  const altrove = dest && dest !== scena.id ? scenaDi(g, dest) : undefined;
+  // Una scelta che porta in un luogo, davanti a un ostacolo o a un finale serve a muoversi: non si esaurisce, qualunque cosa dia per strada (§15.6).
+  if (altrove && !resoconto(altrove)) return [];
+  const e: Effect[] = [...(s.effects ?? [])];
+  // Se porta a un resoconto conta anche ciò che dà il resoconto.
+  if (altrove) e.push(...(altrove.onEnter ?? []));
   if (s.check) e.push(...(s.check.success.effects ?? []));
-  return e.filter((x) => "clue" in x || "verify" in x || "fact" in x || "preparation" in x || "belief" in x || "trait" in x || ("item" in x && x.amount > 0 && !g.storia.items.find((o) => o.id === x.item)?.supply));
+  return e.filter((x) => dona(x) && !("item" in x && g.storia.items.find((o) => o.id === x.item)?.supply));
+}
+
+/** Un effetto che dà qualcosa da tenere: una notizia, un fatto, una cosa, una preparazione, una convinzione, un tratto. */
+function dona(x: Effect): boolean {
+  return "clue" in x || "verify" in x || "fact" in x || "preparation" in x || "belief" in x || "trait" in x || ("item" in x && x.amount > 0);
 }
 
 function giaTuo(g: Engine, p: Game, e: Effect): boolean {
@@ -662,10 +670,20 @@ function varianti(g: Engine, p: Game, scena: Scene, s: Choice): ChoiceView[] {
   return out;
 }
 
-function sceltaNormale(g: Engine, p: Game, scena: Scene, s: Choice): ChoiceView | null {
+/**
+ * Le scelte scritte della scena. Quelle esaurite non si offrono (§15.6), tranne quando senza di loro non
+ * resterebbe niente da fare: rivedere una cosa che sai già è meglio che restare chiusi in una scena.
+ */
+function scelteScritte(g: Engine, p: Game, scena: Scene): ChoiceView[] {
+  const offerte = (ancheEsaurite: boolean) => (scena.choices ?? []).map((s) => sceltaNormale(g, p, scena, s, ancheEsaurite)).filter((v) => v !== null);
+  const v = offerte(false);
+  return v.some((x) => x.available || x.variants?.some((y) => y.available)) ? v : offerte(true);
+}
+
+function sceltaNormale(g: Engine, p: Game, scena: Scene, s: Choice, ancheEsaurite: boolean): ChoiceView | null {
   const chiave = `${scena.id}:${s.id}`;
   if (p.usate[chiave] && s.onceOnly) return null;
-  if (esaurita(g, p, scena, s)) return null;
+  if (!ancheEsaurite && esaurita(g, p, scena, s)) return null;
   const aperta = !s.requires || holds(g, p, s.requires);
   const conv = aperta ? undefined : convinzioneCheChiude(g, p, s.requires);
   if (!aperta && s.hideIfClosed && !conv) return null;
@@ -687,22 +705,32 @@ function sceltaNormale(g: Engine, p: Game, scena: Scene, s: Choice): ChoiceView 
   return { id: s.id, text: s.text, kind: "go", available: aperta, ...(perRequisito ?? {}), fallback: s.fallback, ...(s.noReturn ? { noReturn: true } : {}) };
 }
 
+/** Se degli effetti danno la morte, o una ferita che non curata uccide. */
+export const uccide = (effetti: Effect[] | undefined): boolean => (effetti ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death"));
+
 /**
- * Una prova può uccidere se uno dei suoi esiti porta a un finale di morte, o dà una ferita
- * mortale o la morte (§38). La stessa regola vale per il controllo 4 e per il quadro.
+ * Una prova può uccidere se da uno dei suoi esiti si arriva a un finale di morte, o a una ferita
+ * mortale o alla morte (§38): negli effetti, nel prezzo, nella metà, nel dono, o entrando nella scena
+ * dove porta. La stessa regola vale per il controllo 4 e per il quadro: il quadro dà anche il grado, perché
+ * il rovescio arriva soltanto allo scoperto, e al coperto una prova pericolosa non lo è.
  */
-export function checkCanKill(pr: Check, scena: (id: string) => Scene | undefined): boolean {
-  return [pr.success, pr.failure, ...(pr.reversal ? [pr.reversal] : [])].some(
-    (e) => scena(e.goTo)?.ending?.kind === "death" || (e.effects ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death")),
+export function checkCanKill(pr: Check, scena: (id: string) => Scene | undefined, grado: Grade = 2): boolean {
+  const meta = pr.half && !("fallback" in pr.half) ? [pr.half] : [];
+  const arrivi = [pr.success, pr.failure, ...(pr.reversal && grado === 2 ? [pr.reversal] : []), ...meta];
+  return (
+    arrivi.some((e) => scena(e.goTo)?.ending?.kind === "death" || uccide(scena(e.goTo)?.onEnter) || uccide(e.effects)) ||
+    uccide(pr.price?.effects) ||
+    uccide(pr.bonus?.effects)
   );
 }
 
-/** Se l'arma di un avversario, a quel grado, può uccidere (§38). */
+/** Se l'arma di un avversario, a quel grado, può uccidere (§38): una ferita mortale, non curata, uccide in poche ore. */
 function armaUccide(g: Engine, avvId: string, grado: Grade): boolean {
   const avv = g.amb.opponents.find((a) => a.id === avvId)!;
   const arma = avv.danger.weapon ? g.amb.weapons.find((a) => a.id === avv.danger.weapon) : undefined;
   if (!arma || grado === 0) return false;
-  return (grado === 1 ? arma.inSight : arma.inTheOpen) === "death";
+  const ferita = grado === 1 ? arma.inSight : arma.inTheOpen;
+  return ferita === "death" || ferita === "mortal";
 }
 
 function postaAvversario(g: Engine, avvId: string, grado: Grade): string {
@@ -711,7 +739,7 @@ function postaAvversario(g: Engine, avvId: string, grado: Grade): string {
     const arma = g.amb.weapons.find((a) => a.id === avv.danger.weapon)!;
     if (grado === 0) return `Al coperto: ${arma.name} non ti raggiunge.`;
     const gr = grado === 1 ? arma.inSight : arma.inTheOpen;
-    return `Se ti colpisce: ${gr === "death" ? "la vita" : `ferita ${SEVERITY_NAMES[gr]}`} (${arma.name}).`;
+    return `Se ti colpisce: ${gr === "death" ? "la vita" : gr === "mortal" ? "una ferita mortale, che può costarti la vita" : `ferita ${SEVERITY_NAMES[gr]}`} (${arma.name}).`;
   }
   return grado === 2 ? `Se va male: ${avv.danger.social}.` : "Se va male: si chiude di più.";
 }
@@ -851,6 +879,15 @@ function memoriaVista(g: Engine, p: Game): Memory {
   };
 }
 
+/**
+ * Allo scoperto, prendere tutto vuol dire ottenere ciò che volevi e subire il rovescio lo stesso. Se ciò che
+ * volevi è la fine della storia le due cose non stanno insieme: non sei libero e ripreso nello stesso momento.
+ * Allora «tutto» non si può scegliere (§28.3).
+ */
+export function tuttoPossibile(g: Engine, pr: Check, grado: Grade): boolean {
+  return grado < 2 || !scenaDi(g, pr.success.goTo).ending;
+}
+
 /** Le possibilità del Quasi, con quello che costano (§28.3). */
 function scelteQuasi(g: Engine, p: Game): ChoiceView[] {
   const q = p.quasi!;
@@ -868,7 +905,7 @@ function scelteQuasi(g: Engine, p: Game): ChoiceView[] {
   // Il prezzo scritto dall'autore si legge prima di scegliere: senza, il Quasi si sceglie al buio (§28.3).
   const pr = q.tipo === "prova" ? (scenaDi(g, q.scena).choices ?? []).find((x) => x.id === q.scelta)!.check! : undefined;
   const prezzo = pr?.price ? `+1 Traccia e il prezzo: ${pr.price.text}` : "+1 Traccia e il prezzo";
-  out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? (q.grado < 2 ? prezzo : su(q.grado)) : `+1 Traccia, e da qui in poi sei ${GRADE_NAMES_LOWER[Math.min(2, q.grado + 1)]}` });
+  if (!pr || tuttoPossibile(g, pr, q.grado)) out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? (q.grado < 2 ? prezzo : su(q.grado)) : `+1 Traccia, e da qui in poi sei ${GRADE_NAMES_LOWER[Math.min(2, q.grado + 1)]}` });
   if (pr) {
     const meta = testoMeta(g, scenaDi(g, q.scena), pr);
     if (meta) out.push({ id: "almost:half", text: `Mi accontento della metà: ${meta}`, kind: "almost", available: true, cost: q.grado === 2 ? prezzo : segno(q.grado) });
@@ -1120,10 +1157,7 @@ export function view(g: Engine, p: Game): View {
     }
   } else {
     scelte.push(...scelteAutomatiche(g, p, scena).filter((s) => s.id === "retry"));
-    for (const s of scena.choices ?? []) {
-      const v = sceltaNormale(g, p, scena, s);
-      if (v) scelte.push(v);
-    }
+    scelte.push(...scelteScritte(g, p, scena));
     scelte.push(...scelteAutomatiche(g, p, scena).filter((s) => s.id !== "retry"));
   }
 
@@ -1182,7 +1216,7 @@ function costoOttenuto(g: Engine, p: Game, grado: Grade, pr: Check | undefined, 
   if (grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
   if (grado === 2) {
     if (pr?.price) {
-      eventi.push({ kind: "outcome", text: `Il prezzo: ${pr.price.text}` });
+      eventi.push({ kind: "price", text: `Il prezzo: ${pr.price.text}` });
       tempo += applica(g, p, pr.price.effects, eventi);
     } else tempo += prezzoPredefinito(g, p, eventi);
   }
@@ -1228,7 +1262,7 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
   const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
   p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
   const fascia: Band = q.odds.noRoll ? "success" : tira(p, q, eventi);
-  if (q.odds.noRoll) eventi.push({ kind: "roll", text: `${s.text}: è sotto Facile, non si tira.` });
+  if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: `${s.text}: è sotto Facile, non si tira.` });
   consumaPreparazioni(g, p);
   if (pr.oneShot) p.usate[chiave] = true;
   if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, "l'hai minacciato");
@@ -1279,18 +1313,18 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
 /** Il dono di In pieno (§28.1). Restituisce le ore risparmiate. */
 function dono(g: Engine, p: Game, pr: Check, s: Choice, eventi: Event[]): number {
   if (pr.bonus) {
-    eventi.push({ kind: "outcome", text: `In più: ${pr.bonus.text}` });
+    eventi.push({ kind: "bonus", text: `In più: ${pr.bonus.text}` });
     applica(g, p, pr.bonus.effects, eventi);
     return 0;
   }
   if (!p.notizie[pr.failure.clue]) {
-    eventi.push({ kind: "outcome", text: "In più: vedi anche ciò che avresti scoperto non riuscendo." });
+    eventi.push({ kind: "bonus", text: "In più: vedi anche ciò che avresti scoperto non riuscendo." });
     applica(g, p, [{ clue: pr.failure.clue }], eventi);
     return 0;
   }
   const ore = (s.effects ?? []).reduce((n, e) => n + ("time" in e ? e.time : 0), 0);
   if (ore > 0) {
-    eventi.push({ kind: "outcome", text: "In più: fai presto, e risparmi un'ora." });
+    eventi.push({ kind: "bonus", text: "In più: fai presto, e risparmi un'ora." });
     return 1;
   }
   return 0;
@@ -1331,6 +1365,7 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
   const usati: string[] = [];
   const attore = q.modo?.startsWith("by:") ? q.modo.slice("by:".length) : undefined;
   if (id === "almost:all") {
+    if (!tuttoPossibile(g, pr, q.grado)) throw new Error("Allo scoperto non si può prendere tutto, se tutto è la fine della storia.");
     if (!attore) tacca(g, p, q.capacita, eventi);
     delete p.tentativi[q.chiave];
     dopoAiuto(g, p, pr, q.grado === 2, eventi, q.modo);
@@ -1354,7 +1389,9 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     delete p.tentativi[q.chiave];
     let tempo = costoOttenuto(g, p, q.grado, pr, eventi);
     if ("fallback" in m) {
+      // La metà è ciò che dà il ripiego, non ciò che costa: il suo prezzo l'hai già pagato con il tiro (§28.3).
       const r = (scena.choices ?? []).find((x) => x.id === m.fallback)!;
+      tempo += applica(g, p, (r.effects ?? []).filter(dona), eventi);
       return { verso: r.goTo ?? scena.id, tempo };
     }
     tempo += applica(g, p, m.effects, eventi);
@@ -1385,7 +1422,7 @@ function risolviQuasiDifesa(g: Engine, p: Game, id: string, eventi: Event[]): Us
   if (id === "almost:loseGround") {
     esito(eventi, "almost", c.ultimoGrado, "eviti la ferita, e perdi qualcosa");
     if (avv.loss) {
-      eventi.push({ kind: "outcome", text: avv.loss.text });
+      eventi.push({ kind: "price", text: avv.loss.text });
       return { verso: c.scena, tempo: applica(g, p, avv.loss.effects, eventi) };
     }
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
@@ -1696,7 +1733,7 @@ export function act(g: Engine, p0: Game, sceltaId: string): { game: Game; events
     const [base, modo] = sceltaId.split("@");
     const s = (scena.choices ?? []).find((x) => x.id === base);
     if (!s) throw new Error(`Scelta inesistente: ${sceltaId}`);
-    const v0 = sceltaNormale(g, p, scena, s);
+    const v0 = scelteScritte(g, p, scena).find((x) => x.id === base);
     const v = modo ? v0?.variants?.find((x) => x.id === sceltaId) : v0;
     if (!v || !v.available) throw new Error(`Scelta non disponibile: ${sceltaId}`);
     if (s.onceOnly) p.usate[`${scena.id}:${s.id}`] = true;

@@ -196,7 +196,7 @@ window.UI = (function () {
       '<div class="p-poste">' + fasce +
         '<p><span>se riesce</span>' + esc(d.success) + (f.full ? '<em class="n">; in pieno, ' + esc(d.full) + '</em>' : '') + '</p>' +
         '<p class="n"><span>quasi</span>scelgo io: ' + esc(d.almost.join(' · ')) + '</p>' +
-        '<p class="male"><span>se va male</span>' + esc(senzaPrefisso(d.stake || d.failure)) + '</p>' +
+        '<p class="male' + (d.deadly ? ' mortale' : '') + '"><span>' + (d.deadly ? 'può uccidermi' : 'se va male') + '</span>' + esc(senzaPrefisso(d.stake || d.failure)) + '</p>' +
         d.people.map(function (x) { return '<p class="n"><span>persone</span>' + esc(x) + '</p>'; }).join('') +
         (q.oneShot ? '<p class="avverti">Una volta sola: non potrò ritentare.</p>' : '') + (q.isRetry ? '<p class="avverti">Ritentare mi costa un\'ora.</p>' : '') +
       '</div>';
@@ -423,9 +423,9 @@ window.UI = (function () {
     var e = $('cartello');
     if (!o) { e.classList.remove('su'); e.hidden = true; return Promise.resolve(); }
     return new Promise(function (fatto) {
-      e.innerHTML = '<div>' + (o.titolo ? '<span class="fregio" aria-hidden="true"></span><h2>' + esc(o.titolo) + '</h2><span class="fregio" aria-hidden="true"></span>' : '') + (o.testo ? '<div class="testo">' + prosa(o.testo) + '</div>' : '') + (o.pulsante ? '<button type="button" id="cartello-ok">' + esc(o.pulsante) + '</button>' : '') + '</div>';
+      e.innerHTML = '<div>' + (o.titolo ? '<span class="fregio" aria-hidden="true"></span><h2>' + esc(o.titolo) + '</h2><span class="fregio" aria-hidden="true"></span>' : '') + (o.testo ? '<div class="testo">' + prosa(o.testo) + '</div>' : '') + (o.pulsante ? '<button type="button" id="cartello-ok">' + esc(o.pulsante) + '</button>' : '') + (o.altro ? '<button type="button" id="cartello-altro">' + esc(o.altro) + '</button>' : '') + '</div>';
       e.hidden = false; void e.offsetWidth; e.classList.add('su');
-      if (o.pulsante) { $('cartello-ok').focus(); $('cartello-ok').addEventListener('click', function () { fatto(); }); }
+      if (o.pulsante) { $('cartello-ok').focus(); $('cartello-ok').addEventListener('click', function () { fatto('ok'); }); if (o.altro) $('cartello-altro').addEventListener('click', function () { fatto('altro'); }); }
       else attendi(o.secondi || 2.2).then(function () { fatto(); });
     });
   }

@@ -242,13 +242,13 @@ function aCaso(scelte: ChoiceView[], rng: number): { id: string; rng: number } {
 function sceltaQuasi(g: Engine, p: Game, v: View, politica: Strategy, scelte: ChoiceView[]): string | undefined {
   const c = (suff: string) => scelte.find((s) => s.id === `almost:${suff}`)?.id;
   if (politica === "random") return undefined;
-  if (politica === "always-all" || politica === "goal-all") return c("all") ?? c("graze");
+  if (politica === "always-all" || politica === "goal-all") return c("all") ?? c("graze") ?? c("giveUp"); // «tutto» manca quando porterebbe alla fine, allo scoperto
   if (politica === "always-half" || politica === "goal-half") return c("half") ?? c("giveUp") ?? c("loseGround");
   if (politica === "always-giveUp" || politica === "goal-giveUp") return c("giveUp") ?? c("loseGround");
   // Secondo la situazione: tutto quando la scadenza incalza, lascio quando qui mi hanno già visto, altrimenti la metà.
   const sc = g.storia.deadlines[0];
   const incalza = sc && p.scadenze[sc.id] >= sc.boxes - 3;
-  if (incalza) return c("all") ?? c("graze");
+  if (incalza) return c("all") ?? c("graze") ?? c("giveUp");
   if (v.status.traceHere >= 2) return c("giveUp") ?? c("loseGround");
   return c("half") ?? c("all") ?? c("loseGround");
 }

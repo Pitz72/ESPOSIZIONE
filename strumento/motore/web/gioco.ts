@@ -506,7 +506,7 @@ function sezioneDopo(q: Frame): string {
       <li><b>Non riesci</b> ${esc(d.failure)}</li>
       ${d.people.map((x) => `<li><b>Persone</b> ${esc(x)}</li>`).join("")}
     </ul>
-    ${d.stake ? `<p class="carta-posta">${esc(d.stake)}</p>` : ""}
+    ${d.stake ? `<p class="carta-posta${d.deadly ? " mortale" : ""}">${d.deadly ? "<b>Può ucciderti.</b> " : ""}${esc(d.stake)}</p>` : ""}
     ${q.oneShot ? '<p class="carta-nota">Una volta sola: non si ritenta.</p>' : ""}
     ${q.isRetry ? '<p class="carta-nota">Ritentare ti costa un\'ora.</p>' : ""}</section>`;
 }
@@ -936,6 +936,16 @@ function avvia(dati: { partita?: Game; diario?: VoceDiario[]; quadri?: number; m
     if (!b) return;
     switch (b.id) {
       case "inizia":
+        // Accanto a «Continua la partita» c'è una partita vera: buttarla si chiede due volte, come in «Ricomincia».
+        if (!$("#continua-partita").hidden && b.dataset.conferma !== "si") {
+          b.dataset.conferma = "si";
+          b.textContent = "Sicuro? Butto quella salvata";
+          setTimeout(() => {
+            b.dataset.conferma = "";
+            b.textContent = "Nuova partita";
+          }, 4000);
+          return;
+        }
         if (illeggibile) liberaIlPosto();
         if (salvata || view(g, partita).ending) nuova();
         iniziata = true;
@@ -1025,6 +1035,9 @@ function avvia(dati: { partita?: Game; diario?: VoceDiario[]; quadri?: number; m
     }
     if (!$("#foglio").hidden) {
       if (e.key === "Enter") {
+        // Se il fuoco è su un altro pulsante (un'altra via, chi fa la prova) Invio preme quello: un tiro non si disfa.
+        const fuoco = document.activeElement;
+        if (fuoco instanceof HTMLButtonElement && fuoco.id !== "tira" && $("#foglio").contains(fuoco)) return;
         e.preventDefault();
         if (fase === "timbro") continua();
         else if (fase === "quadro") tira();

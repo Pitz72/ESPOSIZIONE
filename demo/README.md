@@ -14,6 +14,8 @@ poi apri `http://localhost:8768`. Con `?seme=11` in fondo all'indirizzo i dadi s
 
 Si clicca dove si vuole andare, e su persone e cose per vedere che cosa ci si può fare. Una prova apre il quadro: il pensiero del protagonista in alto, che cosa gioca contro e a favore, il numero che serve ai dadi e l'occhio che dice quanto sei in vista. Il diario (tasto D) tiene le notizie, le persone e come stai.
 
+La partita si salva da sola nel browser a ogni scelta, e quando riapri la pagina puoi riprenderla. Con `?seme=` nell'indirizzo si sta provando: non si legge e non si salva niente.
+
 ## Com'è fatta
 
 - `santa-rita.html` è la pagina.
@@ -34,6 +36,8 @@ La demo usa il motore e i dati di questo repository, così come sono adesso. Qua
 - ogni punto della scena porta a una scelta che il motore offre davvero (un id sbagliato non dà errori nel gioco: il punto non fa niente);
 - ogni scena della storia ha la stessa impronta di quando la sua messa in scena è stata rivista, in `impronte.json`. Se una scena cambia nel motore, il test la elenca.
 
+Poi c'è `test/demo.test.ts`, che la demo la gioca, senza browser: `strumenti/pagina-finta.mjs` è un documento finto, quanto basta perché la pagina giri in Node. Controlla che partite intere arrivino in fondo senza errori, che ogni scelta offerta dal motore si raggiunga dalla scena, che le condizioni chieste al motore esistano, che la partita si salvi e si riprenda. L'aspetto no: quello si guarda.
+
 Quando cambi il motore o la storia, dalla radice del repository:
 
 ```powershell
@@ -52,4 +56,5 @@ Lo script vuole esbuild: la prima volta, `npm install` in `strumento/motore`.
 - Nessuno l'ha ancora giocata fino in fondo. Le partite intere le hanno fatte i giocatori automatici, nel browser.
 - Per la strada vera non sono mai stati visti l'agguato di Teodoro sulla banchina, i finali di vittoria e le prove fatte con Lucia o lasciate a lei.
 - Le rifiniture: le corporature, lo sfogliare del diario, teste proprie per le comparse, una nave all'orizzonte per dire il tempo, l'audio.
-- Le novità della 3.1 non si vedono ancora sulla scena: la mappa dei luoghi e chi c'è (`present`).
+- Le novità della 3.1 non si vedono ancora sulla scena: la mappa dei luoghi e chi c'è (`present`). Mancano anche le bugie dette, le proprietà del luogo («Buio», «Freddo»), i posti occupati, e il modo di lasciare una cosa quando si vuole.
+- Le uscite partono con un clic e non dicono quante ore costa la strada.

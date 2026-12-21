@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEMO } from "./allineamento.mjs";
 
-/** Apre la pagina con un seme. Restituisce la finestra (con Game, UI, Palco, MessaInScena), gli elementi per id e gli errori scritti in console. */
+/** Apre la pagina con un seme, oppure senza, come la apre chi gioca: allora la partita si conserva in `conservato`. Restituisce la finestra (con Game, UI, Palco, MessaInScena), gli elementi per id e gli errori scritti in console. */
 export function pagina(seme, conservato = new Map()) {
   const perId = new Map();
   class Elemento {
@@ -65,7 +65,7 @@ export function pagina(seme, conservato = new Map()) {
     body: new Elemento("body"), documentElement: new Elemento("html"), head: new Elemento("head"),
   });
   const w = {
-    document: documento, location: { search: `?seme=${seme}`, pathname: "/", href: "/", reload() { ricarica.volte++; } },
+    document: documento, location: { search: seme === undefined ? "" : `?seme=${seme}`, pathname: "/", href: "/", reload() { ricarica.volte++; } },
     localStorage: { getItem: (k) => conservato.get(k) ?? null, setItem: (k, v) => void conservato.set(k, String(v)), removeItem: (k) => void conservato.delete(k) },
     matchMedia: () => ({ matches: true, addEventListener() {} }), requestAnimationFrame: () => 0, performance: { now: () => 0 }, getComputedStyle: () => ({}), addEventListener() {},
     console: { error: (...a) => errori.push(a.map((x) => x?.stack ?? String(x)).join(" ")), log() {}, warn() {} },

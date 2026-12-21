@@ -91,6 +91,14 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
 
   const cap = (id: string) => amb.skills.find((c) => c.id === id)!;
   const luogo = (id: string) => amb.places.find((l) => l.id === id)!;
+  // La Traccia è di una zona, che può avere più luoghi: sulla scheda c'è una riga per zona, con i nomi dei suoi luoghi.
+  const zone = [...new Set(amb.places.map((l) => l.zone))];
+  const luoghiDi = (zona: string) => amb.places.filter((l) => l.zone === zona).map((l) => l.name);
+  const nomeZona = (zona: string) => luoghiDi(zona).join(", ");
+  const tracciaDi = (zona: string) => (luoghiDi(zona).length === 1 ? `la Traccia ${diLuogo(nomeZona(zona))}` : `la Traccia di «${nomeZona(zona)}»`);
+  /** Fra quanto e quanto deve stare un numero: «è almeno 2», «è al massimo 1», «è fra 1 e 2». */
+  const fra = (c: { atLeast?: number; atMost?: number }) =>
+    c.atMost === undefined ? `almeno ${c.atLeast ?? 0}` : c.atLeast === undefined ? `al massimo ${c.atMost}` : c.atLeast === c.atMost ? `${c.atMost}` : `fra ${c.atLeast} e ${c.atMost}`;
   const momentoBreve = (id: string) => amb.periods.find((m) => m.id === id)!.name.split(",")[0];
   const voce = (id: string) => numeriVoci.get(id) ?? 0;
   const notizia = (id: string) => `la voce ${voce(id)} del taccuino`;
@@ -150,7 +158,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     if ("not" in c) {
       const x = c.not;
       if ("period" in x) return `non è ${[x.period].flat().map(momentoBreve).join(" né ")}`;
-      if ("trace" in x) return `la Traccia ${diLuogo(luogo(x.trace).name)} è meno di ${x.atLeast}`;
+      if ("trace" in x) return `${tracciaDi(x.trace)} è meno di ${x.atLeast}`;
       if ("belief" in x) return `non credi più che «${convinzione(x.belief)}»`;
       if ("trait" in x) return `non hai il tratto ${tratto(x.trait)}`;
       if ("property" in x) {
@@ -162,7 +170,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     }
     if ("fact" in c) return `hai la parola chiave ${parola(c.fact)}`;
     if ("notFact" in c) return `non hai la parola chiave ${parola(c.notFact)}`;
-    if ("measure" in c) return `${misura(c.measure)} è almeno ${c.atLeast ?? 0}`;
+    if ("measure" in c) return `${misura(c.measure)} è ${fra(c)}`;
     if ("item" in c) return (c.atLeast ?? 1) > 1 ? `hai almeno ${c.atLeast} ${cosa(c.item).toLowerCase()}` : `hai ${cosa(c.item).replace(/^./, (x) => x.toLowerCase())}`;
     if ("itemProperty" in c) return c.itemProperty === "luce" ? "hai una luce accesa" : `hai una cosa ${c.itemProperty}`;
     if ("clue" in c) return `hai segnato ${notizia(c.clue)}, e non l'hai cancellata`;
@@ -170,13 +178,14 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     if ("trait" in c) return `hai il tratto ${tratto(c.trait)}`;
     if ("belief" in c) return `credi che «${convinzione(c.belief)}»`;
     if ("mood" in c) return `sei ${stato(c.mood)}`;
-    if ("person" in c) return `${persona(c.person)} ha ${DIMENSIONI[c.dimension]} almeno ${c.atLeast ?? 0}`;
+    if ("person" in c) return `${persona(c.person)} ha ${DIMENSIONI[c.dimension]} ${fra(c)}`;
     if ("know" in c) return `conosci ${persona(c.know)}`;
     if ("wouldBetray" in c) return `${persona(c.wouldBetray)} ha rancore 3, oppure paura 2 e rancore 2`;
     if ("companion" in c) return `${persona(c.companion)} è con te`;
     if ("here" in c) return `c'è ${persona(c.here)}`;
     if ("companionTrait" in c) return `con te c'è qualcuno con il tratto ${tratto(c.companionTrait)}`;
-    if ("trace" in c) return `la Traccia ${diLuogo(luogo(c.trace).name)} è almeno ${c.atLeast}`;
+    if ("trace" in c) return `${tracciaDi(c.trace)} è almeno ${c.atLeast}`;
+    if ("traceHere" in c) return `la Traccia di questo luogo è almeno ${c.traceHere}`;
     if ("period" in c) {
       // Più della metà dei momenti si dice al contrario: «non è la notte».
       const sono = [c.period].flat();
@@ -186,8 +195,8 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     if ("place" in c) return `sei ${[c.place].flat().map((l) => luogo(l).name).join(" o ")}`;
     if ("strain" in c) return `${logorio(c.strain).name} è almeno «${logorio(c.strain).stages[c.atLeast - 1]}»`;
     if ("wound" in c) return `hai una ferita almeno ${SEVERITY_NAMES[c.wound]}`;
-    if ("thread" in c) return `${c.thread} è almeno ${c.atLeast}`;
-    if ("deadline" in c) return `${c.deadline} è almeno ${c.atLeast}`;
+    if ("thread" in c) return `${storia.threads.find((f) => f.id === c.thread)?.name ?? c.thread} è almeno ${c.atLeast}`;
+    if ("deadline" in c) return `«${storia.deadlines.find((x) => x.id === c.deadline)?.name ?? c.deadline}» ha almeno ${c.atLeast === 1 ? "una casella annerita" : `${NUMERI[c.atLeast] ?? c.atLeast} caselle annerite`}`;
     if ("state" in c) return statoSegnato(c.state, [c.value].flat(), true);
     if ("property" in c) return `c'è ${proprietaNome(c.property)}`;
     if ("lie" in c) return `${personaInFrase(bugia(c.lie).person)} crede ancora ${bugia(c.lie).text}`;
@@ -213,7 +222,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     if ("mood" in e) return `sei ${stato(e.mood)}`;
     if ("endMood" in e) return `non sei più ${stato(e.endMood)}`;
     if ("measure" in e) return `${misura(e.measure)} ${segno(e.amount)}`;
-    if ("trace" in e) return `${segno(e.amount)} Traccia (${e.trace === "qui" ? "questo luogo" : luogo(e.trace).name.replace(/^./, (x) => x.toLowerCase())})`;
+    if ("trace" in e) return `${segno(e.amount)} Traccia (${e.trace === "qui" ? "questo luogo" : nomeZona(e.trace).replace(/^./, (x) => x.toLowerCase())})`;
     if ("strain" in e) return `${logorio(e.strain).name} sale di uno stadio`;
     if ("remedy" in e) return `${logorio(e.remedy).name} torna «${logorio(e.remedy).stages[0]}»`;
     if ("wound" in e) return `ferita ${SEVERITY_NAMES[e.wound.severity]}: ${e.wound.name} (${e.wound.domain})`;
@@ -269,6 +278,8 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   const testo = (t: Text) => (typeof t === "string" ? t : t.map((b) => (b.if ? `*Se ${frase(b.if)}:* ${b.text}` : b.text)).join("\n\n"));
   // Gli snodi (§15.5): le scelte senza ritorno, che il libro segnala come tali.
   const haSnodi = storia.scenes.some((s) => (s.choices ?? []).some((c) => c.noReturn) || (s.confrontation?.endings ?? []).some((f) => f.noReturn));
+  // Le prove che, riuscendo, chiudono la storia: allo scoperto nel Quasi non si prende tutto (§28.3).
+  const tuttoNegato = storia.scenes.some((s) => (s.choices ?? []).some((c) => c.check && storia.scenes.find((x) => x.id === c.check!.success.goTo)?.ending));
   const senzaRitorno = (snodo: boolean | undefined) => (snodo ? "*Senza ritorno:* " : "");
 
   // I momenti in cui una scelta è possibile, guardando solo le condizioni sul momento.
@@ -437,7 +448,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   p();
   p(`Il paragrafo ti dice dove andare in ogni caso. Poi segni il costo del tuo grado, con la tabella «Dopo il tiro».`);
   p();
-  p(`**Il Quasi.** Quando manca 1 o 2, scegli tu fra tre possibilità. **Tutto**: vai al paragrafo del Riesci, e paghi come chi riesce allo scoperto, cioè una tacca di Traccia e il prezzo; se eri già allo scoperto, segna ciò che il Riesci ti dà e vai al paragrafo del rovescio. **La metà**, se il paragrafo la offre: vai al suo paragrafo e paghi il costo del tuo grado. **Lasci perdere**: non ottieni niente, segni la voce del taccuino che avresti scoperto non riuscendo, e paghi solo una tacca di Traccia se eri in vista o allo scoperto.`);
+  p(`**Il Quasi.** Quando manca 1 o 2, scegli tu fra tre possibilità. **Tutto**: vai al paragrafo del Riesci, e paghi come chi riesce allo scoperto, cioè una tacca di Traccia e il prezzo; se eri già allo scoperto, segna ciò che il Riesci ti dà e vai al paragrafo del rovescio${tuttoNegato ? " (ma non se il Riesci è la fine della storia: allora allo scoperto non puoi prendere tutto)" : ""}. **La metà**, se il paragrafo la offre: vai al suo paragrafo e paghi il costo del tuo grado. **Lasci perdere**: non ottieni niente, segni la voce del taccuino che avresti scoperto non riuscendo, e paghi solo una tacca di Traccia se eri in vista o allo scoperto.`);
   p();
   p(`**Ritentare.** Se non sei riuscito al coperto o in vista, o se hai lasciato perdere, puoi tornare al paragrafo della prova e ritentare: rifai il quadro, tiri, e dopo il tiro segni un'ora in più. Le prove segnate «una volta sola» non si ritentano.`);
   p();
@@ -563,7 +574,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   p();
   p(`**Ferite:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_`);
   p();
-  p(`**Traccia:** ${amb.places.map((l) => `${l.name} ☐☐☐`).join(" · ")}`);
+  p(`**Traccia:** ${zone.map((z) => `${nomeZona(z)} ☐☐☐`).join(" · ")}${zone.length < amb.places.length ? ". I luoghi scritti insieme hanno una Traccia sola" : ""}`);
   p();
   p(`**Tempo:** ${amb.periods.map((m) => `${momentoBreve(m.id)} ${"☐".repeat(m.hours)}`).join(" · ")} (poi si ricomincia)`);
   p();
