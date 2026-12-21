@@ -132,7 +132,7 @@ export function idAmbigui(amb: Setting, storia: Story): Rilievo[] {
         const qui = [...dove, id];
         if (visti.has(id)) out.push({ dove: qui.join(", "), testo: `Due elementi dello stesso elenco hanno l'id «${id}»: il motore ne vede uno solo.` });
         visti.add(id);
-        if (/[:@]/.test(id) && !id.startsWith("maestro:")) out.push({ dove: qui.join(", "), testo: `Un id non può contenere «:» o «@»: il motore li usa nelle sue sigle («take:leva», «tetto@help:lucia»).` });
+        if (/[:@.]/.test(id) && !id.startsWith("maestro:")) out.push({ dove: qui.join(", "), testo: `Un id non può contenere «:», «@» o «.»: il motore li usa nelle sue sigle («take:leva», «tetto@help:lucia») e nelle chiavi dei testi.` });
         if (dove[dove.length - 1] === "choices" && riservati.has(id)) out.push({ dove: qui.join(", "), testo: `L'id «${id}» è del motore: dai un altro nome a questa scelta.` });
         scorri(y, qui);
       }

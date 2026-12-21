@@ -12,18 +12,13 @@
  * Dove sta una persona adesso lo dice `doveSta`, in stato.ts, che legge la partita.
  */
 
-import type { Setting, Condition, Person, Story, RoutineEntry } from "./tipi.ts";
+import type { Setting, Condition, Story, RoutineEntry } from "./tipi.ts";
 import { ingressi } from "./mappa.ts";
+import { it, type Phrases } from "./lingue/it.ts";
 
 /** La scena di una voce della routine: quella scritta, oppure la scena d'ingresso del luogo. */
 export function scenaDellaVoce(v: RoutineEntry, ingresso: Map<string, string>): string | undefined {
   return v.scene ?? (v.place ? ingresso.get(v.place) : undefined);
-}
-
-/** Il nome di una persona dentro una frase: «Bressan, l'archivista» → «Bressan»; «Il capitano Serra» → «il capitano Serra». */
-export function nomeInFrase(p: Person): string {
-  const n = p.name.split(",")[0];
-  return /^(Il |Lo |La |L'|I |Gli |Le )/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n;
 }
 
 /** I momenti di una voce, oppure niente se valgono tutti. */
@@ -118,19 +113,18 @@ function chiede(c: Condition | undefined, persona: string): boolean {
 }
 
 /** «l'alba, il giorno o la sera»; se i momenti sono più della metà, «sempre, tranne la notte». */
-export function quandoAParole(amb: Setting, momenti: string[]): string {
+export function quandoAParole(amb: Setting, momenti: string[], frasi: Phrases = it): string {
   const breve = (id: string) => amb.periods.find((m) => m.id === id)?.name.split(",")[0] ?? id;
-  const elenco = (ids: string[], e: string) => (ids.length <= 1 ? ids.map(breve).join("") : `${ids.slice(0, -1).map(breve).join(", ")} ${e} ${breve(ids[ids.length - 1])}`);
   const fuori = amb.periods.map((m) => m.id).filter((m) => !momenti.includes(m));
-  return momenti.length * 2 > amb.periods.length ? `sempre, tranne ${elenco(fuori, "e")}` : elenco(momenti, "o");
+  return frasi.whenHere(momenti.map(breve), fuori.map(breve));
 }
 
 /** Che cosa serve, detto a chi gioca, perché una persona sia qui: «che ci sia Bressan (sempre, tranne la notte)». */
-function chiServe(amb: Setting, storia: Story, persona: string, scena: string): string {
+function chiServe(amb: Setting, storia: Story, persona: string, scena: string, frasi: Phrases): string {
   const def = storia.people.find((x) => x.id === persona)!;
   const c = presenza(amb, storia, persona, scena);
-  const quando = typeof c === "object" && "period" in c ? ` (${quandoAParole(amb, [c.period].flat())})` : "";
-  return `che ci sia ${nomeInFrase(def)}${quando}`;
+  const quando = typeof c === "object" && "period" in c ? quandoAParole(amb, [c.period].flat(), frasi) : undefined;
+  return frasi.needsPerson(frasi.personInSentence(def.name), quando);
 }
 
 /**
@@ -139,7 +133,7 @@ function chiServe(amb: Setting, storia: Story, persona: string, scena: string): 
  * che cosa manca, lo scrive il motore. Non tocca le scelte che già chiedono `here` per
  * quella persona, né quelle dove la persona c'è sempre.
  */
-export function conRoutine(amb: Setting, storia: Story): Story {
+export function conRoutine(amb: Setting, storia: Story, frasi: Phrases = it): Story {
   const conVoci = new Set(storia.people.filter((x) => x.routine?.length).map((x) => x.id));
   if (!conVoci.size) return storia;
   const scene = storia.scenes.map((sc) => {
@@ -152,8 +146,8 @@ export function conRoutine(amb: Setting, storia: Story): Story {
       const qui: Condition[] = da.map((x) => ({ here: x }));
       const tutte = [...(s.requires ? [s.requires] : []), ...qui];
       const requisito = tutte.length === 1 ? tutte[0] : { all: tutte };
-      const serve = da.map((x) => chiServe(amb, storia, x, sc.id)).join(", e ");
-      const richiede = s.hideIfClosed ? s.requiresText : s.requiresText ? `${s.requiresText}, e ${serve}` : serve;
+      const serve = da.map((x) => chiServe(amb, storia, x, sc.id, frasi));
+      const richiede = s.hideIfClosed ? s.requiresText : frasi.andAlso([...(s.requiresText ? [s.requiresText] : []), ...serve]);
       return { ...s, requires: requisito, ...(richiede ? { requiresText: richiede } : {}) };
     });
     return cambiata ? { ...sc, choices: scelte } : sc;

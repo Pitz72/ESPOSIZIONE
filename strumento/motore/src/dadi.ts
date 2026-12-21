@@ -75,8 +75,6 @@ export function bandOf(margine: number): Band {
   return "failure";
 }
 
-export const BAND_NAMES: Record<Band, string> = { full: "In pieno", success: "Riesci", almost: "Quasi", failure: "Non riesci" };
-
 /** Percentuale arrotondata, come la mostra il quadro. */
 export function percentuale(p: number): number {
   return Math.round(p * 100);

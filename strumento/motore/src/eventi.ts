@@ -270,7 +270,11 @@ export interface EventData {
   confrontation: ConfrontationData;
 }
 
-export type Event =
+export type Event = (
   | { [K in keyof EventData]: { kind: K; text: string; data: EventData[K] } }[keyof EventData]
   /** Un pezzo di racconto, e basta: che cosa hai capito mettendo insieme due notizie. */
-  | { kind: "text"; text: string; data?: undefined };
+  | { kind: "text"; text: string; data?: undefined }
+) & {
+  /** La chiave del testo dell'autore che l'evento dice, se ce n'è uno (§48.5): a questa si lega la voce registrata. */
+  textKey?: string;
+};

@@ -6,8 +6,9 @@
 
 import type { Condition, Effect, Outcome, Band, Grade, Check, Choice, Scene, Shift } from "./tipi.ts";
 import type { ClueStatus, Event, OutcomeData } from "./eventi.ts";
-import { composeCost, GRADE_NAMES, GRADE_NAMES_LOWER, computeOdds, type Cost, type LineSource, type Ragione, type Odds } from "./quadro.ts";
-import { bandOf, BAND_NAMES, rollTwoDice } from "./dadi.ts";
+import { composeCost, computeOdds, type Cost, type LineSource, type Ragione, type Odds } from "./quadro.ts";
+import { bandOf, rollTwoDice } from "./dadi.ts";
+import type { Phrases } from "./lingue/it.ts";
 import { condizioni } from "./condizioni.ts";
 import {
   applica,
@@ -15,6 +16,8 @@ import {
   avanza,
   cambiaPersona,
   capienza,
+  chiaveDi,
+  chiaviDelTesto,
   ciSta,
   clona,
   complicazione,
@@ -31,15 +34,11 @@ import {
   momentoDi,
   nomeCosa,
   nomeFatto,
-  nomeGrado,
   nomeInFrase,
   nomeOre,
   nomePersona,
-  SEVERITY_NAMES,
   nomePersonaInFrase,
-  maiuscola,
   nomeVisto,
-  NOMI_LIVELLO,
   normalizza,
   occupati,
   passaStatoAnimo,
@@ -52,7 +51,6 @@ import {
   righeStati,
   rompi,
   scenaDi,
-  STATI_COSA,
   tacca,
   testoDi,
   testoNotizia,
@@ -85,7 +83,7 @@ export interface Frame {
    * `deadly` dice se la prova può costare la vita, al grado di adesso (§38, controllo 4 del §47): un gioco
    * lo usa per segnalarla, senza cercarlo nelle parole della posta, che lo dice a chi legge.
    */
-  outcomes: { full: string; success: string; almost: string[]; failure: string; stake: string; deadly: boolean; people: string[] };
+  outcomes: { full: string; success: string; almost: string[]; failure: string; stake: string; /** La chiave della posta, se l'ha scritta l'autore (§48.5). */ stakeKey?: string; deadly: boolean; people: string[] };
   /** Un nuovo tentativo costa un'ora (§22). */
   isRetry: boolean;
   oneShot: boolean;
@@ -94,6 +92,8 @@ export interface Frame {
 export interface ChoiceView {
   id: string;
   text: string;
+  /** La chiave del testo, se l'ha scritto l'autore (§48.5): a questa si legano la traduzione e la voce. */
+  textKey?: string;
   kind: "go" | "check" | "retry" | "defend" | "window" | "talk" | "leave" | "almost" | "rethink" | "deduce" | "combine" | "take" | "slot" | "ask";
   available: boolean;
   requiresText?: string;
@@ -183,7 +183,12 @@ export interface Memory {
 }
 
 export interface View {
-  scene: { id: string; title: string; text: string; place: string; period: string; presentation?: Record<string, string> };
+  scene: {
+    id: string; title: string; text: string; place: string; period: string; presentation?: Record<string, string>;
+    titleKey: string;
+    /** Le chiavi dei pezzi di testo che si leggono adesso, nell'ordine (§48.5): uno per paragrafo recitato. */
+    textKeys: string[];
+  };
   status: {
     hours: number;
     period: string;
@@ -226,8 +231,6 @@ export interface View {
   choices: ChoiceView[];
   ending?: "victory" | "defeat" | "death";
 }
-
-const TIPO_SOGLIA: Record<number, string> = { 4: "Sotto Facile", 6: "Facile", 8: "Impegnativa", 10: "Ardua", 12: "Estrema", 14: "Oltre Estrema" };
 
 function voceDi(g: Engine, id: string) {
   const s = g.amb.catalog.find((x) => x.id === id);
@@ -284,8 +287,8 @@ function impedimento(g: Engine, p: Game, capacitaId: string, attore?: string): s
   const cap = capDi(g, capacitaId);
   const ferite = attore ? p.compagni[attore]?.ferite ?? [] : p.ferite;
   const grave = ferite.find((f) => f.gravita === "serious" && f.ambito === cap.domain);
-  if (grave) return `${grave.nome} ${attore ? "glielo" : "te lo"} impedisce`;
-  if (ferite.some((f) => f.gravita === "mortal") && !g.amb.wounds.mortalOnlyDomains.includes(cap.domain)) return `una ferita mortale ${attore ? "glielo" : "te lo"} impedisce`;
+  if (grave) return g.frasi.woundPrevents(!!attore, grave.nome);
+  if (ferite.some((f) => f.gravita === "mortal") && !g.amb.wounds.mortalOnlyDomains.includes(cap.domain)) return g.frasi.woundPrevents(!!attore);
   return undefined;
 }
 
@@ -295,8 +298,7 @@ function femminile(g: Engine, id: string): boolean {
 
 /** Il livello a parole, accordato: «Esperta» per una compagna. */
 function nomeLivello(g: Engine, livello: number, attore?: string): string {
-  const n = NOMI_LIVELLO[livello];
-  return attore && femminile(g, attore) ? n.replace(/o$/, "a") : n;
+  return g.frasi.level(livello, !!attore && femminile(g, attore));
 }
 
 /**
@@ -354,17 +356,17 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
   let richiede: string | undefined;
   if (voce.needs) {
     const ok = voce.needs.any.find((c) => holds(g, p, c));
-    if (ok) puoiRighe.push(`${voce.needs.text.split(":")[0]}: ce l'hai`);
+    if (ok) puoiRighe.push(g.frasi.haveNeed(voce.needs.text));
     else richiede = voce.needs.text;
   }
   for (const pa of props) {
     for (const sv of pa.def.needs ?? []) {
       if (!sv.kinds.some((x) => generi.includes(x))) continue;
-      if (holds(g, p, sv.if)) puoiRighe.push(`${pa.def.name}: ${sv.text.replace(/^serve /, "hai ")}`);
+      if (holds(g, p, sv.if)) puoiRighe.push(g.frasi.haveForPlace(pa.def.name, sv.text));
       else richiede ??= sv.text;
     }
   }
-  if (spec.aiuto && !puoAiutare(p, spec.aiuto)) richiede ??= `che ${nomePersona(g, spec.aiuto)} si fidi di te, o ti debba un favore`;
+  if (spec.aiuto && !puoAiutare(p, spec.aiuto)) richiede ??= g.frasi.needsTrust(nomePersona(g, spec.aiuto));
 
   // --- Ci riesci?
   const giu: Ragione[] = [];
@@ -386,10 +388,10 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
   if (spec.persona) {
     const nome = nomePersona(g, spec.persona);
     if (g.amb.socialSkills.trust.includes(cap.id)) {
-      if (dim(p, spec.persona, "trust") >= 2) giu.push({ testo: `${nome} si fida di te`, parte: "bond" });
-      if (dim(p, spec.persona, "grudge") >= 2) su.push({ testo: `${nome} ce l'ha con te`, parte: "bond" });
+      if (dim(p, spec.persona, "trust") >= 2) giu.push({ testo: g.frasi.trustsYou(nome), parte: "bond" });
+      if (dim(p, spec.persona, "grudge") >= 2) su.push({ testo: g.frasi.holdsGrudge(nome), parte: "bond" });
     }
-    if (g.amb.socialSkills.fear.includes(cap.id) && dim(p, spec.persona, "fear") >= 2) giu.push({ testo: `${nome} ha paura di te`, parte: "bond" });
+    if (g.amb.socialSkills.fear.includes(cap.id) && dim(p, spec.persona, "fear") >= 2) giu.push({ testo: g.frasi.fearsYou(nome), parte: "bond" });
   }
   for (const st of p.statiAnimo) {
     const def = g.amb.moods.find((x) => x.id === st.id);
@@ -397,16 +399,16 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
   }
   for (const s of spec.sposta ?? []) metti(s.steps, { testo: s.text, parte: "scene" });
 
-  const spinte: Ragione[] = attrezzi(g, p, cap.id, generi).map((id) => ({ testo: `${nomeCosa(g, id).toLowerCase()}: ${g.storia.items.find((o) => o.id === id)!.tool!.text}`, parte: "item" as const }));
-  if (spec.aiuto && puoAiutare(p, spec.aiuto)) spinte.push({ testo: `${nomePersona(g, spec.aiuto)} ti aiuta`, parte: "help" });
+  const spinte: Ragione[] = attrezzi(g, p, cap.id, generi).map((id) => ({ testo: g.frasi.toolLine(nomeCosa(g, id), g.storia.items.find((o) => o.id === id)!.tool!.text), parte: "item" as const }));
+  if (spec.aiuto && puoAiutare(p, spec.aiuto)) spinte.push({ testo: g.frasi.helpsYou(nomePersona(g, spec.aiuto)), parte: "help" });
   if (spec.aiutoCompagno) {
-    if (puoAiutare(p, spec.aiutoCompagno)) spinte.push({ testo: `${nomePersona(g, spec.aiutoCompagno)} ti aiuta`, parte: "help" });
-    else richiede ??= `che ${nomePersona(g, spec.aiutoCompagno)} si fidi di te, o ti debba un favore`;
+    if (puoAiutare(p, spec.aiutoCompagno)) spinte.push({ testo: g.frasi.helpsYou(nomePersona(g, spec.aiutoCompagno)), parte: "help" });
+    else richiede ??= g.frasi.needsTrust(nomePersona(g, spec.aiutoCompagno));
   }
 
   const penalita: Ragione[] = [];
   for (const f of p.ferite) if (f.gravita === "light" && f.ambito === cap.domain) penalita.push({ testo: `${f.nome}`, parte: "wound" });
-  for (const l of g.amb.strains) if (p.logorio[l.id]?.stadio === 3) penalita.push({ testo: `${l.name.toLowerCase()}: ${l.stages[2]}`, parte: "strain" });
+  for (const l of g.amb.strains) if (p.logorio[l.id]?.stadio === 3) penalita.push({ testo: g.frasi.strainLine(l.name, l.stages[2]), parte: "strain" });
   for (const st of p.statiAnimo) {
     const def = g.amb.moods.find((x) => x.id === st.id);
     const pen = def?.penalty;
@@ -414,20 +416,19 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
   }
 
   const livello = spec.attore ? livelloCompagno(g, spec.attore, cap.id) : p.livelli[cap.id] ?? 0;
-  const chi = spec.attore ? `${nomePersona(g, spec.attore)} è` : "sei";
-  const ris = computeOdds({ testo: `${TIPO_SOGLIA[voce.threshold]}: ${voce.item}`, soglia: voce.threshold }, giu, su, { testo: `${chi} ${nomeLivello(g, livello, spec.attore)} in ${cap.name}`, valore: livello }, spinte, penalita);
+  const ris = computeOdds({ testo: g.frasi.thresholdLine(g.frasi.threshold(voce.threshold), voce.item), soglia: voce.threshold }, giu, su, { testo: g.frasi.levelLine(nomeLivello(g, livello, spec.attore), cap.name, spec.attore && nomePersona(g, spec.attore)), valore: livello }, spinte, penalita, g.frasi);
   for (const n of note) ris.lines.push({ kind: "note", text: n, value: 0, shown: "", counts: false });
-  if (ris.tooHard) richiede ??= "troppo difficile per te adesso";
+  if (ris.tooHard) richiede ??= g.frasi.tooHard;
 
   // --- Quanto ti costa?
   let costo: Cost;
-  if (spec.gradoFisso) costo = composeCost({ testo: spec.gradoFisso.testo, valore: spec.gradoFisso.grado }, [], 0);
+  if (spec.gradoFisso) costo = composeCost({ testo: spec.gradoFisso.testo, valore: spec.gradoFisso.grado }, [], 0, g.frasi);
   else {
     const ctx = { ambito: cap.domain, tag: scena.tags ?? [] };
     const ambiente: Array<{ tipo: "environment"; testo: string; valore: number }> = [];
     const causa = (pa: (typeof props)[number]) => {
       const c = pa.def.reasons[cap.domain] ?? pa.def.name;
-      return pa.frase ? `${pa.frase}: ${c}` : c;
+      return pa.frase ? g.frasi.stateReason(pa.frase, c) : c;
     };
     for (const pa of props.filter((x) => x.da !== "momento")) if (!pa.annullata) ambiente.push({ tipo: "environment", testo: causa(pa), valore: pa.def.values[cap.domain] ?? 0 });
     for (const r of luogo.lines ?? []) if (r.domain === cap.domain) ambiente.push({ tipo: "environment", testo: r.text, valore: r.value });
@@ -439,24 +440,23 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
       ...(spec.righe ?? []).map((r) => ({ tipo: "scene" as const, testo: r.text, valore: r.value })),
       ...g.amb.aggravators.filter((a) => holds(g, p, a.when, ctx)).map((a) => ({ tipo: "aggravator" as const, testo: a.text, valore: 1 })),
       ...preparazioniAttive(g, p).map((id) => ({ tipo: "preparation" as const, testo: g.amb.preparations.find((x) => x.id === id)!.text, valore: -1 })),
-    ], cap.floor);
+    ], cap.floor, g.frasi);
   }
   const grado = costo.grade;
 
   // --- Che cosa cambia dopo?
   const pr = spec.prova;
-  const ottieni = pr ? pr.gain ?? scenaDi(g, pr.success.goTo).title.toLowerCase() : "ciò che volevi";
+  const ottieni = pr ? pr.gain ?? g.frasi.sceneAsGain(scenaDi(g, pr.success.goTo).title) : g.frasi.whatYouWanted;
   const quasi: string[] = [];
-  if (grado < 2) quasi.push("tutto, e paghi il prezzo");
-  else if (!pr || tuttoPossibile(g, pr, grado)) quasi.push("tutto, e il rovescio lo stesso");
+  if (grado < 2) quasi.push(g.frasi.almostAll);
+  else if (!pr || tuttoPossibile(g, pr, grado)) quasi.push(g.frasi.almostAllReversal);
   const meta = pr ? testoMeta(g, scena, pr) : undefined;
-  if (meta) quasi.push(`la metà: ${meta}`);
-  quasi.push("lasci perdere, e scopri qualcosa sull'ostacolo");
+  if (meta) quasi.push(g.frasi.almostHalf(meta));
+  quasi.push(g.frasi.almostGiveUp);
   const persone: string[] = [];
-  for (const x of [spec.aiuto, spec.aiutoCompagno]) if (x && puoAiutare(p, x)) persone.push(dim(p, x, "debt") > 0 ? `${nomePersona(g, x)} non ti dovrà più un favore` : `dovrai un favore a ${nomePersona(g, x)}`);
-  if (spec.attore) persone.push(`se va male, ci va di mezzo ${nomePersona(g, spec.attore)}`);
+  for (const x of [spec.aiuto, spec.aiutoCompagno]) if (x && puoAiutare(p, x)) persone.push(dim(p, x, "debt") > 0 ? g.frasi.favorPaid(nomePersona(g, x)) : g.frasi.favorOwed(nomePersona(g, x)));
+  if (spec.attore) persone.push(g.frasi.companionAtRisk(nomePersona(g, spec.attore)));
   persone.push(...ricordi(g, p0, spec, grado));
-  const nonRiesci = ["scopri qualcosa sull'ostacolo", grado === 1 ? "e la scena si complica" : grado === 2 ? "e arriva il rovescio" : ""].filter(Boolean).join(", ");
 
   return {
     action: spec.azione,
@@ -465,15 +465,16 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
     domain: cap.domain,
     level: nomeLivello(g, livello, spec.attore),
     can: { open: !richiede, lines: puoiRighe, requiresText: richiede },
-    odds: { ...ris, thresholdName: TIPO_SOGLIA[ris.threshold] ?? String(ris.threshold) },
+    odds: { ...ris, thresholdName: g.frasi.threshold(ris.threshold) },
     cost: costo,
     grade: grado,
     outcomes: {
-      full: pr?.bonus?.text ?? "qualcosa in più",
+      full: pr?.bonus?.text ?? g.frasi.somethingMore,
       success: ottieni,
       almost: quasi,
-      failure: nonRiesci,
-      stake: spec.posta || (grado === 0 ? "Se va male: niente di peggio che non riuscire." : ""),
+      failure: g.frasi.onFailure(grado),
+      stake: spec.posta || (grado === 0 ? g.frasi.nothingWorse : ""),
+      ...(pr?.stake ? { stakeKey: chiaveDi(g, pr, "stake") } : {}),
       deadly: spec.mortale ?? (pr ? checkCanKill(pr, (id) => g.scene.get(id), grado) : false),
       people: persone,
     },
@@ -508,9 +509,9 @@ function ricordi(g: Engine, p: Game, spec: SpecProva, grado: Grade): string[] {
   const riesci = chi(pr?.success ?? spec.esitoRiesci, grado === 2 ? pr?.price?.effects ?? [] : []);
   const non = pr ? (grado === 2 ? chi(pr.reversal, []) : chi(pr.failure, [])) : new Set<string>();
   const righe = [...new Set([...riesci, ...non])].map((id) => {
-    const quando = riesci.has(id) && non.has(id) ? "comunque vada" : riesci.has(id) ? "se riesci" : "se non riesci";
+    const quando = riesci.has(id) && non.has(id) ? "always" : riesci.has(id) ? "success" : "failure";
     const qui = spec.persona === id || doveSta(g, p, id) === p.scena;
-    return `${quando}, ${nomePersonaInFrase(g, id)} ${qui ? "se lo ricorderà" : "lo saprà"}`;
+    return g.frasi.willRemember(quando, nomePersonaInFrase(g, id), qui);
   });
   return [...righe, ...bugieDette(g, p, spec)];
 }
@@ -521,7 +522,7 @@ function bugieDette(g: Engine, p: Game, spec: SpecProva): string[] {
   for (const e of (spec.prova?.success ?? spec.esitoRiesci)?.effects ?? []) {
     if (!("lie" in e) || p.bugie[e.lie]) continue;
     const b = (g.storia.lies ?? []).find((x) => x.id === e.lie);
-    if (b) out.push(`se riesci, ${nomePersonaInFrase(g, b.person)} crederà ${b.text}`);
+    if (b) out.push(g.frasi.willBelieve(nomePersonaInFrase(g, b.person), b.text));
   }
   return out;
 }
@@ -570,7 +571,7 @@ function testoMeta(g: Engine, scena: Scene, pr: Check): string | undefined {
   if (!pr.half) return undefined;
   if ("fallback" in pr.half) {
     const r = (scena.choices ?? []).find((s) => s.id === (pr.half as { fallback: string }).fallback);
-    return r ? scenaDi(g, r.goTo ?? scena.id).title.toLowerCase() : undefined;
+    return r ? g.frasi.sceneAsGain(scenaDi(g, r.goTo ?? scena.id).title) : undefined;
   }
   return pr.half.text;
 }
@@ -662,7 +663,7 @@ function varianti(g: Engine, p: Game, scena: Scene, s: Choice): ChoiceView[] {
       const quadro = checkFrame(g, p, spec);
       const imp = impedimento(g, p, pr.skill, attore);
       const richiede = !aperta ? s.requiresText : imp ?? (!quadro.can.open ? quadro.can.requiresText : undefined);
-      const testo = attore ? `Lascio fare a ${nome}: «${s.text}»` : `${s.text}, con l'aiuto di ${nome}`;
+      const testo = attore ? g.frasi.letCompanion(nome, s.text) : g.frasi.withHelpOf(nome, s.text);
       out.push({ id: `${s.id}@${modo}`, text: testo, kind: "check", available: !richiede && !p.usate[`${scena.id}:${s.id}`], requiresText: richiede, frame: quadro, ...(s.noReturn ? { noReturn: true } : {}) });
     }
   }
@@ -687,21 +688,21 @@ function sceltaNormale(g: Engine, p: Game, scena: Scene, s: Choice, ancheEsaurit
   const conv = aperta ? undefined : convinzioneCheChiude(g, p, s.requires);
   if (!aperta && s.hideIfClosed && !conv) return null;
   const chiusa = (richiede: string | undefined, chiusaDa: ChoiceView["closedBy"]): Partial<ChoiceView> => ({ requiresText: richiede, closedBy: chiusaDa });
-  const perRequisito = !aperta ? (conv ? chiusa(`è contro ciò che credi: «${conv}»`, "belief") : chiusa(s.requiresText, "requirement")) : undefined;
+  const perRequisito = !aperta ? (conv ? chiusa(g.frasi.againstBelief(conv), "belief") : chiusa(s.requiresText, "requirement")) : undefined;
   if (s.check) {
-    if (p.usate[chiave]) return { id: s.id, text: s.text, kind: "check", available: false, requiresText: "l'hai già tentata: si poteva fare una volta sola", closedBy: "used" };
+    if (p.usate[chiave]) return { id: s.id, text: s.text, textKey: chiaveDi(g, s), kind: "check", available: false, requiresText: g.frasi.alreadyTried, closedBy: "used" };
     const imp = impedimento(g, p, s.check.skill);
     const quadro = checkFrame(g, p, specDi(scena, s));
     const altro = perRequisito ?? (imp ? chiusa(imp, "wound") : !quadro.can.open ? chiusa(quadro.can.requiresText, quadro.odds.tooHard ? "tooHard" : "strength") : undefined);
     const v = varianti(g, p, scena, s);
-    return { id: s.id, text: s.text, kind: "check", available: !altro, ...(altro ?? {}), frame: quadro, ...(v.length ? { variants: v } : {}), ...(s.noReturn ? { noReturn: true } : {}) };
+    return { id: s.id, text: s.text, textKey: chiaveDi(g, s), kind: "check", available: !altro, ...(altro ?? {}), frame: quadro, ...(v.length ? { variants: v } : {}), ...(s.noReturn ? { noReturn: true } : {}) };
   }
   if (s.route) {
     // Una strada della mappa: ci «torni» se ci sei già stato (§11.5).
     const testo = p.visitati?.[s.route.place] ? s.route.backText : s.route.goText;
     return { id: s.id, text: testo, kind: "go", available: aperta, ...(perRequisito ?? {}), place: s.route.place };
   }
-  return { id: s.id, text: s.text, kind: "go", available: aperta, ...(perRequisito ?? {}), fallback: s.fallback, ...(s.noReturn ? { noReturn: true } : {}) };
+  return { id: s.id, text: s.text, textKey: chiaveDi(g, s), kind: "go", available: aperta, ...(perRequisito ?? {}), fallback: s.fallback, ...(s.noReturn ? { noReturn: true } : {}) };
 }
 
 /** Se degli effetti danno la morte, o una ferita che non curata uccide. */
@@ -736,19 +737,12 @@ function postaAvversario(g: Engine, avvId: string, grado: Grade): string {
   const avv = g.amb.opponents.find((a) => a.id === avvId)!;
   if (avv.danger.weapon) {
     const arma = g.amb.weapons.find((a) => a.id === avv.danger.weapon)!;
-    if (grado === 0) return `Al coperto: ${arma.name} non ti raggiunge.`;
+    if (grado === 0) return g.frasi.weaponMisses(arma.name);
     const gr = grado === 1 ? arma.inSight : arma.inTheOpen;
-    return `Se ti colpisce: ${gr === "death" ? "la vita" : gr === "mortal" ? "una ferita mortale, che può costarti la vita" : `ferita ${SEVERITY_NAMES[gr]}`} (${arma.name}).`;
+    return g.frasi.weaponHits(arma.name, gr);
   }
-  return grado === 2 ? `Se va male: ${avv.danger.social}.` : "Se va male: si chiude di più.";
+  return grado === 2 ? g.frasi.dangerStake(avv.danger.social ?? "") : g.frasi.closesMore;
 }
-
-const PAROLE: Record<string, string[]> = {
-  trust: ["non si fida di te", "ti ascolta", "si fida di te", "si fiderebbe di te a occhi chiusi"],
-  fear: ["", "ha un po' paura di te", "ha paura di te", "è terrorizzato da te"],
-  affection: ["", "ti è affezionato", "ti vuole bene", "rischierebbe per te"],
-  grudge: ["", "ce l'ha un po' con te", "ce l'ha con te", "ti odia"],
-};
 
 /** Come chi gioca vede una persona, a parole, secondo quanto la conosce (§29). */
 export function describePerson(g: Engine, p: Game, id: string): string {
@@ -756,23 +750,22 @@ export function describePerson(g: Engine, p: Game, id: string): string {
   if (!st) return "";
   const d = (x: string) => st.dim[x as keyof typeof st.dim] ?? 0;
   if (st.livello === 0) {
-    if (d("grudge") >= 2) return "ti guarda storto";
-    if (d("fear") >= 2) return "sembra temerti";
-    if (d("trust") >= 2) return "sembra fidarsi di te";
-    return "non sai ancora che cosa pensi di te";
+    if (d("grudge") >= 2) return g.frasi.atFirstSight.grudge;
+    if (d("fear") >= 2) return g.frasi.atFirstSight.fear;
+    if (d("trust") >= 2) return g.frasi.atFirstSight.trust;
+    return g.frasi.atFirstSight.unknown;
   }
   const parti: string[] = [];
-  for (const k of ["trust", "affection", "fear", "grudge"]) {
+  const f = !!g.storia.people.find((x) => x.id === id)?.feminine;
+  for (const k of ["trust", "affection", "fear", "grudge"] as const) {
     if (!(k in st.dim)) continue;
-    const w = PAROLE[k][Math.max(0, Math.min(3, d(k)))];
+    const w = g.frasi.bond(k, Math.max(0, Math.min(3, d(k))) as 0 | 1 | 2 | 3, f);
     if (w) parti.push(w);
   }
   const deb = d("debt");
-  if (deb > 0) parti.push(deb === 1 ? "ti deve un favore" : `ti deve ${deb} favori`);
-  if (deb < 0) parti.push(deb === -1 ? "gli devi un favore" : `gli devi ${-deb} favori`);
-  if (st.livello >= 2 && tradirebbe(g, p, id)) parti.push("ti tradirebbe, se potesse");
-  const f = g.storia.people.find((x) => x.id === id)?.feminine;
-  return f ? parti.join(", ").replace(/affezionato/g, "affezionata").replace(/terrorizzato/g, "terrorizzata") : parti.join(", ");
+  if (deb) parti.push(g.frasi.favors(deb));
+  if (st.livello >= 2 && tradirebbe(g, p, id)) parti.push(g.frasi.wouldBetray);
+  return parti.join(", ");
 }
 
 function statoVista(g: Engine, p: Game): View["status"] {
@@ -781,9 +774,9 @@ function statoVista(g: Engine, p: Game): View["status"] {
   return {
     hours: p.ora,
     period: mom.name,
-    deadlines: g.storia.deadlines.map((s) => `${s.name}: ${p.scadenze[s.id]} su ${s.boxes}`),
-    strains: g.amb.strains.map((l) => `${l.name}: ${l.stages[p.logorio[l.id].stadio - 1]}`),
-    wounds: p.ferite.map((f) => `${f.nome} (${SEVERITY_NAMES[f.gravita]})`),
+    deadlines: g.storia.deadlines.map((s) => g.frasi.counted(s.name, p.scadenze[s.id], s.boxes)),
+    strains: g.amb.strains.map((l) => g.frasi.valued(l.name, l.stages[p.logorio[l.id].stadio - 1])),
+    wounds: p.ferite.map((f) => g.frasi.woundStatus(f.nome, g.frasi.severities[f.gravita])),
     moods: p.statiAnimo.map((s) => g.amb.moods.find((x) => x.id === s.id)?.name ?? s.id),
     traceHere: p.traccia[luogo.zone] ?? 0,
     here: proprietaAttive(g, p).filter((x) => !x.annullata).map((x) => x.def.name),
@@ -791,9 +784,9 @@ function statoVista(g: Engine, p: Game): View["status"] {
       .filter((s) => valoreDi(g, p, s.id).id !== s.initial)
       .map((s) => {
         const ore = p.mondo[s.id]?.ore;
-        return `${s.name.charAt(0).toUpperCase()}${s.name.slice(1)}: ${valoreDi(g, p, s.id).name}${ore ? `, ancora ${nomeOre(g, ore)}` : ""}`;
+        return g.frasi.worldStatus(s.name, valoreDi(g, p, s.id).name, ore ? nomeOre(g, ore) : undefined);
       }),
-    items: Object.entries(p.cose).filter(([, n]) => n > 0).map(([id, n]) => ({ id, name: nomeVisto(g, p, id), count: n, slots: postiDi(g, id), state: p.statoCose[id] ? STATI_COSA[p.statoCose[id]] : undefined })),
+    items: Object.entries(p.cose).filter(([, n]) => n > 0).map(([id, n]) => ({ id, name: nomeVisto(g, p, id), count: n, slots: postiDi(g, id), state: p.statoCose[id] ? g.frasi.itemStates[p.statoCose[id]] : undefined })),
     ...(g.amb.slots ? { slots: { used: occupati(g, p), capacity: capienza(g, p) } } : {}),
     keywords: Object.keys(p.fatti).map((f) => nomeFatto(g, f)),
     clues: Object.entries(p.notizie).map(([id, stato]) => {
@@ -815,19 +808,18 @@ function statoVista(g: Engine, p: Game): View["status"] {
       return {
         id,
         name: nomePersona(g, id),
-        skills: Object.entries(def.skills).map(([k, v]) => `${capDi(g, k).name}: ${nomeLivello(g, v, id)}`),
+        skills: Object.entries(def.skills).map(([k, v]) => g.frasi.valued(capDi(g, k).name, nomeLivello(g, v, id))),
         traits: def.traits.map((t) => g.amb.traits.find((x) => x.id === t)?.name ?? t),
-        wounds: c.ferite.map((f) => `${f.nome} (${SEVERITY_NAMES[f.gravita]})`),
+        wounds: c.ferite.map((f) => g.frasi.woundStatus(f.nome, g.frasi.severities[f.gravita])),
         items: Object.entries(c.cose ?? {}).filter(([, n]) => n > 0).map(([x]) => nomeVisto(g, p, x)),
       };
     }),
     lies: (g.storia.lies ?? []).filter((b) => p.bugie[b.id]).map((b) => {
-      const chi = maiuscola(nomePersonaInFrase(g, b.person));
-      const femminile = g.storia.people.find((x) => x.id === b.person)?.feminine;
-      return p.bugie[b.id] === "creduta" ? `${chi} crede ${b.text}` : `${chi} ha scoperto che ${femminile ? "le" : "gli"} hai mentito: non è vero ${b.text}`;
+      const chi = nomePersonaInFrase(g, b.person);
+      return p.bugie[b.id] === "creduta" ? g.frasi.believesLie(chi, b.text) : g.frasi.foundLie(chi, b.text, femminile(g, b.person));
     }),
-    skills: g.amb.skills.map((c) => `${c.name}: ${NOMI_LIVELLO[p.livelli[c.id] ?? 0]}`),
-    protections: Object.entries(p.protezioni).map(([id, s]) => `${g.amb.protections.find((x) => x.id === id)?.name ?? id}: ${STATI_COSA[s]}`),
+    skills: g.amb.skills.map((c) => g.frasi.valued(c.name, g.frasi.level(p.livelli[c.id] ?? 0))),
+    protections: Object.entries(p.protezioni).map(([id, s]) => g.frasi.valued(g.amb.protections.find((x) => x.id === id)?.name ?? id, g.frasi.itemStates[s])),
   };
 }
 
@@ -890,35 +882,32 @@ export function tuttoPossibile(g: Engine, pr: Check, grado: Grade): boolean {
 /** Le possibilità del Quasi, con quello che costano (§28.3). */
 function scelteQuasi(g: Engine, p: Game): ChoiceView[] {
   const q = p.quasi!;
-  const su = (gr: Grade) => (gr < 2 ? "+1 Traccia e il prezzo" : "+1 Traccia e il rovescio");
-  const segno = (gr: Grade) => (gr === 0 ? "niente" : "+1 Traccia");
+  const f = g.frasi;
+  const segno = (gr: Grade) => (gr === 0 ? f.costNothing : f.costTrace);
   if (q.tipo === "difesa") {
     const avv = g.amb.opponents.find((a) => a.id === p.confronto?.avversario);
     return [
-      { id: "almost:graze", text: "Il colpo mi prende di striscio", kind: "almost", available: true, cost: "la ferita dell'arma, un grado più lieve" },
-      { id: "almost:loseGround", text: avv?.loss?.text ?? "Mi scanso, e perdo terreno", kind: "almost", available: true, cost: avv?.loss ? "nessuna ferita" : "nessuna ferita, +1 Traccia" },
+      { id: "almost:graze", text: f.graze, kind: "almost", available: true, cost: f.grazeCost },
+      { id: "almost:loseGround", text: avv?.loss?.text ?? f.loseGround, textKey: chiaveDi(g, avv?.loss), kind: "almost", available: true, cost: f.loseGroundCost(!avv?.loss) },
     ];
   }
   const out: ChoiceView[] = [];
-  const tutto = q.tipo === "prova" ? "Prendo tutto, e pago quello che costa" : q.tipo === "debole" ? "Lo scopro, anche se mi espongo di più" : "Insisto, anche se mi espongo di più";
+  const tutto = q.tipo === "prova" ? f.takeAll : q.tipo === "debole" ? f.takeAllWeak : f.takeAllTalk;
   // Il prezzo scritto dall'autore si legge prima di scegliere: senza, il Quasi si sceglie al buio (§28.3).
   const pr = q.tipo === "prova" ? (scenaDi(g, q.scena).choices ?? []).find((x) => x.id === q.scelta)!.check! : undefined;
-  const prezzo = pr?.price ? `+1 Traccia e il prezzo: ${pr.price.text}` : "+1 Traccia e il prezzo";
-  if (!pr || tuttoPossibile(g, pr, q.grado)) out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? (q.grado < 2 ? prezzo : su(q.grado)) : `+1 Traccia, e da qui in poi sei ${GRADE_NAMES_LOWER[Math.min(2, q.grado + 1)]}` });
+  const prezzo = f.costPrice(pr?.price?.text);
+  if (!pr || tuttoPossibile(g, pr, q.grado)) out.push({ id: "almost:all", text: tutto, kind: "almost", available: true, cost: pr ? (q.grado < 2 ? prezzo : f.costReversal) : f.costExposed(Math.min(2, q.grado + 1) as Grade) });
   if (pr) {
     const meta = testoMeta(g, scenaDi(g, q.scena), pr);
-    if (meta) out.push({ id: "almost:half", text: `Mi accontento della metà: ${meta}`, kind: "almost", available: true, cost: q.grado === 2 ? prezzo : segno(q.grado) });
+    if (meta) out.push({ id: "almost:half", text: f.takeHalf(meta), kind: "almost", available: true, cost: q.grado === 2 ? prezzo : segno(q.grado) });
   }
-  const impari = q.tipo === "prova" ? "scopri qualcosa sull'ostacolo · " : "";
-  out.push({ id: "almost:giveUp", text: "Lascio perdere, prima che qualcuno se ne accorga", kind: "almost", available: true, cost: `${impari}${segno(q.grado)}` });
+  out.push({ id: "almost:giveUp", text: f.giveUp, kind: "almost", available: true, cost: q.tipo === "prova" ? f.learnAnd(segno(q.grado)) : segno(q.grado) });
   return out;
 }
 
 function tranquillo(g: Engine, p: Game): boolean {
   return !!luogoDi(g, p).quiet && !p.confronto;
 }
-
-const POSTI = ["nessun posto", "un posto", "due posti", "tre posti", "quattro posti", "cinque posti", "sei posti"];
 
 /** Porti più di quanto puoi: una ferita ti ha tolto un posto (§11.4). Nei confronti si pensa ad altro. */
 function sovraccarico(g: Engine, p: Game): boolean {
@@ -935,19 +924,19 @@ function sceltePosto(g: Engine, p: Game): ChoiceView[] {
     if (n <= 0 || posti === 0) continue;
     // Lasciarla deve bastare a fare posto a quella nuova.
     if (nuova && liberi + posti < postiDi(g, nuova)) continue;
-    out.push({ id: `slot:drop:${id}`, text: `Lascio qui ${nomeInFrase(g, p, id)}`, kind: "slot", available: true, cost: "resta qui: la ritrovi se torni" });
+    out.push({ id: `slot:drop:${id}`, text: g.frasi.dropHere(nomeInFrase(g, p, id)), kind: "slot", available: true, cost: g.frasi.dropCost });
   }
   for (const c of Object.keys(p.compagni)) {
     const nome = nomePersona(g, c);
     if (nuova) {
-      if (ciSta(g, p, nuova, c)) out.push({ id: `slot:give:${c}`, text: `Do ${nomeInFrase(g, p, nuova)} a ${nome}`, kind: "slot", available: true });
+      if (ciSta(g, p, nuova, c)) out.push({ id: `slot:give:${c}`, text: g.frasi.giveTo(nomeInFrase(g, p, nuova), nome), kind: "slot", available: true });
       continue;
     }
     for (const [id, n] of Object.entries(p.cose)) {
-      if (n > 0 && postiDi(g, id) > 0 && ciSta(g, p, id, c)) out.push({ id: `slot:give:${c}:${id}`, text: `Do ${nomeInFrase(g, p, id)} a ${nome}`, kind: "slot", available: true });
+      if (n > 0 && postiDi(g, id) > 0 && ciSta(g, p, id, c)) out.push({ id: `slot:give:${c}:${id}`, text: g.frasi.giveTo(nomeInFrase(g, p, id), nome), kind: "slot", available: true });
     }
   }
-  if (nuova) out.push({ id: "slot:none", text: `Non prendo ${nomeInFrase(g, p, nuova)}`, kind: "slot", available: true });
+  if (nuova) out.push({ id: "slot:none", text: g.frasi.dontTake(nomeInFrase(g, p, nuova)), kind: "slot", available: true });
   return out;
 }
 
@@ -955,16 +944,16 @@ function sceltePosto(g: Engine, p: Game): ChoiceView[] {
 function scelteAutomatiche(g: Engine, p: Game, scena: Scene): ChoiceView[] {
   const out: ChoiceView[] = [];
   if (p.ritento && p.ritento.verso === scena.id && p.ritento.scena !== scena.id) {
-    out.push({ id: "retry", text: `Ci riprovo (mi costa ${nomeOre(g, 1)})`, kind: "retry", available: true, retries: p.ritento.scelta });
+    out.push({ id: "retry", text: g.frasi.retry(nomeOre(g, 1)), kind: "retry", available: true, retries: p.ritento.scelta });
   }
   if (tranquillo(g, p)) {
     for (const d of g.storia.deductions) {
       if (p.notizie[d.clue]) continue;
-      if (d.from.every((x) => p.notizie[x] && p.notizie[x] !== "smentita")) out.push({ id: `deduce:${d.id}`, text: `Metto insieme quello che so (${nomeOre(g, 1)})`, kind: "deduce", available: true });
+      if (d.from.every((x) => p.notizie[x] && p.notizie[x] !== "smentita")) out.push({ id: `deduce:${d.id}`, text: g.frasi.putTogether(nomeOre(g, 1)), kind: "deduce", available: true });
     }
     for (const c of g.storia.beliefs) {
       if (p.convinzioni[c.id] !== "salda") continue;
-      if (c.doubtedBy.some((x) => p.notizie[x] && p.notizie[x] !== "smentita")) out.push({ id: `rethink:${c.id}`, text: `Ci ripenso: «${c.text}» (${nomeOre(g, 1)})`, kind: "rethink", available: true });
+      if (c.doubtedBy.some((x) => p.notizie[x] && p.notizie[x] !== "smentita")) out.push({ id: `rethink:${c.id}`, text: g.frasi.rethink(c.text, nomeOre(g, 1)), kind: "rethink", available: true });
     }
   }
   const buio = proprietaAttive(g, p).some((x) => x.def.cancelledBy && !x.annullata);
@@ -972,16 +961,16 @@ function scelteAutomatiche(g: Engine, p: Game, scena: Scene): ChoiceView[] {
     if (haCosa(p, c.item)) continue;
     // Accendere una luce ha senso solo dove qualcosa la luce annulla: il buio.
     if (g.storia.items.find((o) => o.id === c.item)?.properties?.includes("luce") && !buio) continue;
-    if (c.from.every((x) => usa(g, p, x))) out.push({ id: `combine:${c.id}`, text: c.hours > 0 ? `${c.text} (${nomeOre(g, c.hours)})` : c.text, kind: "combine", available: true });
+    if (c.from.every((x) => usa(g, p, x))) out.push({ id: `combine:${c.id}`, text: c.hours > 0 ? g.frasi.withHours(c.text, nomeOre(g, c.hours)) : c.text, textKey: chiaveDi(g, c), kind: "combine", available: true });
   }
   // Le cose che vedi qui (§7.3): prenderle non costa tempo, costa posto.
   for (const { cosa } of coseQui(g, p)) {
     const forza = forzaPer(g, p, cosa);
     const posti = postiDi(g, cosa);
-    const costa = !ciSta(g, p, cosa) ? "non hai posto: dovrai lasciare qualcosa qui" : posti > 0 ? `occupa ${POSTI[posti] ?? `${posti} posti`}` : undefined;
+    const costa = !ciSta(g, p, cosa) ? g.frasi.noRoomCost : posti > 0 ? g.frasi.occupies(posti) : undefined;
     out.push({
       id: `take:${cosa}`,
-      text: `Prendo ${nomeInFrase(g, p, cosa)}`,
+      text: g.frasi.take(nomeInFrase(g, p, cosa)),
       kind: "take",
       available: forza.ok,
       ...(forza.ok ? {} : { requiresText: forza.manca, closedBy: "strength" as const }),
@@ -996,16 +985,6 @@ function scelteAutomatiche(g: Engine, p: Game, scena: Scene): ChoiceView[] {
 // Le domande per argomento (§31)
 // ---------------------------------------------------------------------------
 
-const NON_SA = "«Non ne so niente.»";
-
-/** «a Bressan», «al capitano Serra», «alla lavandaia»: la preposizione si unisce all'articolo. */
-function aChi(g: Engine, id: string): string {
-  const n = nomePersonaInFrase(g, id);
-  const art: Array<[RegExp, string]> = [[/^il /, "al "], [/^lo /, "allo "], [/^la /, "alla "], [/^l'/, "all'"], [/^i /, "ai "], [/^gli /, "agli "], [/^le /, "alle "]];
-  for (const [re, a] of art) if (re.test(n)) return n.replace(re, a);
-  return `a ${n}`;
-}
-
 /** Gli argomenti che hai: quelli di almeno una notizia che sai (§31). */
 function argomentiTuoi(g: Engine, p: Game): string[] {
   return (g.storia.topics ?? []).filter((a) => g.storia.clues.some((n) => n.topic === a.id && p.notizie[n.id])).map((a) => a.id);
@@ -1016,14 +995,14 @@ function argomentiTuoi(g: Engine, p: Game): string[] {
  * si fida abbastanza; altrimenti la sua versione per chi non si fida, oppure che non lo sa.
  * La chiave dice quale risposta è: la domanda torna fra le scelte solo quando cambia.
  */
-export function rispostaDi(g: Engine, p: Game, persona: string, argomento: string): { chiave: string; testo: string; effetti: Effect[]; come: "full" | "guarded" | "dontKnow" } {
+export function rispostaDi(g: Engine, p: Game, persona: string, argomento: string): { chiave: string; testo: string; effetti: Effect[]; come: "full" | "guarded" | "dontKnow"; textKey?: string } {
   const def = g.storia.people.find((x) => x.id === persona)!;
-  const nonSa = { chiave: "non sa", testo: def.dontKnow ?? NON_SA, effetti: [], come: "dontKnow" as const };
+  const nonSa = { chiave: "non sa", testo: def.dontKnow ?? g.frasi.dontKnow, effetti: [], come: "dontKnow" as const, ...(def.dontKnow ? { textKey: chiaveDi(g, def, "dontKnow") } : {}) };
   const i = (def.answers ?? []).findIndex((r) => r.topic === argomento && (!r.if || holds(g, p, r.if)));
   if (i < 0) return nonSa;
   const r = def.answers![i];
-  if (dim(p, persona, "trust") >= (r.trust ?? 2)) return { chiave: String(i), testo: r.text, effetti: r.effects ?? [], come: "full" };
-  if (r.guarded) return { chiave: `${i}:meno`, testo: r.guarded.text, effetti: r.guarded.effects ?? [], come: "guarded" };
+  if (dim(p, persona, "trust") >= (r.trust ?? 2)) return { chiave: String(i), testo: r.text, effetti: r.effects ?? [], come: "full", textKey: chiaveDi(g, r) };
+  if (r.guarded) return { chiave: `${i}:meno`, testo: r.guarded.text, effetti: r.guarded.effects ?? [], come: "guarded", textKey: chiaveDi(g, r.guarded) };
   return nonSa;
 }
 
@@ -1037,7 +1016,7 @@ function domande(g: Engine, p: Game): ChoiceView[] {
     for (const a of argomenti) {
       const arg = g.storia.topics!.find((y) => y.id === a)!;
       if (arg.person === x.id || p.chiesti[`${x.id}:${a}`] === rispostaDi(g, p, x.id, a).chiave) continue;
-      out.push({ id: `ask:${x.id}:${a}`, text: `Chiedo ${aChi(g, x.id)} ${arg.text}`, kind: "ask", available: true, person: x.id, topic: a });
+      out.push({ id: `ask:${x.id}:${a}`, text: g.frasi.ask(nomePersonaInFrase(g, x.id), arg.text), kind: "ask", available: true, person: x.id, topic: a });
     }
   }
   return out;
@@ -1050,7 +1029,7 @@ function prendiDaTerra(g: Engine, p: Game, id: string, eventi: Event[]): void {
   delete p.posate[p.scena][id];
   p.cose[id] = (p.cose[id] ?? 0) + n;
   delete p.prende;
-  eventi.push({ kind: "item", text: `Prendi: ${nomeInFrase(g, p, id)}.`, data: datiCosa(g, p, id, "taken", n) });
+  eventi.push({ kind: "item", text: g.frasi.itemTaken(nomeInFrase(g, p, id)), data: datiCosa(g, p, id, "taken", n) });
 }
 
 /** La scelta di chi gioca quando non ha posto (§7.3). */
@@ -1085,7 +1064,7 @@ function risolviPosto(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     delete p.prende;
   }
   c.cose[cosa] = (c.cose[cosa] ?? 0) + n;
-  eventi.push({ kind: "item", text: `${nomePersona(g, a)} porta per te: ${nomeInFrase(g, p, cosa)}.`, data: datiCosa(g, p, cosa, "carried", n, { companion: a }) });
+  eventi.push({ kind: "item", text: g.frasi.itemCarriedBy(nomePersona(g, a), nomeInFrase(g, p, cosa)), data: datiCosa(g, p, cosa, "carried", n, { companion: a }) });
   return resta;
 }
 
@@ -1101,7 +1080,7 @@ export function view(g: Engine, p: Game): View {
   if (!p.finita && scena.confrontation && p.confronto) {
     const c = p.confronto;
     const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
-    confronto = { opponent: avv.name, opponentId: avv.id, nature: avv.nature === "advances" ? "chi avanza" : "chi si chiude", cover: nomeGrado(c.esposizione), grade: c.esposizione, window: c.esposizione === 2 && !c.inDifesa, defending: c.inDifesa };
+    confronto = { opponent: avv.name, opponentId: avv.id, nature: g.frasi.nature[avv.nature], cover: g.frasi.grades[c.esposizione], grade: c.esposizione, window: c.esposizione === 2 && !c.inDifesa, defending: c.inDifesa };
   }
 
   if (p.finita) {
@@ -1109,17 +1088,17 @@ export function view(g: Engine, p: Game): View {
   } else if (p.quasi) {
     const q = p.quasi;
     const azione = g.scene.get(q.scena)?.choices?.find((x) => x.id === q.scelta)?.text ?? q.scelta;
-    sospeso = { kind: "almost", text: "Ti è mancato poco. Scegli tu come va a finire.", check: { scene: q.scena, choice: q.scelta, action: azione, grade: q.grado } };
+    sospeso = { kind: "almost", text: g.frasi.almostPending, check: { scene: q.scena, choice: q.scelta, action: azione, grade: q.grado } };
     scelte.push(...scelteQuasi(g, p));
   } else if (p.ripensa) {
     const c = g.storia.beliefs.find((x) => x.id === p.ripensa)!;
-    sospeso = { kind: "rethink", text: `Ci ripensi: «${c.text}»` };
-    scelte.push({ id: "rethink:letGo", text: c.letGo.text, kind: "rethink", available: true });
-    scelte.push({ id: "rethink:keep", text: c.keep.text, kind: "rethink", available: true });
+    sospeso = { kind: "rethink", text: g.frasi.rethinkPending(c.text) };
+    scelte.push({ id: "rethink:letGo", text: c.letGo.text, textKey: chiaveDi(g, c.letGo), kind: "rethink", available: true });
+    scelte.push({ id: "rethink:keep", text: c.keep.text, textKey: chiaveDi(g, c.keep), kind: "rethink", available: true });
   } else if (p.prende || sovraccarico(g, p)) {
     sospeso = p.prende
-      ? { kind: "slot", text: `Non hai più posto per ${nomeInFrase(g, p, p.prende.cosa)}. Che cosa fai?` }
-      : { kind: "slot", text: `Non riesci a portare tutto: occupi ${occupati(g, p)} posti, e adesso ne hai ${capienza(g, p)}. Che cosa lasci qui?` };
+      ? { kind: "slot", text: g.frasi.noRoomPending(nomeInFrase(g, p, p.prende.cosa)) }
+      : { kind: "slot", text: g.frasi.tooMuchPending(occupati(g, p), capienza(g, p)) };
     scelte.push(...sceltePosto(g, p));
   } else if (scena.confrontation && p.confronto) {
     const c = p.confronto;
@@ -1128,31 +1107,31 @@ export function view(g: Engine, p: Game): View {
       for (const capId of g.amb.defense) {
         const cap = capDi(g, capId);
         const imp = impedimento(g, p, capId);
-        const quadro = checkFrame(g, p, { azione: `Mi difendo (${cap.name})`, capacita: capId, soglia: avv.defenseThreshold!, posta: postaAvversario(g, avv.id, c.ultimoGrado), mortale: armaUccide(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: "il grado della tua ultima azione", grado: c.ultimoGrado } });
-        scelte.push({ id: `defend:${capId}`, text: `Mi difendo: ${cap.name}`, kind: "defend", available: !imp, requiresText: imp, closedBy: imp ? "wound" : undefined, frame: quadro });
+        const quadro = checkFrame(g, p, { azione: g.frasi.defendAction(cap.name), capacita: capId, soglia: avv.defenseThreshold!, posta: postaAvversario(g, avv.id, c.ultimoGrado), mortale: armaUccide(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: g.frasi.lastGrade, grado: c.ultimoGrado } });
+        scelte.push({ id: `defend:${capId}`, text: g.frasi.defendWith(cap.name), kind: "defend", available: !imp, requiresText: imp, closedBy: imp ? "wound" : undefined, frame: quadro });
       }
       // Se nessuna difesa è possibile, il colpo arriva: chi gioca lo vede e lo accetta, non resta bloccato.
       if (!scelte.some((s) => s.available)) {
-        scelte.push({ id: "takeHit", text: `Non posso difendermi: subisco il colpo. ${postaAvversario(g, avv.id, c.ultimoGrado)}`, kind: "defend", available: true });
+        scelte.push({ id: "takeHit", text: g.frasi.takeHit(postaAvversario(g, avv.id, c.ultimoGrado)), kind: "defend", available: true });
       }
     } else if (c.esposizione === 2) {
-      for (const f of scena.confrontation.endings) scelte.push({ id: `end:${f.id}`, text: f.text, kind: "window", available: true, ...(f.noReturn ? { noReturn: true } : {}) });
+      for (const f of scena.confrontation.endings) scelte.push({ id: `end:${f.id}`, text: f.text, textKey: chiaveDi(g, f), kind: "window", available: true, ...(f.noReturn ? { noReturn: true } : {}) });
     } else {
       for (const pd of avv.weakPoints) {
         const aperta = !pd.requires || holds(g, p, pd.requires);
         if (!aperta && !pd.requiresText) continue;
         const imp = impedimento(g, p, pd.skill);
-        const posta = `${postaAvversario(g, avv.id, 2)} Se riesci, lo scopri di ${pd.grades === 1 ? "un grado" : "due gradi"}.`;
+        const posta = g.frasi.weakPointStake(postaAvversario(g, avv.id, 2), pd.grades);
         const quadro = checkFrame(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta, mortale: armaUccide(g, avv.id, 2), chiave: `${scena.id}:debole:${pd.id}` });
-        scelte.push({ id: `weak:${pd.id}`, text: pd.text, kind: "check", available: aperta && !imp, requiresText: aperta ? imp : pd.requiresText, closedBy: !aperta ? "requirement" : imp ? "wound" : undefined, frame: quadro });
+        scelte.push({ id: `weak:${pd.id}`, text: pd.text, textKey: chiaveDi(g, pd), kind: "check", available: aperta && !imp, requiresText: aperta ? imp : pd.requiresText, closedBy: !aperta ? "requirement" : imp ? "wound" : undefined, frame: quadro });
       }
       const parl = scena.confrontation.talk;
       if (parl && !c.parlato) {
         const aperta = !parl.requires || holds(g, p, parl.requires);
-        const quadro = checkFrame(g, p, { azione: parl.text, capacita: parl.skill, soglia: parl.threshold, persona: avv.person, posta: "Se non riesci, questa porta si chiude per tutto il confronto.", chiave: `${scena.id}:parlare`, unColpoSolo: true, esitoRiesci: parl.success });
-        scelte.push({ id: "talk", text: parl.text, kind: "talk", available: aperta, requiresText: aperta ? undefined : parl.requiresText, closedBy: aperta ? undefined : "requirement", frame: quadro });
+        const quadro = checkFrame(g, p, { azione: parl.text, capacita: parl.skill, soglia: parl.threshold, persona: avv.person, posta: g.frasi.talkStake, chiave: `${scena.id}:parlare`, unColpoSolo: true, esitoRiesci: parl.success });
+        scelte.push({ id: "talk", text: parl.text, textKey: chiaveDi(g, parl), kind: "talk", available: aperta, requiresText: aperta ? undefined : parl.requiresText, closedBy: aperta ? undefined : "requirement", frame: quadro });
       }
-      scelte.push({ id: "leave", text: scena.confrontation.leave.text, kind: "leave", available: true, fallback: true });
+      scelte.push({ id: "leave", text: scena.confrontation.leave.text, textKey: chiaveDi(g, scena.confrontation.leave), kind: "leave", available: true, fallback: true });
     }
   } else {
     scelte.push(...scelteAutomatiche(g, p, scena).filter((s) => s.id === "retry"));
@@ -1161,7 +1140,7 @@ export function view(g: Engine, p: Game): View {
   }
 
   return {
-    scene: { id: scena.id, title: scena.title, text: testoDi(g, p, scena.text), place: luogo.name, period: mom.name, presentation: scena.presentation },
+    scene: { id: scena.id, title: scena.title, titleKey: chiaveDi(g, scena, "title")!, text: testoDi(g, p, scena.text), textKeys: chiaviDelTesto(g, p, scena), place: luogo.name, period: mom.name, presentation: scena.presentation },
     status: statoVista(g, p),
     memory: memoriaVista(g, p),
     confrontation: confronto,
@@ -1171,29 +1150,34 @@ export function view(g: Engine, p: Game): View {
   };
 }
 
+/** Come si dicono, nella lingua in cui si gioca, i valori fissi della vista e degli eventi: le fasce, i gradi, la gravità, i livelli. */
+export function wordsOf(g: Engine): Pick<Phrases, "language" | "bands" | "grades" | "severities" | "itemStates" | "dimensions"> & { levels: [string, string, string, string] } {
+  const { language, bands, grades, severities, itemStates, dimensions, level } = g.frasi;
+  return { language, bands, grades, severities, itemStates, dimensions, levels: [level(0), level(1), level(2), level(3)] };
+}
+
 // ---------------------------------------------------------------------------
 // Agire
 // ---------------------------------------------------------------------------
 
 /** Tira i dadi di una prova. `chi` dice con quale capacità, e quale compagno la fa. */
-function tira(p: Game, q: Frame, chi: { skill: string; actor?: string }, eventi: Event[]): Band {
+function tira(g: Engine, p: Game, q: Frame, chi: { skill: string; actor?: string }, eventi: Event[]): Band {
   const r = q.odds;
   const t = rollTwoDice(p.rng);
   p.rng = t.stato;
   const totale = t.totale + r.bonus;
   const margine = totale - r.threshold;
   const f = bandOf(margine);
-  const b = r.bonus >= 0 ? `+ ${r.bonus}` : `− ${-r.bonus}`;
   eventi.push({
     kind: "roll",
-    text: `${q.action}: ${t.dadi[0]} + ${t.dadi[1]} ${b} = ${totale} contro ${r.threshold}. ${BAND_NAMES[f]}, ${GRADE_NAMES[q.grade].toLowerCase()}.`,
+    text: g.frasi.rolled(q.action, t.dadi, r.bonus, totale, r.threshold, f, q.grade),
     data: { dice: t.dadi, bonus: r.bonus, total: totale, threshold: r.threshold, margin: margine, band: f, grade: q.grade, action: q.action, ...chi },
   });
   return f;
 }
 
-function esito(eventi: Event[], fascia: Band, grado: Grade, result: OutcomeData["result"], come: string): void {
-  eventi.push({ kind: "outcome", text: `${BAND_NAMES[fascia]}, ${GRADE_NAMES_LOWER[grado]}: ${come}.`, data: { band: fascia, grade: grado, result, how: come } });
+function esito(g: Engine, eventi: Event[], fascia: Band, grado: Grade, result: OutcomeData["result"], come: string): void {
+  eventi.push({ kind: "outcome", text: g.frasi.outcome(fascia, grado, come), data: { band: fascia, grade: grado, result, how: come } });
 }
 
 function consumaPreparazioni(g: Engine, p: Game): void {
@@ -1204,9 +1188,7 @@ function mostraCrescita(g: Engine, p: Game, capacita: string, tentativi: number,
   const prima = p.primaVolta[capacita];
   if (prima === undefined) p.primaVolta[capacita] = { tentativi, fascia };
   else {
-    const nome = capDi(g, capacita).name;
-    const t = (n: number) => (n === 1 ? "al primo tentativo" : `al tentativo numero ${n}`);
-    eventi.push({ kind: "growth", text: `${nome}: ${BAND_NAMES[fascia].toLowerCase()}, ${t(tentativi)}. La prima volta: ${BAND_NAMES[prima.fascia].toLowerCase()}, ${t(prima.tentativi)}.`, data: { change: "compared", skill: capacita, attempts: tentativi, band: fascia, first: { attempts: prima.tentativi, band: prima.fascia } } });
+    eventi.push({ kind: "growth", text: g.frasi.compared(capDi(g, capacita).name, fascia, tentativi, prima.fascia, prima.tentativi), data: { change: "compared", skill: capacita, attempts: tentativi, band: fascia, first: { attempts: prima.tentativi, band: prima.fascia } } });
   }
 }
 
@@ -1216,7 +1198,7 @@ function costoOttenuto(g: Engine, p: Game, grado: Grade, pr: Check | undefined, 
   if (grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
   if (grado === 2) {
     if (pr?.price) {
-      eventi.push({ kind: "price", text: `Il prezzo: ${pr.price.text}`, data: { price: "written", ...dove } });
+      eventi.push({ kind: "price", text: g.frasi.price(pr.price.text), textKey: chiaveDi(g, pr.price), data: { price: "written", ...dove } });
       tempo += applica(g, p, pr.price.effects, eventi);
     } else tempo += prezzoPredefinito(g, p, eventi);
   }
@@ -1244,10 +1226,10 @@ function dopoAiuto(g: Engine, p: Game, pr: Check, rovesciata: boolean, eventi: E
   const [tipo, chi] = (modo ?? "").split(":");
   const aiutante = tipo === "help" ? chi : pr.helper;
   if (aiutante && puoAiutare(p, aiutante)) {
-    cambiaPersona(g, p, aiutante, { debt: -1 }, eventi, "ti ha aiutato", { because: "helped" });
-    if (rovesciata) cambiaPersona(g, p, aiutante, { grudge: 1 }, eventi, "ci è finito dentro con te", { because: "dragged" });
+    cambiaPersona(g, p, aiutante, { debt: -1 }, eventi, g.frasi.because.helped, { because: "helped" });
+    if (rovesciata) cambiaPersona(g, p, aiutante, { grudge: 1 }, eventi, g.frasi.because.dragged, { because: "dragged" });
   }
-  if (tipo === "by" && rovesciata) cambiaPersona(g, p, chi, { grudge: 1 }, eventi, "ha pagato al posto tuo", { because: "paid" });
+  if (tipo === "by" && rovesciata) cambiaPersona(g, p, chi, { grudge: 1 }, eventi, g.frasi.because.paid, { because: "paid" });
 }
 
 type Uscita = { verso: string; tempo: number };
@@ -1262,15 +1244,15 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
   const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
   p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
   const chi = { skill: cap.id, ...(attore ? { actor: attore } : {}) };
-  const fascia: Band = q.odds.noRoll ? "success" : tira(p, q, chi, eventi);
-  if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: `${s.text}: è sotto Facile, non si tira.`, data: { grade: q.grade, action: s.text, ...chi } });
+  const fascia: Band = q.odds.noRoll ? "success" : tira(g, p, q, chi, eventi);
+  if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: g.frasi.noRoll(s.text), data: { grade: q.grade, action: s.text, ...chi } });
   consumaPreparazioni(g, p);
   if (pr.oneShot) p.usate[chiave] = true;
-  if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, "l'hai minacciato", { because: "threatened" });
+  if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, g.frasi.because.threatened, { because: "threatened" });
 
   if (fascia === "almost") {
     p.quasi = { tipo: "prova", modo, scena: scena.id, scelta: s.id, grado: q.grade, capacita: cap.id, chiave };
-    esito(eventi, fascia, q.grade, "pending", "scegli tu");
+    esito(g, eventi, fascia, q.grade, "pending", g.frasi.how.pending);
     return { verso: scena.id, tempo: 0 };
   }
 
@@ -1281,7 +1263,7 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
       mostraCrescita(g, p, cap.id, p.tentativi[chiave], fascia, eventi);
     }
     delete p.tentativi[chiave];
-    esito(eventi, fascia, q.grade, "success", attore ? `${nomePersona(g, attore)} ci riesce` : "ottieni ciò che volevi");
+    esito(g, eventi, fascia, q.grade, "success", attore ? g.frasi.how.companionSuccess(nomePersona(g, attore)) : g.frasi.how.success);
     tempo += costoOttenuto(g, p, q.grade, pr, { scene: scena.id, choice: s.id }, eventi);
     if (fascia === "full") tempo -= dono(g, p, pr, s, { scene: scena.id, choice: s.id }, eventi);
     dopoAiuto(g, p, pr, false, eventi, modo);
@@ -1291,7 +1273,7 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
 
   // Non riesci: la notizia, a ogni grado (§28.4).
   let tempo = 0;
-  esito(eventi, fascia, q.grade, q.grade === 2 ? "reversal" : "failure", q.grade === 2 ? "il rovescio" : q.grade === 1 ? "non ottieni, e la scena si complica" : "non ottieni, ma impari qualcosa");
+  esito(g, eventi, fascia, q.grade, q.grade === 2 ? "reversal" : "failure", q.grade === 2 ? g.frasi.how.reversal : q.grade === 1 ? g.frasi.how.failureInSight : g.frasi.how.failureCovered);
   tempo += applica(g, p, [{ clue: pr.failure.clue }], eventi);
   for (const st of [...p.statiAnimo]) if (g.amb.moods.find((x) => x.id === st.id)?.fades.onFirstFailure) passaStatoAnimo(g, p, st.id, eventi);
   for (const id of usati) if (g.storia.items.find((o) => o.id === id)?.fragile) rompi(g, p, id, eventi);
@@ -1314,18 +1296,18 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
 /** Il dono di In pieno (§28.1). Restituisce le ore risparmiate. */
 function dono(g: Engine, p: Game, pr: Check, s: Choice, dove: { scene: string; choice: string }, eventi: Event[]): number {
   if (pr.bonus) {
-    eventi.push({ kind: "bonus", text: `In più: ${pr.bonus.text}`, data: { bonus: "written", ...dove } });
+    eventi.push({ kind: "bonus", text: g.frasi.bonus(pr.bonus.text), textKey: chiaveDi(g, pr.bonus), data: { bonus: "written", ...dove } });
     applica(g, p, pr.bonus.effects, eventi);
     return 0;
   }
   if (!p.notizie[pr.failure.clue]) {
-    eventi.push({ kind: "bonus", text: "In più: vedi anche ciò che avresti scoperto non riuscendo.", data: { bonus: "clue" } });
+    eventi.push({ kind: "bonus", text: g.frasi.bonusClue, data: { bonus: "clue" } });
     applica(g, p, [{ clue: pr.failure.clue }], eventi);
     return 0;
   }
   const ore = (s.effects ?? []).reduce((n, e) => n + ("time" in e ? e.time : 0), 0);
   if (ore > 0) {
-    eventi.push({ kind: "bonus", text: "In più: fai presto, e risparmi un'ora.", data: { bonus: "hour" } });
+    eventi.push({ kind: "bonus", text: g.frasi.bonusHour, data: { bonus: "hour" } });
     return 1;
   }
   return 0;
@@ -1343,13 +1325,13 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     const c = p.confronto!;
     const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
     if (id === "almost:giveUp") {
-      esito(eventi, "almost", q.grado, "giveUp", "lasci perdere");
+      esito(g, eventi, "almost", q.grado, "giveUp", g.frasi.how.giveUpFight);
       if (q.grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
       if (avv.nature === "advances") reazione(g, p, scena, false, eventi);
       return resta;
     }
     const su = Math.min(2, q.grado + 1) as Grade;
-    esito(eventi, "almost", q.grado, "all", `ci riesci, ma adesso sei ${GRADE_NAMES_LOWER[su]}`);
+    esito(g, eventi, "almost", q.grado, "all", g.frasi.how.exposed(su));
     c.ultimoGrado = su;
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     tacca(g, p, q.capacita, eventi);
@@ -1372,12 +1354,12 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     dopoAiuto(g, p, pr, q.grado === 2, eventi, q.modo);
     if (q.grado < 2) {
       // Tutto si paga come chi riesce allo scoperto: una tacca di Traccia e il prezzo (§28.3).
-      esito(eventi, "almost", q.grado, "all", "prendi tutto, e paghi il prezzo");
+      esito(g, eventi, "almost", q.grado, "all", g.frasi.how.all);
       let tempo = costoOttenuto(g, p, 2, pr, { scene: scena.id, choice: s.id }, eventi);
       tempo += applica(g, p, pr.success.effects, eventi);
       return { verso: pr.success.goTo, tempo };
     }
-    esito(eventi, "almost", q.grado, "allReversal", "prendi tutto, e arriva il rovescio lo stesso");
+    esito(g, eventi, "almost", q.grado, "allReversal", g.frasi.how.allReversal);
     const dentro = (scenaDi(g, pr.success.goTo).onEnter ?? []).filter((e) => !("time" in e));
     let tempo = applica(g, p, [...(pr.success.effects ?? []), ...dentro], eventi);
     tempo += rovescio(g, p, q.capacita, pr, usati, eventi, attore);
@@ -1386,7 +1368,7 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
   if (id === "almost:half") {
     const m = pr.half;
     if (!m) throw new Error("Questa prova non ha una metà.");
-    esito(eventi, "almost", q.grado, "half", "ti accontenti della metà");
+    esito(g, eventi, "almost", q.grado, "half", g.frasi.how.half);
     delete p.tentativi[q.chiave];
     let tempo = costoOttenuto(g, p, q.grado, pr, { scene: scena.id, choice: s.id }, eventi);
     if ("fallback" in m) {
@@ -1400,7 +1382,7 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
   }
   if (id === "almost:giveUp") {
     // Chi si ritira in tempo vede almeno quanto chi non riesce: la notizia del Non riesci (§28.3).
-    esito(eventi, "almost", q.grado, "giveUp", "lasci perdere, e scopri qualcosa sull'ostacolo");
+    esito(g, eventi, "almost", q.grado, "giveUp", g.frasi.how.giveUp);
     if (q.grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     return { verso: scena.id, tempo: applica(g, p, [{ clue: pr.failure.clue }], eventi) };
   }
@@ -1415,15 +1397,15 @@ function risolviQuasiDifesa(g: Engine, p: Game, id: string, eventi: Event[]): Us
   if (id === "almost:graze") {
     const gr = c.ultimoGrado === 1 ? arma.inSight : arma.inTheOpen;
     const lieve = ({ death: "mortal", mortal: "serious", serious: "light", light: null } as const)[gr];
-    esito(eventi, "almost", c.ultimoGrado, "graze", "il colpo ti prende di striscio");
-    if (lieve) ferisci(g, p, `un colpo di striscio (${arma.name})`, lieve, arma.hits, arma.kind, eventi, arma.scar);
-    else eventi.push({ kind: "wound", text: "Il colpo ti sfiora appena.", data: { change: "unhurt" } });
+    esito(g, eventi, "almost", c.ultimoGrado, "graze", g.frasi.how.graze);
+    if (lieve) ferisci(g, p, g.frasi.grazingBlow(arma.name), lieve, arma.hits, arma.kind, eventi, arma.scar);
+    else eventi.push({ kind: "wound", text: g.frasi.barelyTouched, data: { change: "unhurt" } });
     return resta;
   }
   if (id === "almost:loseGround") {
-    esito(eventi, "almost", c.ultimoGrado, "loseGround", "eviti la ferita, e perdi qualcosa");
+    esito(g, eventi, "almost", c.ultimoGrado, "loseGround", g.frasi.how.loseGround);
     if (avv.loss) {
-      eventi.push({ kind: "price", text: avv.loss.text, data: { price: "loss", opponent: avv.id } });
+      eventi.push({ kind: "price", text: avv.loss.text, textKey: chiaveDi(g, avv.loss), data: { price: "loss", opponent: avv.id } });
       return { verso: c.scena, tempo: applica(g, p, avv.loss.effects, eventi) };
     }
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
@@ -1437,8 +1419,8 @@ function scopri(g: Engine, p: Game, scena: Scene, gradi: number, eventi: Event[]
   const c = p.confronto!;
   const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
   c.esposizione = Math.min(2, c.esposizione + gradi) as Grade;
-  eventi.push({ kind: "confrontation", text: `${avv.name} è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "exposed" } });
-  if (c.esposizione === 2) eventi.push({ kind: "confrontation", text: "Si apre la finestra: decidi tu come finisce.", data: { opponent: avv.id, grade: c.esposizione, change: "window" } });
+  eventi.push({ kind: "confrontation", text: g.frasi.opponentIs(avv.name, c.esposizione), data: { opponent: avv.id, grade: c.esposizione, change: "exposed" } });
+  if (c.esposizione === 2) eventi.push({ kind: "confrontation", text: g.frasi.window, data: { opponent: avv.id, grade: c.esposizione, change: "window" } });
   else reazione(g, p, scena, false, eventi);
   return { verso: scena.id, tempo: 0 };
 }
@@ -1450,23 +1432,23 @@ function reazione(g: Engine, p: Game, scena: Scene, fallita: boolean, eventi: Ev
   if (avv.nature === "withdraws") {
     if (fallita && c.esposizione > c.partenza) {
       c.esposizione = (c.esposizione - 1) as Grade;
-      eventi.push({ kind: "confrontation", text: `${avv.name} si ricopre: ora è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "covered" } });
+      eventi.push({ kind: "confrontation", text: g.frasi.opponentCovers(avv.name, c.esposizione), data: { opponent: avv.id, grade: c.esposizione, change: "covered" } });
     }
     if (fallita && c.ultimoGrado === 2) {
       if (avv.danger.weapon) {
         c.inDifesa = true;
-        eventi.push({ kind: "confrontation", text: `${avv.name} ti attacca.`, data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
+        eventi.push({ kind: "confrontation", text: g.frasi.opponentAttacks(avv.name), data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
       } else if (avv.danger.social && scena.confrontation?.ifCaught) {
-        eventi.push({ kind: "confrontation", text: `${avv.name}: ${avv.danger.social}.`, data: { opponent: avv.id, grade: c.esposizione, change: "danger" } });
+        eventi.push({ kind: "confrontation", text: g.frasi.opponentDanger(avv.name, avv.danger.social), data: { opponent: avv.id, grade: c.esposizione, change: "danger" } });
         p.deviazione = scena.confrontation.ifCaught;
       }
     }
   } else {
     if (c.esposizione < 2) c.esposizione = (c.esposizione + 1) as Grade;
-    eventi.push({ kind: "confrontation", text: `${avv.name} si avvicina: ora è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "advances" } });
+    eventi.push({ kind: "confrontation", text: g.frasi.opponentAdvances(avv.name, c.esposizione), data: { opponent: avv.id, grade: c.esposizione, change: "advances" } });
     if (c.esposizione >= 1 && avv.danger.weapon) {
       c.inDifesa = true;
-      eventi.push({ kind: "confrontation", text: `${avv.name} ti è addosso e colpisce.`, data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
+      eventi.push({ kind: "confrontation", text: g.frasi.opponentStrikes(avv.name), data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
     }
   }
 }
@@ -1482,28 +1464,28 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const capId = id.slice("defend:".length);
     const v = view(g, p).choices.find((x) => x.id === id);
     if (!v || !v.available || (id !== "takeHit" && !v.frame)) throw new Error(`Difesa non disponibile: ${capId}`);
-    const f: Band = id === "takeHit" ? "failure" : tira(p, v.frame!, { skill: capId }, eventi);
+    const f: Band = id === "takeHit" ? "failure" : tira(g, p, v.frame!, { skill: capId }, eventi);
     c.inDifesa = false;
     const arma = g.amb.weapons.find((a) => a.id === avv.danger.weapon)!;
     if (c.ultimoGrado === 0) {
-      esito(eventi, f, 0, "avoided", "al coperto il colpo non ti raggiunge");
+      esito(g, eventi, f, 0, "avoided", g.frasi.how.outOfReach);
       return resta;
     }
     if (f === "full" || f === "success") {
       tacca(g, p, capId, eventi);
-      esito(eventi, f, c.ultimoGrado, "avoided", f === "full" ? "eviti il colpo, e lui resta sbilanciato" : "eviti il colpo");
+      esito(g, eventi, f, c.ultimoGrado, "avoided", f === "full" ? g.frasi.how.avoidedFull : g.frasi.how.avoided);
       aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
       if (f === "full") return scopri(g, p, scena, 1, eventi);
       return resta;
     }
     if (f === "almost") {
       p.quasi = { tipo: "difesa", scena: scena.id, scelta: id, grado: c.ultimoGrado, capacita: capId, chiave: `${scena.id}:difesa` };
-      esito(eventi, f, c.ultimoGrado, "pending", "scegli tu");
+      esito(g, eventi, f, c.ultimoGrado, "pending", g.frasi.how.pending);
       return resta;
     }
     const gr = c.ultimoGrado === 1 ? arma.inSight : arma.inTheOpen;
-    esito(eventi, f, c.ultimoGrado, "hit", "il colpo ti prende");
-    ferisci(g, p, `un colpo (${arma.name})`, gr, arma.hits, arma.kind, eventi, arma.scar);
+    esito(g, eventi, f, c.ultimoGrado, "hit", g.frasi.how.hit);
+    ferisci(g, p, g.frasi.blow(arma.name), gr, arma.hits, arma.kind, eventi, arma.scar);
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     return resta;
   }
@@ -1527,20 +1509,20 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const q = checkFrame(g, p, { azione: parl.text, capacita: parl.skill, soglia: parl.threshold, persona: avv.person, posta: "", chiave: `${scena.id}:parlare`, unColpoSolo: true });
     c.parlato = true;
     c.ultimoGrado = q.grade;
-    const f = tira(p, q, { skill: parl.skill }, eventi);
+    const f = tira(g, p, q, { skill: parl.skill }, eventi);
     consumaPreparazioni(g, p);
     if (f === "almost") {
       p.quasi = { tipo: "parlare", scena: scena.id, scelta: "talk", grado: q.grade, capacita: parl.skill, chiave: `${scena.id}:parlare` };
-      esito(eventi, f, q.grade, "pending", "scegli tu");
+      esito(g, eventi, f, q.grade, "pending", g.frasi.how.pending);
       return resta;
     }
     if (q.grade >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     if (f === "full" || f === "success") {
-      esito(eventi, f, q.grade, "success", "ti ascolta");
+      esito(g, eventi, f, q.grade, "success", g.frasi.how.listens);
       tacca(g, p, parl.skill, eventi);
       return { verso: parl.success.goTo, tempo: applica(g, p, parl.success.effects, eventi) };
     }
-    esito(eventi, f, q.grade, "failure", "non ti ascolta, e non ti ascolterà più");
+    esito(g, eventi, f, q.grade, "failure", g.frasi.how.wontListen);
     reazione(g, p, scena, true, eventi);
     return resta;
   }
@@ -1554,20 +1536,20 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const chiave = `${scena.id}:debole:${pd.id}`;
     const q = checkFrame(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta: "", chiave });
     c.ultimoGrado = q.grade;
-    const f = tira(p, q, { skill: pd.skill }, eventi);
+    const f = tira(g, p, q, { skill: pd.skill }, eventi);
     consumaPreparazioni(g, p);
     if (f === "almost") {
       p.quasi = { tipo: "debole", scena: scena.id, scelta: id, grado: q.grade, capacita: pd.skill, chiave };
-      esito(eventi, f, q.grade, "pending", "scegli tu");
+      esito(g, eventi, f, q.grade, "pending", g.frasi.how.pending);
       return resta;
     }
     if (q.grade >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     if (f === "full" || f === "success") {
       tacca(g, p, pd.skill, eventi);
-      esito(eventi, f, q.grade, "success", f === "full" ? "lo scopri più di quanto speravi" : "lo scopri");
+      esito(g, eventi, f, q.grade, "success", f === "full" ? g.frasi.how.uncoveredFull : g.frasi.how.uncovered);
       return scopri(g, p, scena, pd.grades + (f === "full" ? 1 : 0), eventi);
     }
-    esito(eventi, f, q.grade, "failure", "non lo scopri");
+    esito(g, eventi, f, q.grade, "failure", g.frasi.how.notUncovered);
     reazione(g, p, scena, true, eventi);
     return resta;
   }
@@ -1623,7 +1605,7 @@ function agisciAutomatica(g: Engine, p: Game, scena: Scene, id: string, eventi: 
   if (id === "retry") return { verso: p.ritento!.scena, tempo: 0 };
   if (id.startsWith("deduce:")) {
     const d = g.storia.deductions.find((x) => `deduce:${x.id}` === id)!;
-    eventi.push({ kind: "text", text: d.text });
+    eventi.push({ kind: "text", text: d.text, textKey: chiaveDi(g, d) });
     applica(g, p, [{ clue: d.clue }], eventi);
     return { verso: scena.id, tempo: 1 };
   }
@@ -1642,7 +1624,7 @@ function agisciAutomatica(g: Engine, p: Game, scena: Scene, id: string, eventi: 
     const persona = v.person!, argomento = v.topic!;
     const r = rispostaDi(g, p, persona, argomento);
     p.chiesti[`${persona}:${argomento}`] = r.chiave;
-    eventi.push({ kind: "answer", text: r.testo, data: { person: persona, topic: argomento, answer: r.come } });
+    eventi.push({ kind: "answer", text: r.testo, textKey: r.textKey, data: { person: persona, topic: argomento, answer: r.come } });
     return { verso: scena.id, tempo: applica(g, p, r.effetti, eventi) };
   }
   if (id.startsWith("take:")) {
@@ -1660,12 +1642,12 @@ function risolviRipensa(g: Engine, p: Game, id: string, eventi: Event[]): Uscita
   delete p.ripensa;
   if (id === "rethink:letGo") {
     delete p.convinzioni[c.id];
-    eventi.push({ kind: "belief", text: `Non ci credi più: «${c.text}»`, data: { belief: c.id, change: "letGo" } });
+    eventi.push({ kind: "belief", text: g.frasi.beliefLetGo(c.text), textKey: chiaveDi(g, c), data: { belief: c.id, change: "letGo" } });
     return { verso: p.scena, tempo: applica(g, p, c.letGo.effects, eventi) };
   }
   if (id === "rethink:keep") {
     p.convinzioni[c.id] = "in dubbio";
-    eventi.push({ kind: "belief", text: `Ci credi ancora: ${c.text}`, data: { belief: c.id, change: "kept" } });
+    eventi.push({ kind: "belief", text: g.frasi.beliefKept(c.text), textKey: chiaveDi(g, c), data: { belief: c.id, change: "kept" } });
     return { verso: p.scena, tempo: applica(g, p, c.keep.effects, eventi) };
   }
   throw new Error(`Scelta inesistente: ${id}`);

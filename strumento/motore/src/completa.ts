@@ -5,9 +5,10 @@
  */
 
 import type { Setting, Story } from "./tipi.ts";
+import { it, type Phrases } from "./lingue/it.ts";
 import { conMappa } from "./mappa.ts";
 import { conRoutine } from "./routine.ts";
 
-export function completa(amb: Setting, grezza: Story): Story {
-  return conRoutine(amb, conMappa(amb, grezza));
+export function completa(amb: Setting, grezza: Story, frasi: Phrases = it): Story {
+  return conRoutine(amb, conMappa(amb, grezza, frasi), frasi);
 }

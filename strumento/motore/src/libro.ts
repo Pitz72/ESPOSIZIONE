@@ -8,9 +8,9 @@ import type { Setting, Condition, Effect, Check, Scene, Choice, Story, Text } fr
 import { intero } from "./dadi.ts";
 import { bandsPercent } from "./dadi.ts";
 import { completa } from "./completa.ts";
-import { esplicita, nomeInFrase, presenza } from "./routine.ts";
+import { esplicita, presenza } from "./routine.ts";
+import { it } from "./lingue/it.ts";
 import { condizioni } from "./condizioni.ts";
-import { SEVERITY_NAMES } from "./stato.ts";
 
 /**
  * Il librogame non può chiedere al motore dove sta una persona: in ogni scena la condizione
@@ -110,7 +110,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   const persona = (id: string) => storia.people.find((p) => p.id === id)?.name.split(",")[0] ?? id;
   const personaInFrase = (id: string) => {
     const x = storia.people.find((y) => y.id === id);
-    return x ? nomeInFrase(x) : id;
+    return x ? it.personInSentence(x.name) : id;
   };
   // «al nostromo», «a Bressan»: la preposizione si unisce all'articolo.
   const aChi = (id: string) => {
@@ -194,7 +194,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     }
     if ("place" in c) return `sei ${[c.place].flat().map((l) => luogo(l).name).join(" o ")}`;
     if ("strain" in c) return `${logorio(c.strain).name} è almeno «${logorio(c.strain).stages[c.atLeast - 1]}»`;
-    if ("wound" in c) return `hai una ferita almeno ${SEVERITY_NAMES[c.wound]}`;
+    if ("wound" in c) return `hai una ferita almeno ${it.severities[c.wound]}`;
     if ("thread" in c) return `${storia.threads.find((f) => f.id === c.thread)?.name ?? c.thread} è almeno ${c.atLeast}`;
     if ("deadline" in c) return `«${storia.deadlines.find((x) => x.id === c.deadline)?.name ?? c.deadline}» ha almeno ${c.atLeast === 1 ? "una casella annerita" : `${NUMERI[c.atLeast] ?? c.atLeast} caselle annerite`}`;
     if ("state" in c) return statoSegnato(c.state, [c.value].flat(), true);
@@ -225,7 +225,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
     if ("trace" in e) return `${segno(e.amount)} Traccia (${e.trace === "qui" ? "questo luogo" : nomeZona(e.trace).replace(/^./, (x) => x.toLowerCase())})`;
     if ("strain" in e) return `${logorio(e.strain).name} sale di uno stadio`;
     if ("remedy" in e) return `${logorio(e.remedy).name} torna «${logorio(e.remedy).stages[0]}»`;
-    if ("wound" in e) return `ferita ${SEVERITY_NAMES[e.wound.severity]}: ${e.wound.name} (${e.wound.domain})`;
+    if ("wound" in e) return `ferita ${it.severities[e.wound.severity]}: ${e.wound.name} (${e.wound.domain})`;
     if ("heal" in e) return "la ferita più grave migliora di un grado";
     if ("deadline" in e) {
       const sc = storia.deadlines.find((x) => x.id === e.deadline);
@@ -673,7 +673,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   p();
   p(`| Arma | Se sei in vista | Se sei allo scoperto |`);
   p(`|---|---|---|`);
-  for (const ar of amb.weapons) p(`| ${ar.name} | ${SEVERITY_NAMES[ar.inSight]} | ${SEVERITY_NAMES[ar.inTheOpen]} |`);
+  for (const ar of amb.weapons) p(`| ${ar.name} | ${it.severities[ar.inSight]} | ${it.severities[ar.inTheOpen]} |`);
   p();
   p(`### Imprevisti e prezzi`);
   p();
@@ -751,7 +751,7 @@ export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
       const conf = s.confrontation;
       const avv = amb.opponents.find((x) => x.id === conf.opponent)!;
       const arma = avv.danger.weapon ? amb.weapons.find((x) => x.id === avv.danger.weapon) : undefined;
-      p(`**Confronto con ${avv.name}**: ${avv.nature === "advances" ? "chi avanza" : "chi si chiude"}, parte ${["al coperto", "in vista", "allo scoperto"][avv.cover]}. Pericolo: ${arma ? `${arma.name} (in vista: ${SEVERITY_NAMES[arma.inSight]}; allo scoperto: ${SEVERITY_NAMES[arma.inTheOpen]})${avv.defenseThreshold ? `, difesa ${SOGLIA_NOME[amb.catalog.find((x) => x.id === avv.defenseThreshold)!.threshold]}` : ""}` : `${avv.danger.social} (vai al ${n(conf.ifCaught!)})`}. Vuole ${avv.motive.wants}; smette ${avv.motive.stopsIf}; ${avv.motive.keepsWord ? "mantiene la parola" : "non mantiene la parola"}.`);
+      p(`**Confronto con ${avv.name}**: ${avv.nature === "advances" ? "chi avanza" : "chi si chiude"}, parte ${["al coperto", "in vista", "allo scoperto"][avv.cover]}. Pericolo: ${arma ? `${arma.name} (in vista: ${it.severities[arma.inSight]}; allo scoperto: ${it.severities[arma.inTheOpen]})${avv.defenseThreshold ? `, difesa ${SOGLIA_NOME[amb.catalog.find((x) => x.id === avv.defenseThreshold)!.threshold]}` : ""}` : `${avv.danger.social} (vai al ${n(conf.ifCaught!)})`}. Vuole ${avv.motive.wants}; smette ${avv.motive.stopsIf}; ${avv.motive.keepsWord ? "mantiene la parola" : "non mantiene la parola"}.`);
       p();
       const cost = (capId: string) => perMomento(amb.periods.map((m) => ({ m: m.id, v: segno(costoDi(capId, s.place, m.id, 0)).replace("+", "") })));
       for (const pd of avv.weakPoints) {

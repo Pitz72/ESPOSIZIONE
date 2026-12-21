@@ -17,7 +17,8 @@
 
 import { newGame, normalizza, type Engine, type Game } from "./stato.ts";
 import { seguiDeviazione, view } from "./motore.ts";
-import type { Band } from "./tipi.ts";
+import type { Band, Setting, Story } from "./tipi.ts";
+import { completa } from "./completa.ts";
 
 /**
  * Il formato di adesso. 1: la partita nuda, come la salvava l'app fino al 21 dicembre 2026.
@@ -58,9 +59,10 @@ const MIGRAZIONI: Record<number, (p: Game) => void> = {
 
 /** L'impronta che il formato 2 calcolava, quando le strade della mappa si chiamavano «strada:»: la storia è la stessa. */
 function improntaDiPrima(g: Engine): string {
-  const storia = structuredClone(g.storia);
+  const { amb, storia: scritta } = g.originali;
+  const storia = structuredClone(completa(amb, scritta));
   for (const s of storia.scenes) for (const c of s.choices ?? []) if (c.id.startsWith("route:")) c.id = `strada:${c.id.slice("route:".length)}`;
-  return impronta({ ...g, storia });
+  return improntaDi(amb, storia);
 }
 
 /** L'involucro del formato 2, con le chiavi italiane. */
@@ -70,7 +72,11 @@ function eInvolucroDiPrima(x: object): x is { formato: number; storia: { id: str
 
 /** L'impronta della storia e dell'ambientazione: cambia se cambia qualunque cosa. */
 export function impronta(g: Engine): string {
-  const t = JSON.stringify({ amb: g.amb, storia: g.storia });
+  // Dei dati com'erano prima di tradurli: la stessa partita si riapre in qualunque lingua (§48.5).
+  return improntaDi(g.originali.amb, completa(g.originali.amb, g.originali.storia));
+}
+function improntaDi(amb: Setting, storia: Story): string {
+  const t = JSON.stringify({ amb, storia });
   let h = 0x811c9dc5;
   for (let i = 0; i < t.length; i++) {
     h ^= t.charCodeAt(i);

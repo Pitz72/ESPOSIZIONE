@@ -12,7 +12,7 @@ import {
   load,
   newGame,
   paragraphNumbers,
-  SEVERITY_NAMES,
+  wordsOf,
   prepare,
   save as salvaPartita,
   view,
@@ -35,10 +35,11 @@ import { chiFa, CHIUSA, CLASSE_EVENTO, NOTIZIA, SOSPESO } from "./nomi.ts";
 const amb = ambJson as unknown as Setting;
 const storia = storiaJson as unknown as Story;
 const g = prepare(amb, storia);
+const PAROLE = wordsOf(g);
 const paragrafo = paragraphNumbers(storia);
 const CHIAVE = "esposizione:santa-rita:app:4";
-const GRADI = ["al coperto", "in vista", "allo scoperto"];
-const FASCE: Record<Band, string> = { full: "In pieno", success: "Riesci", almost: "Quasi", failure: "Non riesci" };
+const GRADI = [PAROLE.grades[0], PAROLE.grades[1], PAROLE.grades[2]];
+const FASCE = PAROLE.bands;
 const PARTE: Record<string, string> = { trait: "tratto", clue: "notizia", property: "luogo", bond: "legame", mood: "umore", scene: "scena", item: "cosa", help: "aiuto", wound: "ferita", strain: "logorio", catalog: "catalogo", skill: "capacità" };
 const moto = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -383,7 +384,7 @@ function disegnaScheda(v: View): void {
     .join("");
   const umori = v.status.moods.map((s) => `<li class="umore"><span>${esc(s)}</span></li>`).join("");
   const ferite = m.wounds.length
-    ? m.wounds.map((f) => `<li class="ferita" data-g="${SEVERITY_NAMES[f.severity]}"><span>${esc(f.name)}</span><b>${SEVERITY_NAMES[f.severity]}</b></li>`).join("")
+    ? m.wounds.map((f) => `<li class="ferita" data-g="${PAROLE.severities[f.severity]}"><span>${esc(f.name)}</span><b>${PAROLE.severities[f.severity]}</b></li>`).join("")
     : '<li class="vuoto">Nessuna ferita</li>';
   const prot = Object.entries(m.protections).map(([id, s]) => `<li><span>${esc(amb.protections.find((x) => x.id === id)?.name ?? id)}</span><b>${["intatta", "rovinata", "rotta"][s]}</b></li>`).join("");
   const qui = m.place;

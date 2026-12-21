@@ -4,6 +4,12 @@
  * sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta.
  */
 
+/**
+ * Parole che chi gioca legge o ascolta. Ogni testo ha una chiave ricavata dagli id (§48.5), a cui si
+ * legano la traduzione e la voce; ciò che non è di questo tipo è un id, e non si traduce.
+ */
+export type Words = string;
+
 export type Grade = 0 | 1 | 2;
 export type Value = -1 | 0 | 1;
 export type Severity = "light" | "serious" | "mortal" | "death";
@@ -72,7 +78,7 @@ export type Effect =
   | { verify: string }
   | { belief: string }
   | { removeBelief: string }
-  | { trait: string; origin?: string }
+  | { trait: string; origin?: Words }
   | { removeTrait: string }
   | { person: string; change: Partial<Record<Dimension, number>> }
   | { know: string; level: 1 | 2 }
@@ -85,12 +91,12 @@ export type Effect =
   | { trace: string; amount: number } // "qui" = la zona del luogo attuale
   | { strain: string; amount: number }
   | { remedy: string }
-  | { wound: { name: string; severity: Severity; domain: string; kind?: string; scar?: string } }
+  | { wound: { name: Words; severity: Severity; domain: string; kind?: string; scar?: string } }
   | { heal: true }
   | { time: number }
   | { thread: string; amount: number }
   /** Una scadenza avanza di tante caselle, per ciò che hai fatto: la nave salpa prima (§15.4). */
-  | { deadline: string; amount: number; text?: string }
+  | { deadline: string; amount: number; text?: Words }
   | { preparation: string }
   | { mark: string }
   /** Uno stato del mondo prende un valore (§11.4). */
@@ -111,7 +117,7 @@ export interface Shift {
   skills?: string[];
   if?: Condition;
   steps: -1 | 1;
-  text: string;
+  text: Words;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,19 +126,19 @@ export interface Shift {
 
 export interface Skill {
   id: string;
-  name: string;
+  name: Words;
   domain: string;
   base: Grade;
   floor: Grade;
   /** La frase della partenza: la prima riga del costo nel quadro. */
-  reason: string;
+  reason: Words;
 }
 
 export interface Trait {
   id: string;
-  name: string;
+  name: Words;
   /** Gli effetti detti a parole, per la scheda e per il libro. */
-  effectsText: string;
+  effectsText: Words;
   shifts?: Shift[];
   /** Il tratto del corpo che manca apre una via con un'alternativa (§6.1). */
   bodily?: boolean;
@@ -142,36 +148,36 @@ export interface Trait {
 
 export interface Property {
   id: string;
-  name: string;
+  name: Words;
   /** Quanto costa, per ambito (−1, 0, +1). */
   values: Partial<Record<string, Value>>;
   /** La frase del quadro per ogni ambito con valore diverso da zero. */
-  reasons: Partial<Record<string, string>>;
+  reasons: Partial<Record<string, Words>>;
   shifts?: Shift[];
   /** Ciò che in questo luogo non si può fare senza una condizione: leggere al buio, nuotare. */
-  needs?: Array<{ kinds: string[]; if: Condition; text: string }>;
+  needs?: Array<{ kinds: string[]; if: Condition; text: Words }>;
   /** Una condizione che annulla la proprietà: una luce accesa annulla il buio. */
-  cancelledBy?: { if: Condition; text: string };
+  cancelledBy?: { if: Condition; text: Words };
   /** L'ambiente che logora (§11.4): un logorio sale di uno stadio ogni tante ore passate qui. */
-  drains?: { strain: string; everyHours: number; text: string };
+  drains?: { strain: string; everyHours: number; text: Words };
 }
 
 export interface DomainLine {
   domain: string;
   value: Value;
-  text: string;
+  text: Words;
 }
 
 export interface Place {
   id: string;
-  name: string;
+  name: Words;
   zone: string;
   properties: string[];
   lines?: DomainLine[];
   /** Proprietà dei momenti che qui non valgono: «all'alba i magazzini restano vuoti». */
-  suspends?: Array<{ property: string; period?: string; text: string }>;
+  suspends?: Array<{ property: string; period?: string; text: Words }>;
   /** Gli stati del luogo (§11.3): se la condizione vale, aggiunge o toglie proprietà. */
-  states?: Array<{ if: Condition; add?: string[]; remove?: string[]; /** Il perché, detto a chi legge il librogame: «l'equipaggio ha acceso le lanterne». */ phrase?: string }>;
+  states?: Array<{ if: Condition; add?: string[]; remove?: string[]; /** Il perché, detto a chi legge il librogame: «l'equipaggio ha acceso le lanterne». */ phrase?: Words }>;
   /** Un posto tranquillo: qui si ripensa e si mettono insieme le notizie (§8.3–8.5). */
   quiet?: boolean;
   /** All'aperto: il tempo che fa (§11.4) arriva qui. */
@@ -180,7 +186,7 @@ export interface Place {
    * Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il
    * motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».
    */
-  goingThere?: string;
+  goingThere?: Words;
 }
 
 /**
@@ -192,12 +198,12 @@ export interface Route {
   between: [string, string];
   hours: number;
   if?: Condition;
-  requiresText?: string;
+  requiresText?: Words;
 }
 
 export interface Period {
   id: string;
-  name: string;
+  name: Words;
   hours: number;
   properties: string[];
   lines?: DomainLine[];
@@ -205,14 +211,14 @@ export interface Period {
 
 export interface Aggravator {
   id: string;
-  text: string;
+  text: Words;
   when: Condition;
 }
 
 export interface Preparation {
   id: string;
-  text: string;
-  cost: string;
+  text: Words;
+  cost: Words;
   /** "luogo": vale finché resti nel luogo; "prova": si consuma alla prossima prova; "cosa": vale finché hai la cosa. */
   duration: "place" | "check" | "item";
   item?: string;
@@ -221,41 +227,42 @@ export interface Preparation {
 /** Una voce del catalogo delle difficoltà (§44). */
 export interface CatalogEntry {
   id: string;
-  item: string;
+  item: Words;
   threshold: 6 | 8 | 10 | 12;
   /** I generi della prova: li leggono tratti, proprietà, stati d'animo e attrezzi. */
   kinds?: string[];
-  shifts?: Array<{ if: Condition; steps: -1 | 1; text: string }>;
+  shifts?: Array<{ if: Condition; steps: -1 | 1; text: Words }>;
   /** Ciò che serve per tentare: una delle condizioni (per esempio la forza). */
-  needs?: { text: string; any: Condition[] };
+  needs?: { text: Words; any: Condition[] };
 }
 
 export interface Mood {
   id: string;
-  name: string;
-  effectsText: string;
+  name: Words;
+  effectsText: Words;
   shifts?: Shift[];
-  penalty?: { skills?: string[]; domains?: string[]; text: string };
-  fades: { text: string; hours?: number; inQuietPlace?: boolean; onFirstFailure?: boolean };
+  penalty?: { skills?: string[]; domains?: string[]; text: Words };
+  fades: { text: Words; hours?: number; inQuietPlace?: boolean; onFirstFailure?: boolean };
 }
 
 export interface Strain {
   id: string;
-  name: string;
-  stages: [string, string, string];
+  name: Words;
+  stages: [Words, Words, Words];
   /** Sale di uno stadio ogni tante ore senza rimedio (0 = non sale col tempo). */
   everyHours: number;
   /** Sale anche con questi eventi. */
   risesWith: Array<"wound" | "reversal">;
   domains: string[];
-  remedy: string;
+  /** Che cosa lo fa passare, detto a chi gioca: «dormire al sicuro: sei ore». */
+  remedy: Words;
   /** Che cosa succede se la prova di resistenza allo stremo va in Non riesci. */
-  collapse: { text: string; effects: Effect[] };
+  collapse: { text: Words; effects: Effect[] };
 }
 
 export interface Weapon {
   id: string;
-  name: string;
+  name: Words;
   kind: string;
   /** L'ambito che la ferita colpisce, e quindi le capacità che impedisce. */
   hits: string;
@@ -267,39 +274,39 @@ export interface Weapon {
 
 export interface Protection {
   id: string;
-  name: string;
+  name: Words;
   against: string[];
 }
 
 export interface WeakPoint {
   id: string;
-  text: string;
+  text: Words;
   skill: string;
   grades: 1 | 2;
   threshold: string;
   requires?: Condition;
-  requiresText?: string;
+  requiresText?: Words;
 }
 
 export interface Opponent {
   id: string;
-  name: string;
+  name: Words;
   /** La persona che l'avversario è, se ha un legame (§32). */
   person?: string;
   nature: "withdraws" | "advances";
   cover: Grade;
   weakPoints: WeakPoint[];
-  danger: { weapon?: string; social?: string };
+  danger: { weapon?: string; social?: Words };
   defenseThreshold?: string;
-  motive: { wants: string; stopsIf: string; keepsWord: boolean };
+  motive: { wants: Words; stopsIf: Words; keepsWord: boolean };
   /** Che cosa perdi con il Quasi della difesa, se non scegli la ferita (§38). */
-  loss?: { text: string; effects: Effect[] };
+  loss?: { text: Words; effects: Effect[] };
 }
 
 export interface RepertoireEntry {
   id: string;
   zone: string;
-  text: string;
+  text: Words;
   /** "prezzo": si usa solo come prezzo di un successo allo scoperto (§28.6). */
   kind?: "price";
   when?: Condition;
@@ -310,10 +317,12 @@ export interface RepertoireEntry {
 
 export interface Setting {
   id: string;
-  title: string;
-  tagline: string;
-  floorRule: string;
-  domains: Array<{ id: string; name: string }>;
+  /** La lingua in cui è scritta: «it», «en». Se manca, l'italiano. */
+  language?: string;
+  title: Words;
+  tagline: Words;
+  floorRule: Words;
+  domains: Array<{ id: string; name: Words }>;
   skills: Skill[];
   traits: Trait[];
   properties: Property[];
@@ -324,7 +333,7 @@ export interface Setting {
   aggravators: Aggravator[];
   preparations: Preparation[];
   catalog: CatalogEntry[];
-  time: { unit: string; plural: string };
+  time: { unit: Words; plural: Words };
   strains: Strain[];
   moods: Mood[];
   weapons: Weapon[];
@@ -341,7 +350,7 @@ export interface Setting {
    * ferita grave toglie un posto e la forza di prendere le cose pesanti (§11.4).
    * Se manca, il personaggio porta tutto.
    */
-  slots?: { emptyHanded: number; wound?: { domain: string; text: string } };
+  slots?: { emptyHanded: number; wound?: { domain: string; text: Words } };
   defense: string[];
   endurance: string;
 }
@@ -350,7 +359,11 @@ export interface Setting {
 // La storia
 // ---------------------------------------------------------------------------
 
-export type Text = string | Array<{ if?: Condition; text: string }>;
+/**
+ * Il testo di una scena: tutto d'un pezzo, oppure a pezzi, ciascuno con la sua condizione. Un pezzo può avere un
+ * `id`: la sua chiave (§48.5) non cambia più, nemmeno se se ne aggiunge uno prima.
+ */
+export type Text = Words | Array<{ id?: string; if?: Condition; text: Words }>;
 
 export interface Outcome {
   goTo: string;
@@ -362,35 +375,35 @@ export interface Check {
   /** La voce del catalogo delle difficoltà. */
   threshold: string;
   /** Righe di costo scritte dall'autore (il ritocco del §45.1). */
-  lines?: Array<{ text: string; value: Value }>;
+  lines?: Array<{ text: Words; value: Value }>;
   /** Spostamenti di soglia scritti dall'autore: al massimo uno scatto per parte. */
-  shifts?: Array<{ text: string; steps: -1 | 1 }>;
+  shifts?: Array<{ text: Words; steps: -1 | 1 }>;
   /** La persona con cui si fa la prova: i suoi legami spostano la soglia (§29). */
   person?: string;
   /** Una persona che fa la cosa con te: +1 al tiro, e un favore (§30.3). */
   helper?: string;
-  stake: string;
+  stake: Words;
   oneShot?: boolean;
   /** Che cosa ottieni, detto in breve per il quadro. Se manca, il titolo della scena di arrivo. */
-  gain?: string;
+  gain?: Words;
   success: Outcome;
   /** La notizia del Non riesci è obbligatoria (§28.4). */
   failure: Outcome & { clue: string };
   /** Obbligatorio se la prova può essere allo scoperto (controllo 11). */
   reversal?: Outcome;
-  bonus?: { text: string; effects: Effect[] };
+  bonus?: { text: Words; effects: Effect[] };
   /** La metà del Quasi: scritta, oppure presa da un ripiego della scena (§28.3). */
-  half?: { text: string; goTo: string; effects?: Effect[] } | { fallback: string };
-  price?: { text: string; effects: Effect[] };
+  half?: { text: Words; goTo: string; effects?: Effect[] } | { fallback: string };
+  price?: { text: Words; effects: Effect[] };
 }
 
 export interface Choice {
   id: string;
   /** In prima persona, al presente (§15.3). */
-  text: string;
+  text: Words;
   requires?: Condition;
   /** Il requisito detto a parole, mostrato accanto a una scelta chiusa. */
-  requiresText?: string;
+  requiresText?: Words;
   hideIfClosed?: boolean;
   onceOnly?: boolean;
   /** Non si esaurisce mai (§15.6). */
@@ -411,10 +424,10 @@ export interface Choice {
 
 export interface Confrontation {
   opponent: string;
-  leave: { text: string; effects: Effect[]; goTo: string };
-  talk?: { text: string; skill: string; threshold: string; requires?: Condition; requiresText?: string; success: Outcome };
+  leave: { text: Words; effects: Effect[]; goTo: string };
+  talk?: { text: Words; skill: string; threshold: string; requires?: Condition; requiresText?: Words; success: Outcome };
   /** Le fini che la finestra rende possibili, senza tiro. */
-  endings: Array<{ id: string; text: string; effects?: Effect[]; goTo: string; noReturn?: boolean }>;
+  endings: Array<{ id: string; text: Words; effects?: Effect[]; goTo: string; noReturn?: boolean }>;
   /** Dove si va se il pericolo sociale scatta. */
   ifCaught?: string;
 }
@@ -424,13 +437,13 @@ export interface PlacedItem {
   item: string;
   count?: number;
   /** Che cosa serve per vederla: una luce, al buio; una notizia. Senza, la scelta di prenderla non compare. */
-  hidden?: { if: Condition; text: string };
+  hidden?: { if: Condition; text: Words };
 }
 
 export interface Scene {
   id: string;
   place: string;
-  title: string;
+  title: Words;
   text: Text;
   tags?: string[];
   /** La scena in cui arrivi quando vieni in questo luogo per la mappa (§11.5). Una per luogo, al massimo. */
@@ -449,7 +462,7 @@ export interface Scene {
 
 export interface Clue {
   id: string;
-  text: string;
+  text: Words;
   truth: "true" | "partial" | "false";
   /** Le notizie che, se le hai, la smentiscono (solo per le false). */
   disprovedBy?: string[];
@@ -466,7 +479,7 @@ export interface Clue {
 export interface Topic {
   id: string;
   /** Come si dice dopo «Chiedo a Bressan»: «di Grimani», «della Santa Rita». */
-  text: string;
+  text: Words;
   /** Se l'argomento è una persona: a lei non lo si chiede. */
   person?: string;
 }
@@ -481,10 +494,10 @@ export interface Answer {
   /** Quanta fiducia serve per questa risposta. Se manca, 2. */
   trust?: number;
   /** Che cosa dice, con le parole della scena: «Zeno abbassa la voce. "…"». */
-  text: string;
+  text: Words;
   effects?: Effect[];
   /** Che cosa dice a chi non si fida abbastanza. Se manca, dice che non lo sa. */
-  guarded?: { text: string; effects?: Effect[] };
+  guarded?: { text: Words; effects?: Effect[] };
 }
 
 /** Una bugia che puoi dire a una persona (§31): se ci riesci, ci crede, finché non la scopre. */
@@ -492,7 +505,7 @@ export interface Lie {
   id: string;
   person: string;
   /** Che cosa crede, detto dopo «crede»: «che ti manda Grimani». */
-  text: string;
+  text: Words;
   /** Quando la scopre: una condizione come le altre. */
   discovery: Condition;
   /** Che cosa cambia quando la scopre. Se manca, fiducia −1 e rancore +1 (§30.5). */
@@ -501,44 +514,44 @@ export interface Lie {
 
 export interface Belief {
   id: string;
-  text: string;
+  text: Words;
   /** Le notizie che la mettono in dubbio; vuoto se nessuna può farlo. */
   doubtedBy: string[];
-  letGo: { text: string; effects?: Effect[] };
-  keep: { text: string; effects?: Effect[] };
+  letGo: { text: Words; effects?: Effect[] };
+  keep: { text: Words; effects?: Effect[] };
 }
 
 export interface Deduction {
   id: string;
   from: string[];
   clue: string;
-  text: string;
+  text: Words;
 }
 
 export interface Item {
   id: string;
-  name: string;
+  name: Words;
   /** Le proprietà della cosa: «luce», «compromettente», «ingombrante»… */
   properties?: string[];
   fragile?: boolean;
   supply?: boolean;
   /** +1 al tiro per questi generi o capacità (§7). */
-  tool?: { kinds?: string[]; skills?: string[]; text: string };
+  tool?: { kinds?: string[]; skills?: string[]; text: Words };
   /** Quanti posti occupa (§7.3). Se manca: nessuno se è «piccola», due se è «ingombrante», altrimenti uno. */
   slots?: number;
   /** I posti che aggiunge finché la porti: una borsa, uno zaino. */
   holds?: number;
   /** Ci vuole forza per prenderla: una delle condizioni (§7.3, §6.1). */
-  heavy?: { text: string; any: Condition[] };
+  heavy?: { text: Words; any: Condition[] };
   /** Finché non la riconosci si chiama così, e non la puoi usare per ciò che è (§7.3). */
-  recognize?: { name: string; any: Condition[] };
+  recognize?: { name: Words; any: Condition[] };
 }
 
 export interface Combination {
   id: string;
   from: string[];
   item: string;
-  text: string;
+  text: Words;
   hours: number;
   /** Le parti che si consumano combinando. */
   consumes?: string[];
@@ -546,15 +559,15 @@ export interface Combination {
 
 export interface Person {
   id: string;
-  name: string;
+  name: Words;
   bond: Partial<Record<Dimension, number>>;
   /** Quanto la conosci all'inizio: 1 ci hai già parlato, 2 la conosci bene. */
   known?: 1 | 2;
-  reactions?: Array<{ id: string; if: Condition; change: Partial<Record<Dimension, number>>; text: string }>;
+  reactions?: Array<{ id: string; if: Condition; change: Partial<Record<Dimension, number>>; text: Words }>;
   /** Le risposte alle domande per argomento (§31). Si fanno domande soltanto a chi ne ha. */
   answers?: Answer[];
   /** Che cosa dice di un argomento su cui non ha niente da dire. Se manca, «Non ne so niente». */
-  dontKnow?: string;
+  dontKnow?: Words;
   /** Se il suo movente le permette di tradire (§30.4). */
   canBetray?: boolean;
   /** Per accordare le parole con cui il gioco la descrive: «affezionata», «terrorizzata». */
@@ -583,9 +596,9 @@ export interface RoutineEntry {
 export interface StateValue {
   id: string;
   /** Come si dice sulla scheda: «in allarme», «nebbia». */
-  name: string;
+  name: Words;
   /** Come si dice nel quadro, davanti alle sue righe: «il porto è in allarme». */
-  phrase?: string;
+  phrase?: Words;
   add?: string[];
   remove?: string[];
   lines?: DomainLine[];
@@ -600,7 +613,7 @@ export interface StateValue {
 export interface WorldState {
   id: string;
   /** «Il porto», «il portone dell'archivio», «il tempo». */
-  name: string;
+  name: Words;
   /** Dove vale: in certi luoghi, oppure in tutti i luoghi all'aperto. Se manca, dappertutto. */
   where?: { places?: string[]; outdoors?: boolean };
   initial: string;
@@ -609,7 +622,7 @@ export interface WorldState {
 
 export interface Deadline {
   id: string;
-  name: string;
+  name: Words;
   boxes: number;
   everyHours: number;
   /** La scena in cui la storia devia quando la scadenza è piena. */
@@ -621,7 +634,9 @@ export interface Deadline {
 
 export interface Story {
   id: string;
-  title: string;
+  /** La lingua in cui è scritta: «it», «en». Se manca, l'italiano. */
+  language?: string;
+  title: Words;
   setting: string;
   start: string;
   startPeriod: string;
@@ -633,8 +648,8 @@ export interface Story {
     traits: string[];
     beliefs: string[];
   };
-  facts: Array<{ id: string; keyword: string }>;
-  measures: Array<{ id: string; name: string; max: number }>;
+  facts: Array<{ id: string; keyword: Words }>;
+  measures: Array<{ id: string; name: Words; max: number }>;
   clues: Clue[];
   /** Gli argomenti delle domande (§31). */
   topics?: Topic[];
@@ -645,7 +660,7 @@ export interface Story {
   items: Item[];
   combinations: Combination[];
   people: Person[];
-  threads: Array<{ id: string; name: string; milestones: number }>;
+  threads: Array<{ id: string; name: Words; milestones: number }>;
   deadlines: Deadline[];
   /** Gli stati del mondo (§11.4). */
   states?: WorldState[];

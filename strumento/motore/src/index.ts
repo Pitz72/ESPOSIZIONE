@@ -12,13 +12,17 @@
  */
 
 export type * from "./tipi.ts";
-export { prepare, newGame, holds, SEVERITY_NAMES, type Game, type Engine } from "./stato.ts";
+export { prepare, newGame, holds, type Game, type Engine, type PrepareOptions } from "./stato.ts";
 export type * from "./eventi.ts";
 export { view, act, checkFrame, describePerson, checkCanKill, passHours, jumpTo, type View, type ChoiceView, type Frame, type Memory } from "./motore.ts";
-export { composeCost, computeOdds, gradeOf, GRADE_NAMES, GRADE_NAMES_LOWER, type Cost, type CostLine, type Odds, type OddsLine } from "./quadro.ts";
-export { chanceAtLeast, bands, bandsPercent, bandOf, chance, rollTwoDice, BAND_NAMES } from "./dadi.ts";
+export { composeCost, computeOdds, gradeOf, type Cost, type CostLine, type Odds, type OddsLine } from "./quadro.ts";
+export { chanceAtLeast, bands, bandsPercent, bandOf, chance, rollTwoDice } from "./dadi.ts";
 export { audit, type Finding } from "./controlli.ts";
 export { gamebook, paragraphNumbers } from "./libro.ts";
 export { simulate, STRATEGIES, type Strategy, type Report } from "./simulazione.ts";
 export { save, load, SAVE_FORMAT, type Save, type Loaded } from "./salvataggi.ts";
 export { validateSchema, type SchemaProblem } from "./schema.ts";
+export { textsOf, translationFor, translationReport, type Translation, type TranslatedText } from "./testi.ts";
+export { LINGUE as LANGUAGES } from "./lingue/lingue.ts";
+export type { Phrases } from "./lingue/it.ts";
+export { wordsOf } from "./motore.ts";

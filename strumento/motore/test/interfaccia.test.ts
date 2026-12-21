@@ -13,7 +13,7 @@ import { join } from "node:path";
 import {
   act,
   newGame,
-  GRADE_NAMES_LOWER,
+  wordsOf,
   passHours,
   prepare,
   jumpTo,
@@ -69,7 +69,7 @@ test("la memoria dice in id e numeri ciò che la vista dice a parole", () => {
     assert.equal(m.wounds.length, v.status.wounds.length, "le ferite");
     if (v.confrontation) {
       confronti++;
-      assert.equal(GRADE_NAMES_LOWER[v.confrontation.grade], v.confrontation.cover, "la copertura del confronto");
+      assert.equal(wordsOf(g).grades[v.confrontation.grade], v.confrontation.cover, "la copertura del confronto");
       assert.ok(amb.opponents.some((a) => a.id === v.confrontation!.opponentId), "l'avversario");
     }
     if (v.pending?.kind === "almost") assert.ok(v.pending.check && v.pending.check.action, "la prova finita nel Quasi");

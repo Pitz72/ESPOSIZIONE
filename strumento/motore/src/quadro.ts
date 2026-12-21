@@ -5,6 +5,7 @@
  */
 
 import type { Grade } from "./tipi.ts";
+import { it, type Phrases } from "./lingue/it.ts";
 import { bandsPercent, bands, type Bands } from "./dadi.ts";
 
 // ---------------------------------------------------------------------------
@@ -30,22 +31,10 @@ export interface Cost {
   note?: string;
 }
 
-export const GRADE_NAMES = ["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"] as const;
-export const GRADE_NAMES_LOWER = ["al coperto", "in vista", "allo scoperto"] as const;
-
 export function gradeOf(somma: number, fondo: Grade): Grade {
   if (somma < fondo) return fondo;
   if (somma > 2) return 2;
   return somma as Grade;
-}
-
-function altreDue(n: number): string {
-  return n === 1 ? "ne servirebbe un'altra" : `ne servirebbero altre ${n}`;
-}
-
-/** Il grado più basso di un'azione, detto in una frase che regge anche con «al coperto». */
-function piuInBasso(fondo: Grade): string {
-  return fondo === 0 ? "il grado più basso è al coperto" : `il grado più basso di questa azione è ${GRADE_NAMES_LOWER[fondo]}`;
 }
 
 /**
@@ -57,7 +46,7 @@ function piuInBasso(fondo: Grade): string {
  * zero non si scrivono, tranne la partenza. Garanzia: togliendo insieme tutte le
  * righe segnate, il grado non cambia (vedi i test).
  */
-export function composeCost(partenza: { testo: string; valore: number }, altre: Array<{ tipo: CostLineKind; testo: string; valore: number }>, fondo: Grade): Cost {
+export function composeCost(partenza: { testo: string; valore: number }, altre: Array<{ tipo: CostLineKind; testo: string; valore: number }>, fondo: Grade, frasi: Phrases = it): Cost {
   const righe: CostLine[] = [{ kind: "base", text: partenza.testo, value: partenza.valore, counts: true }];
   const fuori = new Set<CostLine>();
   let ambiente = 0;
@@ -67,7 +56,7 @@ export function composeCost(partenza: { testo: string; valore: number }, altre: 
     if (r.tipo === "environment") {
       if (Math.abs(ambiente + r.valore) > 2) {
         riga.counts = false;
-        riga.note = "non conta: l'ambiente conta al massimo 2";
+        riga.note = frasi.environmentMax;
         fuori.add(riga);
       } else ambiente += r.valore;
     }
@@ -85,21 +74,21 @@ export function composeCost(partenza: { testo: string; valore: number }, altre: 
   };
 
   if (fondo === 2) {
-    for (const r of preparazioni) spegni(r, "non serve: questa azione costa sempre il massimo");
-    return { lines: righe, total: somma, floor: fondo, grade: grado, note: "questa azione costa sempre il massimo" };
+    for (const r of preparazioni) spegni(r, frasi.uselessAlwaysMax);
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: frasi.alwaysMax };
   }
 
   if (somma >= 2) {
     // Al tetto: nessuna preparazione basta a scendere.
     const mancano = somma - 1;
-    for (const r of preparazioni) spegni(r, `non basta: ${altreDue(mancano)}`);
-    return { lines: righe, total: somma, floor: fondo, grade: grado, note: somma > 2 ? "più su di allo scoperto non si va" : undefined };
+    for (const r of preparazioni) spegni(r, frasi.notEnough(mancano));
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: somma > 2 ? frasi.ceiling : undefined };
   }
   if (somma < fondo) {
     // Sotto il Fondo: le ultime preparazioni, tante quanti i punti di troppo, non servono.
     const sotto = fondo - somma;
-    for (const r of preparazioni.slice(Math.max(0, preparazioni.length - sotto))) spegni(r, `non serve: ${fondo === 0 ? "sei già al coperto" : piuInBasso(fondo)}`);
-    return { lines: righe, total: somma, floor: fondo, grade: grado, note: piuInBasso(fondo) };
+    for (const r of preparazioni.slice(Math.max(0, preparazioni.length - sotto))) spegni(r, frasi.uselessFloor(fondo));
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: frasi.floor(fondo) };
   }
   return { lines: righe, total: somma, floor: fondo, grade: grado };
 }
@@ -163,19 +152,20 @@ export function computeOdds(
   livello: { testo: string; valore: number },
   spinte: Ragione[],
   penalita: Ragione[],
+  frasi: Phrases = it,
 ): Odds {
   const segno = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "+0");
   const righe: OddsLine[] = [{ kind: "threshold", text: base.testo, value: base.soglia, shown: String(base.soglia), source: "catalog", counts: true }];
   let corrente = base.soglia;
   const scatto = (r: Ragione, i: number, verso: -1 | 1) => {
     if (i === 0) corrente += 2 * verso;
-    righe.push({ kind: "step", text: r.testo, value: 2 * verso, shown: i === 0 ? `→ ${corrente}` : "", source: r.parte, counts: i === 0, note: i === 0 ? (verso > 0 ? "uno scatto più difficile" : "uno scatto più facile") : "non conta: basta uno scatto" });
+    righe.push({ kind: "step", text: r.testo, value: 2 * verso, shown: i === 0 ? `→ ${corrente}` : "", source: r.parte, counts: i === 0, note: i === 0 ? (verso > 0 ? frasi.stepHarder : frasi.stepEasier) : frasi.stepUnused });
   };
   giu.forEach((r, i) => scatto(r, i, -1));
   su.forEach((r, i) => scatto(r, i, 1));
   righe.push({ kind: "level", text: livello.testo, value: livello.valore, shown: segno(livello.valore), source: "skill", counts: true });
-  spinte.forEach((r, i) => righe.push({ kind: "boost", text: r.testo, value: 1, shown: "+1", source: r.parte, counts: i < 2, note: i < 2 ? undefined : "non conta: attrezzi e aiuti valgono al massimo +2" }));
-  penalita.forEach((r, i) => righe.push({ kind: "penalty", text: r.testo, value: -1, shown: "−1", source: r.parte, counts: i < 3, note: i < 3 ? undefined : "non conta: le penalità arrivano al massimo a −3" }));
+  spinte.forEach((r, i) => righe.push({ kind: "boost", text: r.testo, value: 1, shown: "+1", source: r.parte, counts: i < 2, note: i < 2 ? undefined : frasi.boostUnused }));
+  penalita.forEach((r, i) => righe.push({ kind: "penalty", text: r.testo, value: -1, shown: "−1", source: r.parte, counts: i < 3, note: i < 3 ? undefined : frasi.penaltyUnused }));
 
   const scatti = (giu.length ? -1 : 0) + (su.length ? 1 : 0);
   const soglia = base.soglia + 2 * scatti;

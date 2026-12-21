@@ -12,14 +12,18 @@
     "id": {
       "type": "string"
     },
-    "title": {
+    "language": {
+      "description": "La lingua in cui è scritta: «it», «en». Se manca, l'italiano.",
       "type": "string"
+    },
+    "title": {
+      "$ref": "#/$defs/Words"
     },
     "tagline": {
-      "type": "string"
+      "$ref": "#/$defs/Words"
     },
     "floorRule": {
-      "type": "string"
+      "$ref": "#/$defs/Words"
     },
     "domains": {
       "type": "array",
@@ -30,7 +34,7 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "$ref": "#/$defs/Words"
           }
         },
         "required": [
@@ -99,10 +103,10 @@
       "type": "object",
       "properties": {
         "unit": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "plural": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -279,7 +283,7 @@
               "type": "string"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -341,7 +345,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "when": {
           "$ref": "#/$defs/Condition"
@@ -362,7 +366,7 @@
           "type": "string"
         },
         "item": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "threshold": {
           "enum": [
@@ -394,7 +398,7 @@
                 ]
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -410,7 +414,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "any": {
               "type": "array",
@@ -930,7 +934,7 @@
           "$ref": "#/$defs/Value"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1065,7 +1069,7 @@
               "type": "string"
             },
             "origin": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1237,7 +1241,7 @@
               "type": "object",
               "properties": {
                 "name": {
-                  "type": "string"
+                  "$ref": "#/$defs/Words"
                 },
                 "severity": {
                   "$ref": "#/$defs/Severity"
@@ -1315,7 +1319,7 @@
               "type": "number"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1403,7 +1407,6 @@
       ]
     },
     "Grade": {
-      "description": "Il formato dei dati di ESPOSIZIONE 3.0: l'ambientazione (la scheda del §43 del documento di design) e la storia (scene, scelte, memoria). Nessuna delle due sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta.",
       "enum": [
         0,
         1,
@@ -1417,10 +1420,10 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "effectsText": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "shifts": {
           "type": "array",
@@ -1444,7 +1447,7 @@
               }
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1456,7 +1459,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "hours": {
               "type": "number"
@@ -1489,7 +1492,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "person": {
           "description": "La persona che l'avversario è, se ha un legame (§32).",
@@ -1517,7 +1520,7 @@
               "type": "string"
             },
             "social": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "additionalProperties": false
@@ -1529,10 +1532,10 @@
           "type": "object",
           "properties": {
             "wants": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "stopsIf": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "keepsWord": {
               "type": "boolean"
@@ -1550,7 +1553,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -1584,7 +1587,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "hours": {
           "type": "number"
@@ -1617,7 +1620,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "zone": {
           "type": "string"
@@ -1647,7 +1650,7 @@
                 "type": "string"
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -1679,7 +1682,7 @@
                 }
               },
               "phrase": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -1698,7 +1701,7 @@
         },
         "goingThere": {
           "description": "Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1716,10 +1719,10 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "cost": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "duration": {
           "description": "\"luogo\": vale finché resti nel luogo; \"prova\": si consuma alla prossima prova; \"cosa\": vale finché hai la cosa.",
@@ -1748,7 +1751,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "values": {
           "description": "Quanto costa, per ambito (−1, 0, +1).",
@@ -1761,7 +1764,7 @@
           "description": "La frase del quadro per ogni ambito con valore diverso da zero.",
           "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "$ref": "#/$defs/Words"
           }
         },
         "shifts": {
@@ -1786,7 +1789,7 @@
                 "$ref": "#/$defs/Condition"
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -1805,7 +1808,7 @@
               "$ref": "#/$defs/Condition"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1825,7 +1828,7 @@
               "type": "number"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1851,7 +1854,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "against": {
           "type": "array",
@@ -1877,7 +1880,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "kind": {
           "description": "\"prezzo\": si usa solo come prezzo di un successo allo scoperto (§28.6).",
@@ -1929,7 +1932,7 @@
           "$ref": "#/$defs/Condition"
         },
         "requiresText": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1972,7 +1975,7 @@
           ]
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1988,7 +1991,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "domain": {
           "type": "string"
@@ -2001,7 +2004,7 @@
         },
         "reason": {
           "description": "La frase della partenza: la prima riga del costo nel quadro.",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -2021,19 +2024,19 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "stages": {
           "type": "array",
           "prefixItems": [
             {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           ],
           "minItems": 3,
@@ -2060,14 +2063,15 @@
           }
         },
         "remedy": {
-          "type": "string"
+          "description": "Che cosa lo fa passare, detto a chi gioca: «dormire al sicuro: sei ore».",
+          "$ref": "#/$defs/Words"
         },
         "collapse": {
           "description": "Che cosa succede se la prova di resistenza allo stremo va in Non riesci.",
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -2102,11 +2106,11 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "effectsText": {
           "description": "Gli effetti detti a parole, per la scheda e per il libro.",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "shifts": {
           "type": "array",
@@ -2144,7 +2148,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "skill": {
           "type": "string"
@@ -2162,7 +2166,7 @@
           "$ref": "#/$defs/Condition"
         },
         "requiresText": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -2181,7 +2185,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "kind": {
           "type": "string"
@@ -2210,6 +2214,10 @@
         "inTheOpen"
       ],
       "additionalProperties": false
+    },
+    "Words": {
+      "description": "Il formato dei dati di ESPOSIZIONE 3.0: l'ambientazione (la scheda del §43 del documento di design) e la storia (scene, scelte, memoria). Nessuna delle due sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta. Parole che chi gioca legge o ascolta. Ogni testo ha una chiave ricavata dagli id (§48.5), a cui si legano la traduzione e la voce; ciò che non è di questo tipo è un id, e non si traduce.",
+      "type": "string"
     }
   }
 }

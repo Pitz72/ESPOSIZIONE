@@ -17,7 +17,7 @@ export interface SchemaProblem {
   testo: string;
 }
 
-type Schema = {
+export type Schema = {
   $ref?: string;
   type?: "object" | "array" | "string" | "number" | "boolean";
   description?: string;
@@ -232,6 +232,11 @@ class Lettore {
     }
     this.problemi.push(...esiti.sort((a, b) => a.length - b.length)[0]);
   }
+}
+
+/** Lo schema dell'ambientazione, o della storia. */
+export function schemaDi(quale: "ambientazione" | "storia"): Schema {
+  return (quale === "ambientazione" ? schemaAmbientazione : schemaStoria) as unknown as Schema;
 }
 
 /** Ogni condizione, o ogni effetto, di un'ambientazione o di una storia, anche annidati, con il punto in cui sta. I dati devono essere in regola con lo schema. */

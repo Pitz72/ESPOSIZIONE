@@ -9,23 +9,12 @@
  * da lì le vedono il gioco, il librogame, i controlli e le simulazioni.
  */
 
-import type { Setting, Place, Choice, Story, Route } from "./tipi.ts";
-
-const NUMERI = ["", "", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici"];
+import type { Setting, Choice, Story, Route } from "./tipi.ts";
+import { it, type Phrases } from "./lingue/it.ts";
 
 /** Una durata a parole, nell'unità dell'ambientazione: «un'ora», «tre ore». */
-export function inOre(amb: Setting, n: number): string {
-  const u = amb.time.unit;
-  if (n === 1) return /^[aeiou]/i.test(u) ? `un'${u}` : `un ${u}`;
-  return `${NUMERI[n] ?? n} ${amb.time.plural}`;
-}
-
-/** Come si dice andare in un luogo: quello che scrive l'autore, oppure «a» con l'articolo del nome. */
-export function andarci(l: Place): string {
-  if (l.goingThere) return l.goingThere;
-  const art: Array<[RegExp, string]> = [[/^La /, "alla "], [/^Il /, "al "], [/^I /, "ai "], [/^L'/, "all'"], [/^Lo /, "allo "], [/^Gli /, "agli "], [/^Le /, "alle "]];
-  for (const [re, a] of art) if (re.test(l.name)) return l.name.replace(re, a);
-  return `a ${l.name}`;
+export function inOre(amb: Setting, n: number, frasi: Phrases = it): string {
+  return frasi.hours(n, amb.time.unit, amb.time.plural);
 }
 
 /** Le strade che partono da un luogo, con il luogo a cui portano. */
@@ -52,7 +41,7 @@ export function ingressi(storia: Story): Map<string, string> {
  * luogo in cui comincia la storia, dove chi gioca è già stato, e «Vado…» per gli altri;
  * durante il gioco `view` la aggiorna con i luoghi visitati.
  */
-export function conMappa(amb: Setting, storia: Story): Story {
+export function conMappa(amb: Setting, storia: Story, frasi: Phrases = it): Story {
   if (!amb.routes?.length) return storia;
   const ingresso = ingressi(storia);
   const partenza = storia.scenes.find((s) => s.id === storia.start)?.place;
@@ -63,9 +52,9 @@ export function conMappa(amb: Setting, storia: Story): Story {
       const arrivo = ingresso.get(verso);
       const luogo = amb.places.find((l) => l.id === verso);
       if (!arrivo || !luogo || verso === sc.place) continue;
-      const ore = strada.hours > 0 ? ` (${inOre(amb, strada.hours)})` : "";
-      const vado = `Vado ${andarci(luogo)}${ore}`;
-      const torno = `Torno ${andarci(luogo)}${ore}`;
+      const ore = strada.hours > 0 ? inOre(amb, strada.hours, frasi) : undefined;
+      const vado = frasi.goTo(luogo, ore);
+      const torno = frasi.goBack(luogo, ore);
       nuove.push({
         id: `route:${verso}`,
         text: verso === partenza ? torno : vado,

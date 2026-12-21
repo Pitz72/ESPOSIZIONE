@@ -12,8 +12,12 @@
     "id": {
       "type": "string"
     },
-    "title": {
+    "language": {
+      "description": "La lingua in cui è scritta: «it», «en». Se manca, l'italiano.",
       "type": "string"
+    },
+    "title": {
+      "$ref": "#/$defs/Words"
     },
     "setting": {
       "type": "string"
@@ -84,7 +88,7 @@
             "type": "string"
           },
           "keyword": {
-            "type": "string"
+            "$ref": "#/$defs/Words"
           }
         },
         "required": [
@@ -103,7 +107,7 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "$ref": "#/$defs/Words"
           },
           "max": {
             "type": "number"
@@ -176,7 +180,7 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "$ref": "#/$defs/Words"
           },
           "milestones": {
             "type": "number"
@@ -248,7 +252,7 @@
         },
         "text": {
           "description": "Che cosa dice, con le parole della scena: «Zeno abbassa la voce. \"…\"».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "effects": {
           "type": "array",
@@ -261,7 +265,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -289,7 +293,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "doubtedBy": {
           "description": "Le notizie che la mettono in dubbio; vuoto se nessuna può farlo.",
@@ -302,7 +306,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -320,7 +324,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -361,7 +365,7 @@
             "type": "object",
             "properties": {
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               },
               "value": {
                 "$ref": "#/$defs/Value"
@@ -381,7 +385,7 @@
             "type": "object",
             "properties": {
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               },
               "steps": {
                 "enum": [
@@ -406,14 +410,14 @@
           "type": "string"
         },
         "stake": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "oneShot": {
           "type": "boolean"
         },
         "gain": {
           "description": "Che cosa ottieni, detto in breve per il quadro. Se manca, il titolo della scena di arrivo.",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "success": {
           "$ref": "#/$defs/Outcome"
@@ -449,7 +453,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -471,7 +475,7 @@
               "type": "object",
               "properties": {
                 "text": {
-                  "type": "string"
+                  "$ref": "#/$defs/Words"
                 },
                 "goTo": {
                   "type": "string"
@@ -507,7 +511,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -540,14 +544,14 @@
         },
         "text": {
           "description": "In prima persona, al presente (§15.3).",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "requires": {
           "$ref": "#/$defs/Condition"
         },
         "requiresText": {
           "description": "Il requisito detto a parole, mostrato accanto a una scelta chiusa.",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "hideIfClosed": {
           "type": "boolean"
@@ -614,7 +618,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "truth": {
           "enum": [
@@ -665,7 +669,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "hours": {
           "type": "number"
@@ -1175,7 +1179,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "effects": {
               "type": "array",
@@ -1198,7 +1202,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "skill": {
               "type": "string"
@@ -1210,7 +1214,7 @@
               "$ref": "#/$defs/Condition"
             },
             "requiresText": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "success": {
               "$ref": "#/$defs/Outcome"
@@ -1234,7 +1238,7 @@
                 "type": "string"
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               },
               "effects": {
                 "type": "array",
@@ -1276,7 +1280,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "boxes": {
           "type": "number"
@@ -1323,7 +1327,7 @@
           "type": "string"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1353,7 +1357,7 @@
           "$ref": "#/$defs/Value"
         },
         "text": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         }
       },
       "required": [
@@ -1488,7 +1492,7 @@
               "type": "string"
             },
             "origin": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1660,7 +1664,7 @@
               "type": "object",
               "properties": {
                 "name": {
-                  "type": "string"
+                  "$ref": "#/$defs/Words"
                 },
                 "severity": {
                   "$ref": "#/$defs/Severity"
@@ -1738,7 +1742,7 @@
               "type": "number"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1832,7 +1836,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "properties": {
           "description": "Le proprietà della cosa: «luce», «compromettente», «ingombrante»…",
@@ -1864,7 +1868,7 @@
               }
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -1885,7 +1889,7 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "any": {
               "type": "array",
@@ -1905,7 +1909,7 @@
           "type": "object",
           "properties": {
             "name": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             },
             "any": {
               "type": "array",
@@ -1939,7 +1943,7 @@
         },
         "text": {
           "description": "Che cosa crede, detto dopo «crede»: «che ti manda Grimani».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "discovery": {
           "description": "Quando la scopre: una condizione come le altre.",
@@ -1986,7 +1990,7 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "bond": {
           "type": "object",
@@ -2049,7 +2053,7 @@
                 "additionalProperties": false
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -2070,7 +2074,7 @@
         },
         "dontKnow": {
           "description": "Che cosa dice di un argomento su cui non ha niente da dire. Se manca, «Non ne so niente».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "canBetray": {
           "description": "Se il suo movente le permette di tradire (§30.4).",
@@ -2144,7 +2148,7 @@
               "$ref": "#/$defs/Condition"
             },
             "text": {
-              "type": "string"
+              "$ref": "#/$defs/Words"
             }
           },
           "required": [
@@ -2191,7 +2195,7 @@
           "type": "string"
         },
         "title": {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "text": {
           "$ref": "#/$defs/Text"
@@ -2281,11 +2285,11 @@
         },
         "name": {
           "description": "Come si dice sulla scheda: «in allarme», «nebbia».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "phrase": {
           "description": "Come si dice nel quadro, davanti alle sue righe: «il porto è in allarme».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "add": {
           "type": "array",
@@ -2327,20 +2331,24 @@
       "additionalProperties": false
     },
     "Text": {
+      "description": "Il testo di una scena: tutto d'un pezzo, oppure a pezzi, ciascuno con la sua condizione. Un pezzo può avere un `id`: la sua chiave (§48.5) non cambia più, nemmeno se se ne aggiunge uno prima.",
       "anyOf": [
         {
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
+              "id": {
+                "type": "string"
+              },
               "if": {
                 "$ref": "#/$defs/Condition"
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/Words"
               }
             },
             "required": [
@@ -2360,7 +2368,7 @@
         },
         "text": {
           "description": "Come si dice dopo «Chiedo a Bressan»: «di Grimani», «della Santa Rita».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "person": {
           "description": "Se l'argomento è una persona: a lei non lo si chiede.",
@@ -2380,6 +2388,10 @@
         1
       ]
     },
+    "Words": {
+      "description": "Il formato dei dati di ESPOSIZIONE 3.0: l'ambientazione (la scheda del §43 del documento di design) e la storia (scene, scelte, memoria). Nessuna delle due sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta. Parole che chi gioca legge o ascolta. Ogni testo ha una chiave ricavata dagli id (§48.5), a cui si legano la traduzione e la voce; ciò che non è di questo tipo è un id, e non si traduce.",
+      "type": "string"
+    },
     "WorldState": {
       "description": "Lo stato di un luogo, di una cosa di un luogo, o del mondo intero (§11.4).",
       "type": "object",
@@ -2389,7 +2401,7 @@
         },
         "name": {
           "description": "«Il porto», «il portone dell'archivio», «il tempo».",
-          "type": "string"
+          "$ref": "#/$defs/Words"
         },
         "where": {
           "description": "Dove vale: in certi luoghi, oppure in tutti i luoghi all'aperto. Se manca, dappertutto.",

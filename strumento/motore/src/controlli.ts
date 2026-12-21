@@ -10,7 +10,9 @@
  */
 
 import type { Setting, Condition, Effect, Choice, Scene, Story, Text } from "./tipi.ts";
-import { andarci, ingressi, stradeDa } from "./mappa.ts";
+import { ingressi, stradeDa } from "./mappa.ts";
+import { it } from "./lingue/it.ts";
+import { LINGUE } from "./lingue/lingue.ts";
 import { completa } from "./completa.ts";
 import { presenza } from "./routine.ts";
 import { condizioni } from "./condizioni.ts";
@@ -119,6 +121,11 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
   const r: Finding[] = [];
   const err = (controllo: string, dove: string, testo: string) => r.push({ rule: controllo, isError: true, where: dove, text: testo });
   const avviso = (controllo: string, dove: string, testo: string) => r.push({ rule: controllo, isError: false, where: dove, text: testo });
+
+  // La lingua in cui la storia è scritta: due controlli leggono le parole, e le devono capire (§48.5).
+  const lingua = grezza.language ?? "it";
+  if (!LINGUE[lingua]) avviso("lingua", "storia", `Il motore non ha le sue frasi in «${lingua}»: servono in src/lingue/${lingua}.ts.`);
+  if ((amb.language ?? "it") !== lingua) avviso("lingua", "storia", "L'ambientazione e la storia sono scritte in due lingue diverse: chi gioca le leggerebbe mescolate.");
 
   const ambiti = new Set(amb.domains.map((a) => a.id));
   const capacita = new Map(amb.skills.map((c) => [c.id, c]));
@@ -431,7 +438,7 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       leggiTutto(c.requires);
       if (c.requires && !c.hideIfClosed && !c.requiresText) avviso("14.3", qui, "Una scelta chiusa si mostra: scrivi che cosa richiede.");
       // Controllo 29
-      if (/^[A-ZÀ-Ú]?[a-zà-ú']+(are|ere|ire|arsi|ersi|irsi|arti|erti|irti)\b/.test(c.text)) avviso("29", qui, `La scelta sembra all'infinito: «${c.text}». Si scrive in prima persona.`);
+      if (lingua === "it" && /^[A-ZÀ-Ú]?[a-zà-ú']+(are|ere|ire|arsi|ersi|irsi|arti|erti|irti)\b/.test(c.text)) avviso("29", qui, `La scelta sembra all'infinito: «${c.text}». Si scrive in prima persona.`);
       // Controllo 9: un tratto del corpo che chiude la via, e l'ostacolo senza ripiego.
       const delCorpo = [...positive(c.requires)].some((x) => "trait" in x && tratti.get(x.trait)?.bodily);
       if (delCorpo && !scelte.some((x) => x.fallback)) err("9", qui, "Un tratto del corpo chiude questa via, e l'ostacolo non ha un ripiego.");
@@ -457,7 +464,7 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       if (!p.reversal) err("11", qui, "Manca il rovescio.");
       // Controllo 4: una prova che può uccidere lo dice nella posta.
       const mortale = checkCanKill(p, (id) => scene.get(id));
-      if (mortale && !/vita/i.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
+      if (mortale && !(LINGUE[lingua] ?? it).deadlyWords.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
       if (!p.stake) err("4", qui, "Manca la posta.");
       // Controllo 28: al coperto il dado non può rovinarti; in vista il peggio è una complicazione.
       if (scene.get(p.failure.goTo)?.ending) err("28", qui, "Un Non riesci al coperto o in vista porta a un finale: solo il rovescio può chiudere la storia.");
@@ -519,7 +526,7 @@ export function audit(amb: Setting, grezza: Story): Finding[] {
       if (c.check || c.requires || !c.goTo) continue;
       const doppia = conIngresso(s.place).find((x) => ingresso.get(x.verso) === c.goTo && !x.strada.if);
       const l = doppia && amb.places.find((x) => x.id === doppia.verso);
-      if (l) avviso("39", `scena ${s.id}, scelta ${c.id}`, `La mappa offre già questa strada: «Vado ${andarci(l)}». Si può togliere.`);
+      if (l) avviso("39", `scena ${s.id}, scelta ${c.id}`, `La mappa offre già questa strada: «${it.goTo(l)}». Si può togliere.`);
     }
   }
   // Controllo 40: ogni voce di una routine porta in un luogo con una scena d'ingresso, o in una scena, che esistono, in momenti che esistono.

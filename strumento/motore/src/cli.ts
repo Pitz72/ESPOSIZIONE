@@ -6,11 +6,13 @@
  *   node src/cli.ts controlla                                i controlli del §47
  *   node src/cli.ts libro     [--uscita file.md]             genera il librogame
  *   node src/cli.ts simula    [--partite N]                  giocatori automatici (§54.2)
+ *   node src/cli.ts testi     --lingua en                    il file da tradurre, o da aggiornare (§48.5)
  *
- * Opzioni comuni: --ambientazione file.json --storia file.json
+ * Opzioni comuni: --ambientazione file.json --storia file.json, e --lingua en per giocare con una traduzione.
+ * Le traduzioni stanno nella cartella testi/, o in quella che dice --testi.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +20,8 @@ import type { Setting, Story } from "./tipi.ts";
 import { prepare, newGame, type Event, type Game } from "./stato.ts";
 import { act, view, type Frame, type View } from "./motore.ts";
 import { audit } from "./controlli.ts";
+import { LINGUE } from "./lingue/lingue.ts";
+import { translationFor, translationReport, type Translation } from "./testi.ts";
 import { gamebook } from "./libro.ts";
 import { STRATEGIES, riassumiBivi, rigiocaBivi, simulate, type Strategy } from "./simulazione.ts";
 
@@ -38,7 +42,13 @@ const opzione = (nome: string, predefinito?: string) => {
 
 const amb: Setting = JSON.parse(readFileSync(opzione("ambientazione", join(QUI, "../dati/porto.ambientazione.json"))!, "utf8"));
 const storia: Story = JSON.parse(readFileSync(opzione("storia", join(QUI, "../dati/santa-rita.storia.json"))!, "utf8"));
-const g = prepare(amb, storia);
+// Le traduzioni: un file per l'ambientazione e uno per la storia, «porto.en.json» e «santa-rita.en.json».
+const lingua = opzione("lingua");
+const cartella = opzione("testi", join(QUI, "../testi"))!;
+const fileTesti = (id: string, l: string) => join(cartella, `${id}.${l}.json`);
+const traduzione = (id: string, l: string): Translation | undefined => (existsSync(fileTesti(id, l)) ? JSON.parse(readFileSync(fileTesti(id, l), "utf8")) : undefined);
+const traduzioni = lingua && comando !== "testi" ? [traduzione(amb.id, lingua), traduzione(storia.id, lingua)].filter((t) => t !== undefined) : [];
+const g = prepare(amb, storia, lingua && comando !== "testi" ? { language: lingua, texts: traduzioni } : {});
 const A_CAPO = "\n";
 
 const segno = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : ` ${v}`);
@@ -78,7 +88,7 @@ function mostra(v: View, eventi: Event[]): string {
   if (v.confrontation) out.push(`  Confronto: ${v.confrontation.opponent} (${v.confrontation.nature}), ora ${v.confrontation.cover}.${v.confrontation.window ? " LA FINESTRA È APERTA." : ""}${v.confrontation.defending ? " TI ATTACCA: DIFENDITI." : ""}`);
   if (v.pending) out.push(`  ${v.pending.text}`);
   if (v.ending) {
-    out.push("", `  FINE (${v.ending}).`);
+    out.push("", `  FINE (${{ victory: "vittoria", defeat: "sconfitta", death: "morte" }[v.ending]}).`);
     return out.join(A_CAPO);
   }
   out.push("");
@@ -114,7 +124,7 @@ function scheda(v: View): string {
     ...(s.lies.length ? ["  Bugie:", ...s.lies.map((b) => `    - ${b}`)] : []),
     ...(s.companions.length ? ["  Con te:", ...s.companions.map((c) => `    - ${c.name}: ${c.skills.join(", ")}; ${c.traits.join(", ")}${c.wounds.length ? `; ferite: ${c.wounds.join(", ")}` : ""}${c.items.length ? `; porta: ${c.items.join(", ")}` : ""}`)] : []),
     "  Taccuino:",
-    ...s.clues.map((k) => `    - ${k.text} [${k.status}]${k.conflictsWith.length ? ` (in contrasto con: ${k.conflictsWith.join("; ")})` : ""}`),
+    ...s.clues.map((k) => `    - ${k.text} [${{ heard: "sentita", verified: "verificata", disproved: "smentita" }[k.status]}]${k.conflictsWith.length ? ` (in contrasto con: ${k.conflictsWith.join("; ")})` : ""}`),
   ].join(A_CAPO);
 }
 
@@ -166,6 +176,13 @@ switch (comando) {
     for (const x of r) console.log(`${x.isError ? "ERRORE" : "avviso"}  [${x.rule}] ${x.where}: ${x.text}`);
     const errori = r.filter((x) => x.isError).length;
     console.log(`${A_CAPO}${storia.scenes.length} scene, ${errori} errori, ${r.length - errori} avvisi.`);
+    // Come stanno le traduzioni che ci sono: quelle che mancano non fermano il gioco, ma chi traduce lo deve sapere.
+    for (const l of Object.keys(LINGUE)) for (const [dati, parte] of [[amb, "setting"], [storia, "story"]] as const) {
+      const t = traduzione(dati.id, l);
+      if (!t) continue;
+      const x = translationReport(dati, parte, t);
+      console.log(`Traduzione ${dati.id}.${l}: ${x.total - x.missing.length} testi su ${x.total}${x.review.length ? `, ${x.review.length} da rivedere` : ""}.`);
+    }
     process.exitCode = errori ? 1 : 0;
     break;
   }
@@ -207,6 +224,22 @@ switch (comando) {
     }
     break;
   }
+  case "testi": {
+    if (!lingua) {
+      console.log("Di' in che lingua si traduce: node src/cli.ts testi --lingua en");
+      process.exitCode = 1;
+      break;
+    }
+    mkdirSync(cartella, { recursive: true });
+    for (const [dati, parte] of [[amb, "setting"], [storia, "story"]] as const) {
+      const t = translationFor(dati, parte, lingua, traduzione(dati.id, lingua));
+      writeFileSync(fileTesti(dati.id, lingua), JSON.stringify(t, null, 2) + A_CAPO);
+      const x = translationReport(dati, parte, t);
+      console.log(`${fileTesti(dati.id, lingua)}: ${x.total} testi, ${x.missing.length} da tradurre, ${x.review.length} da rivedere`);
+    }
+    if (!LINGUE[lingua]) console.log(`Attenzione: il motore non ha ancora le sue frasi in «${lingua}». Servono in src/lingue/${lingua}.ts.`);
+    break;
+  }
   default:
-    console.log("Comandi: gioca, controlla, libro, simula");
+    console.log("Comandi: gioca, controlla, libro, simula, testi");
 }
