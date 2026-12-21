@@ -8,7 +8,7 @@ import type { Ambientazione, Condizione, Effetto, Prova, Scena, Scelta, Storia, 
 import { intero } from "./dadi.ts";
 import { fascePercento } from "./dadi.ts";
 import { completa } from "./completa.ts";
-import { esplicita, presenza } from "./routine.ts";
+import { esplicita, nomeInFrase, presenza } from "./routine.ts";
 import { condizioni } from "./controlli.ts";
 
 /**
@@ -99,6 +99,19 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   const logorio = (id: string) => amb.logorii.find((l) => l.id === id)!;
   const tratto = (id: string) => amb.tratti.find((t) => t.id === id)?.nome.toUpperCase() ?? id;
   const persona = (id: string) => storia.persone.find((p) => p.id === id)?.nome.split(",")[0] ?? id;
+  const personaInFrase = (id: string) => {
+    const x = storia.persone.find((y) => y.id === id);
+    return x ? nomeInFrase(x) : id;
+  };
+  // «al nostromo», «a Bressan»: la preposizione si unisce all'articolo.
+  const aChi = (id: string) => {
+    const n = personaInFrase(id);
+    const m = /^(il|lo|la|l'|i|gli|le)( |)/.exec(n);
+    const unite: Record<string, string> = { il: "al", lo: "allo", la: "alla", "l'": "all'", i: "ai", gli: "agli", le: "alle" };
+    return m ? `${unite[m[1]]}${m[2]}${n.slice(m[0].length)}` : `a ${n}`;
+  };
+  const pronome = (id: string) => (storia.persone.find((y) => y.id === id)?.femminile ? "le" : "gli");
+  const bugia = (id: string) => (storia.bugie ?? []).find((b) => b.id === id)!;
   const convinzione = (id: string) => storia.convinzioni.find((c) => c.id === id)?.testo ?? id;
   const stato = (id: string) => amb.statiAnimo.find((s) => s.id === id)?.nome.toLowerCase() ?? id;
   const ore = (k: number) => (k === 1 ? "un'ora" : `${NUMERI[k] ?? k} ore`);
@@ -176,6 +189,8 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     if ("scadenza" in c) return `${c.scadenza} è almeno ${c.almeno}`;
     if ("stato" in c) return statoSegnato(c.stato, [c.valore].flat(), true);
     if ("proprieta" in c) return `c'è ${proprietaNome(c.proprieta)}`;
+    if ("bugia" in c) return `${personaInFrase(bugia(c.bugia).persona)} crede ancora ${bugia(c.bugia).testo}`;
+    if ("bugiaScoperta" in c) return `${personaInFrase(bugia(c.bugiaScoperta).persona)} ha scoperto che ${pronome(bugia(c.bugiaScoperta).persona)} hai mentito`;
     return "(condizione di prova)";
   };
   const effetto = (e: Effetto): string => {
@@ -215,21 +230,39 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     }
     if ("trova" in e) return `adesso vedi ${cosa(e.trova).toLowerCase()}`;
     if ("riconosci" in e) return `adesso riconosci ${cosa(e.riconosci).toLowerCase()}`;
+    if ("bugia" in e) return `la bugia: ${personaInFrase(bugia(e.bugia).persona)} crede ${bugia(e.bugia).testo}`;
     return "";
   };
   // Chi può reagire a ciò che segni (§30.1–30.2): le persone con una reazione che nomina una
   // parola chiave appena segnata, o la Traccia di un luogo che sale.
-  const reagiscono = (effetti: Effetto[]): string[] => {
+  // e le bugie che ciò che segni può far scoprire (§31): una parola chiave, la Traccia, uno stato del mondo.
+  const nominate = (effetti: Effetto[]) => {
     const fatti = new Set(effetti.flatMap((e) => ("fatto" in e ? [e.fatto] : [])));
     const tracce = new Set(effetti.flatMap((e) => ("traccia" in e && e.piu > 0 ? [e.traccia] : [])));
-    const nomina = (c: Condizione) => ("fatto" in c && fatti.has(c.fatto)) || ("traccia" in c && tracce.has(c.traccia));
+    const stati = new Set(effetti.flatMap((e) => ("stato" in e ? [`${e.stato}:${e.valore}`] : [])));
+    const bugieDette = new Set(effetti.flatMap((e) => ("bugia" in e ? [e.bugia] : [])));
+    return (c: Condizione) =>
+      ("fatto" in c && fatti.has(c.fatto)) || ("traccia" in c && tracce.has(c.traccia)) || ("stato" in c && [c.valore].flat().some((v) => stati.has(`${c.stato}:${v}`))) || ("bugia" in c && bugieDette.has(c.bugia));
+  };
+  const reagiscono = (effetti: Effetto[]): string[] => {
+    const nomina = nominate(effetti);
     return storia.persone.filter((x) => (x.reazioni ?? []).some((r) => [...condizioni(r.se)].some(nomina))).map((x) => persona(x.id));
+  };
+  const scoprono = (effetti: Effetto[]): string[] => {
+    const nomina = nominate(effetti);
+    const dette = new Set(effetti.flatMap((e) => ("bugia" in e ? [e.bugia] : [])));
+    return (storia.bugie ?? []).filter((b) => dette.has(b.id) || [...condizioni(b.scoperta)].some(nomina)).map((b) => personaInFrase(b.persona));
   };
   const segna = (effetti: Effetto[] | undefined) => {
     const utili = (effetti ?? []).filter((e) => effetto(e));
     if (!utili.length) return "";
     const chi = reagiscono(utili);
-    const guarda = chi.length ? `; poi guarda se ${chi.join(" o ")} ${chi.length === 1 ? "reagisce" : "reagiscono"}` : "";
+    const scopre = [...new Set(scoprono(utili))];
+    const parti = [
+      chi.length ? `se ${chi.join(" o ")} ${chi.length === 1 ? "reagisce" : "reagiscono"}` : "",
+      scopre.length ? `se ${scopre.join(" o ")} ${scopre.length === 1 ? "scopre la bugia" : "scoprono le bugie"}` : "",
+    ].filter(Boolean);
+    const guarda = parti.length ? `; poi guarda ${parti.join(", e ")}` : "";
     return ` *Segna: ${utili.map(effetto).join("; ")}${guarda}.*`;
   };
   const testo = (t: Testo) => (typeof t === "string" ? t : t.map((b) => (b.se ? `*Se ${frase(b.se)}:* ${b.testo}` : b.testo)).join("\n\n"));
@@ -423,6 +456,16 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     p(`**Le reazioni.** Alcune persone reagiscono da sole a quello che fai, una volta sola, appena vale ciò che le fa reagire. Controlla qui quando un paragrafo ti dice di guardare se qualcuno reagisce, e ogni volta che segni qualcosa che una reazione nomina, come la Traccia di un luogo. Se una reazione scatta, cambia le caselle e fai un segno accanto, qui: non scatta più. ${conReazioni.flatMap((x) => x.reazioni!.map((r) => reazione(x, r))).join(" ")}`);
     p();
   }
+  const parlanti = storia.persone.filter((x) => x.risposte?.length);
+  if (parlanti.length && storia.argomenti?.length) {
+    p(`**Le domande.** Alcune persone rispondono alle tue domande: ${parlanti.map((x) => personaInFrase(x.id)).join(", ").replace(/, ([^,]*)$/, " e $1")}. Molte voci del taccuino finiscono con un argomento, per esempio «Puoi chiedere di Grimani»: se hai segnato una voce con quell'argomento, puoi chiederne a quelle persone nei paragrafi in cui ci sono, tranne a chi l'argomento riguarda. Una domanda non costa tempo. Cerca la persona fra «Le risposte», in fondo al libro, e leggi la risposta su quell'argomento: quella piena, se si fida di te quanto dice, altrimenti l'altra; se di quell'argomento non sa niente, leggi che cosa dice quando non sa. Se per un argomento ci sono più risposte, vale la prima che fa per te. Fai un segno accanto alla risposta che hai letto: non te la ridice, ma se poi si fida di più puoi tornare a chiedere.`);
+    p();
+  }
+  if (storia.bugie?.length) {
+    const effettiBugia = (b: (typeof storia.bugie)[number]) => (b.effetti ? segna(b.effetti).replace(/^ \*Segna: /, "").replace(/\.\*$/, "") : "fiducia −1, rancore +1");
+    p(`**Le bugie.** Quando un paragrafo ti fa dire una bugia, scrivila fra le bugie della scheda: la persona ci crede. Appena vale ciò che gliela fa scoprire, ha scoperto che le hai mentito: scrivi «scoperta» accanto alla bugia e cambia le sue caselle. Controlla quando un paragrafo te lo ricorda. ${storia.bugie.map((b) => `La bugia ${aChi(b.persona)} (${b.testo}): la scopre se ${frase(b.scoperta)}; ${effettiBugia(b)}.`).join(" ")}`);
+    p();
+  }
   p(`**Crescere.** Ogni prova finita in «in pieno» o «riesci» dà una tacca alla capacità usata (una per paragrafo). Con ${amb.crescita.tacche[0]} tacche un Inesperto diventa Pratico, con altre ${amb.crescita.tacche[1]} un Pratico diventa Esperto. Maestro non si diventa senza un maestro.`);
   p();
   for (const s of storia.scadenze) {
@@ -506,6 +549,10 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p();
   p(`**Parole chiave:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_`);
   p();
+  if (storia.bugie?.length) {
+    p(`**Bugie:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_`);
+    p();
+  }
   if (storia.persone.some((x) => x.compagno)) {
     p(`**Con te:** \_\_\_\_\_\_\_\_\_\_\_\_ · ferite del compagno: \_\_\_\_\_\_\_\_\_\_\_\_`);
     p();
@@ -643,6 +690,15 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
       p();
       p(`*Qui c'è:* ${s.cose.map((c) => `${cosaInLibro(c.cosa)}${(c.quante ?? 1) > 1 ? ` ×${c.quante}` : ""}${c.nascosta ? `, *solo se ${frase(c.nascosta.se)}*` : ""}`).join(" · ")}.`);
     }
+    // Le persone a cui qui si possono fare domande (§31), con la loro presenza detta per esteso.
+    if (!s.finale && storia.argomenti?.length) {
+      for (const x of storia.persone.filter((y) => y.risposte?.length)) {
+        const c = presenza(amb, storia, x.id, s.id);
+        if (c === false) continue;
+        p();
+        p(`*${c === true ? "Qui" : `Se ${frase(c)}, qui`} c'è ${personaInFrase(x.id)}: puoi far${pronome(x.id)} domande su ciò che sai (vedi «Le risposte», in fondo).*`);
+      }
+    }
     p();
     if (s.finale) {
       p(`**Fine.** ${{ vittoria: "Ce l'hai fatta.", sconfitta: "La storia finisce qui.", morte: "La tua storia finisce qui." }[s.finale.tipo]}`);
@@ -687,9 +743,31 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
       smentisce.length ? `Se hai segnato ${smentisce.length === 1 ? `la voce ${smentisce[0]}` : `le voci ${smentisce.join(" e ")}`}, cancella${smentisce.length === 1 ? "la" : "le"}: non era vera.` : "",
       contrasto.length ? `Non può essere vera insieme ${contrasto.length === 1 ? `alla voce ${contrasto[0]}` : `alle voci ${contrasto.join(" e ")}`}.` : "",
       dubbi.length ? `Mette in dubbio la convinzione ${dubbi.join(" e ")}.` : "",
+      k.argomento ? `Puoi chiedere ${storia.argomenti?.find((a) => a.id === k.argomento)?.testo}.` : "",
     ].filter(Boolean);
     p(`**${voce(k.id)}.** ${k.testo}${note.length ? ` *${note.join(" ")}*` : ""}`);
     p();
+  }
+
+  // ---- le risposte alle domande (§31)
+  const conRisposte = storia.persone.filter((x) => x.risposte?.length);
+  if (conRisposte.length && storia.argomenti?.length) {
+    p(`## Le risposte`);
+    p();
+    p(`*Leggi una risposta soltanto quando fai la domanda, e fai un segno accanto.*`);
+    p();
+    const maiuscola = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    for (const x of conRisposte) {
+      p(`**${x.nome}.** Quando non sa: ${x.nonSa ?? "«Non ne so niente.»"}`);
+      p();
+      for (const r of x.risposte!) {
+        const arg = storia.argomenti.find((a) => a.id === r.argomento)!;
+        const fid = r.fiducia ?? 2;
+        const altrimenti = r.meno ? ` · Altrimenti: ${r.meno.testo}${segna(r.meno.effetti)}` : fid > 0 ? " · Altrimenti, risponde come quando non sa." : "";
+        p(`- *${maiuscola(arg.testo)}*${r.se ? ` (se ${frase(r.se)})` : ""}. ${fid > 0 ? `Se si fida di te almeno ${fid}: ` : ""}${r.testo}${segna(r.effetti)}${altrimenti}`);
+      }
+      p();
+    }
   }
   return out.join("\n");
 }

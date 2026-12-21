@@ -29,9 +29,9 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 80 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 86 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
 
-I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), e con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
+I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
 **Non provato.** Nessuno ha ancora giocato questa versione. L'autore ha giocato per intero la precedente, e da quella partita vengono alcune regole di questo documento: le parole, le scelte che spariscono quando non servono più, la struttura della difficoltà. Che le quattro fasce si sentano diverse, che il quadro si legga in pochi secondi, che i tratti e i legami arricchiscano la scheda senza appesantirla: questo lo possono dire soltanto le persone che giocano. Il progetto non le aspetta per andare avanti. Quando arriveranno le loro risposte, il §54.3 dice come leggerle e il §54.4 che cosa farne.
 
@@ -1110,6 +1110,28 @@ Tre regole tengono in piedi i dialoghi.
 - **Le domande sono chiuse dalla fiducia.** «Chiedo a Lucia chi ha portato via Matteo» c'è sempre; la risposta vera arriva solo se si fida di te almeno 2. Prima, ti dice meno, o ti dice che non lo sa.
 - **Una bugia resta.** Se menti e ci riesci, la persona crede una cosa falsa, e l'autore può scrivere che cosa succede quando la scopre.
 
+### 31.1 Le domande per argomento
+
+*Al Gallo sai già che il carico della Santa Rita è di Grimani. Zeno è dietro il banco. Il gioco ti offre «Chiedo a Zeno di Grimani», e Zeno, che si fida di te, risponde.*
+
+Molte domande l'autore non le scrive scelta per scelta: le compone il motore. Ogni notizia può nominare un **argomento**, come «di Grimani» o «della Santa Rita». Chi sa almeno una notizia di un argomento ne può chiedere a chiunque sia nella scena e abbia delle **risposte**; chi c'è lo dice la routine (§11.6). A una persona non si chiede di sé stessa, e a chi non ha risposte non si chiede niente: Teodoro, nella stiva, non è uno con cui si fanno due chiacchiere.
+
+L'autore scrive, nella scheda della persona, soltanto le risposte che contano: per un argomento, che cosa dice a chi si fida di lei almeno 2, e che cosa dice agli altri. Una risposta può dare una notizia, come ogni battuta; può chiedere più o meno fiducia, e valere solo a certe condizioni. Per tutto il resto la persona ha una frase sola, quella di chi non sa: «Di questo non so niente.»
+
+Una domanda non costa tempo: è una battuta in una scena in cui sei già. Si esaurisce quando ha avuto la sua risposta (§15.6), e torna soltanto se la risposta cambierebbe. Bressan, che non si fida, dice che Grimani è un mercante rispettabile; quando si fiderà, la domanda torna, e lui dirà che nessuno pesa le casse di Grimani.
+
+Nel gioco grafico la domanda sta sulla persona a cui si fa, e la risposta arriva come una battuta. Nel librogame le voci del taccuino finiscono con il loro argomento («Puoi chiedere di Grimani»), i paragrafi dicono a chi si possono fare domande, e le risposte stanno in fondo al libro, persona per persona.
+
+### 31.2 Le bugie
+
+*Dici al nostromo che ti manda Grimani. Ti crede, e ti lascia scendere. Ma un mozzo è già corso al magazzino di Grimani a chiedere se è vero.*
+
+Una **bugia** si scrive una volta, nella storia: a chi la dici, che cosa crede, e quando la scopre. La dice una scelta, di solito una prova di *Mentire*: se riesci, la persona ci crede. Il quadro lo dice fra le persone: «se riesci, il nostromo crederà che ti manda Grimani».
+
+Quando vale ciò che gliela fa scoprire (una parola chiave, uno stato del mondo, una notizia arrivata dove non doveva), la persona ha scoperto che le hai mentito. Se l'autore non dice altro, perde 1 di fiducia e prende 1 di rancore (§30.5). Le scene possono chiedere se ci crede ancora, o se l'ha scoperta, come chiedono una parola chiave. Nella Santa Rita il nostromo scopre la bugia quando la nave viene avvertita, e quando suona l'allarme ti riconosce.
+
+Nel librogame le bugie stanno fra le regole, con ciò che le fa scoprire, e sulla scheda c'è una riga per scriverle.
+
 ## 32. Il confronto
 
 *Bressan nega di aver visto Matteo. Ha paura, e si chiude. Gli fai notare la riga scritta con un altro inchiostro: la penna gli si ferma a metà di una parola.*
@@ -1411,7 +1433,7 @@ Quando serve, l'autore interviene a tre livelli:
 
 ### 45.2 Per una persona
 
-Il nome, le dimensioni che usa con il loro valore iniziale, due o tre reazioni, il movente, e se tradisce. Se sta in un posto fisso, la routine: dove la si trova, e quando (§11.6). Se è un avversario, le cinque righe. Se è un compagno, le capacità e i tratti.
+Il nome, le dimensioni che usa con il loro valore iniziale, due o tre reazioni, il movente, e se tradisce. Se le si fanno domande, le risposte agli argomenti che contano e la frase di quando non sa (§31.1). Se sta in un posto fisso, la routine: dove la si trova, e quando (§11.6). Se è un avversario, le cinque righe. Se è un compagno, le capacità e i tratti.
 
 ### 45.3 Per un luogo
 
@@ -1835,6 +1857,8 @@ Un'osservazione per chi scrive. Nella Santa Rita una prova in vista batte soltan
 
 **Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100. Lo stesso giorno sono arrivate le routine delle persone (§11.6): con loro le simulazioni escono identiche, cifra per cifra, a quelle con la sola mappa. Lo stesso vale per gli snodi e per il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1): dicono di più a chi gioca, e non cambiano niente di ciò che succede.
 
+**Con le domande per argomento e le bugie, il 21 dicembre 2026.** Le domande non costano tempo e si fanno una volta (§31.1): i giocatori automatici, tranne il casuale, le fanno appena le trovano, prima di decidere il resto; il casuale le sceglie a caso, come le altre scelte. Le vittorie e le ore restano quelle di prima per tutte le strategie, entro il caso: il casuale passa da 14 a 15 partite vinte su 100. Crescono le azioni, da tre a sette in più per partita; il giocatore con un obiettivo ne fa 16,7 invece di 13,7. I bivi del criterio 4 si spostano di poco: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 82 partite e chi aspetta 50. Tutti e sei i criteri restano superati.
+
 ### 54.3 Le persone
 
 Quando ci saranno, almeno **dieci persone** giocano la Santa Rita: cinque sul libro, cinque nell'app. L'app registra la partita, compresi i tempi di lettura dei quadri e le scelte nei *Quasi*. Alla fine si fanno sette domande, ciascuna con il suo criterio.
@@ -2107,6 +2131,8 @@ Le righe proprie della sera: *di sera, fra gente che beve, chi resta sobrio a gu
 
 *Teodoro detto il Pesce.* Avversario: chi avanza, al coperto, gli basta uno scambio per esserti addosso. Punti deboli: quello che gli rovesci addosso (*Muoversi*, 1); il nome del suo capitano, che non vuole morti a bordo (*Sapere*, 2); colpirlo per primo (*Battersi*, 1). Pericolo: coltello. Movente: la taglia che Grimani ha messo su chi cerca Matteo; smette se gli offri di più o se il rumore attira la guardia; non mantiene la parola.
 
+*Il nostromo della Santa Rita.* Fiducia 0, rancore 0. Sta sulla passerella, di giorno. Gli si può mentire: se gli dici che ti manda Grimani e ci riesci, ci crede finché la nave non viene avvertita (§31.2).
+
 *Il capitano Nicolò Serra.* Fiducia 0. Movente: portare il carico a destinazione, senza morti a bordo. Una scelta per parlargli è chiusa dalla convinzione *Non ci si può fidare di chi lavora per Grimani*.
 
 **19. Le protezioni.** La giacca imbottita, che declassa una ferita da taglio o da botta.
@@ -2153,8 +2179,10 @@ Deduzione: *il carico è di Grimani* più *le casse pesano troppo* danno *nelle 
 | **aggravante** | un fatto del mondo che alza l'esposizione di un grado |
 | **aiuto** | una persona che fa la cosa con te: +1 al tiro |
 | **ambito** | il genere di un'azione: corpo, mano, mente, voce, o quelli scelti dall'ambientazione |
+| **argomento** | ciò di cui si chiede a una persona; lo danno le notizie che sai (§31.1) |
 | **attrezzo** | una cosa che aiuta un genere di azione: +1 al tiro |
 | **avversario** | una persona che ti si oppone adesso; si descrive con cinque righe |
+| **bugia** | una cosa falsa che fai credere a una persona, finché non la scopre (§31.2) |
 | **capacità** | un genere di azione che il personaggio sa fare, con un livello da Inesperto a Maestro |
 | **catalogo delle difficoltà** | l'elenco delle cose del mondo, con la loro soglia, ciò che la sposta e ciò che serve |
 | **compagno** | una persona che viaggia con il personaggio, con capacità, tratti e condizioni proprie |

@@ -438,6 +438,8 @@ var Esposizione = (() => {
     p.mondo ?? (p.mondo = {});
     p.logoraOre ?? (p.logoraOre = {});
     p.visitati ?? (p.visitati = {});
+    p.chiesti ?? (p.chiesti = {});
+    p.bugie ?? (p.bugie = {});
     return p;
   }
   function vale(g, p, c, ctx) {
@@ -487,6 +489,8 @@ var Esposizione = (() => {
       return Array.isArray(c.valore) ? c.valore.includes(v) : c.valore === v;
     }
     if ("proprieta" in c) return haProprieta(g, p, c.proprieta);
+    if ("bugia" in c) return p.bugie?.[c.bugia] === "creduta";
+    if ("bugiaScoperta" in c) return p.bugie?.[c.bugiaScoperta] === "scoperta";
     if ("tracciaQui" in c) return (p.traccia[luogoDi(g, p).zona] ?? 0) >= c.tracciaQui;
     if ("logorioSuAmbito" in c) {
       if (!ctx) return false;
@@ -533,6 +537,8 @@ var Esposizione = (() => {
       persone: Object.fromEntries(g.storia.persone.map((x) => [x.id, { dim: { ...x.dimensioni }, livello: x.conosciuta ?? 0 }])),
       compagni: {},
       reazioniFatte: {},
+      chiesti: {},
+      bugie: {},
       statiAnimo: [],
       traccia: {},
       quiete: {},
@@ -562,6 +568,13 @@ var Esposizione = (() => {
   }
   function nomePersona(g, id) {
     return g.storia.persone.find((x) => x.id === id)?.nome ?? id;
+  }
+  function nomePersonaInFrase(g, id) {
+    const x = g.storia.persone.find((y) => y.id === id);
+    return x ? nomeInFrase(x) : id;
+  }
+  function maiuscola(t) {
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
   function nomeTratto(g, id) {
     return g.amb.tratti.find((x) => x.id === id)?.nome ?? id;
@@ -704,6 +717,12 @@ var Esposizione = (() => {
           eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'\xE8: ${nomeInFrase2(g, p, e.riconosci)}.` });
         }
         p.riconosciute[e.riconosci] = true;
+      } else if ("bugia" in e) {
+        const b = (g.storia.bugie ?? []).find((x) => x.id === e.bugia);
+        if (b && !p.bugie[b.id]) {
+          p.bugie[b.id] = "creduta";
+          eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} crede ${b.testo}.` });
+        }
       }
     }
     return tempo;
@@ -811,6 +830,13 @@ var Esposizione = (() => {
   }
   var NOMI_LIVELLO = ["Inesperto", "Pratico", "Esperto", "Maestro"];
   function reagisci(g, p, eventi) {
+    for (const b of g.storia.bugie ?? []) {
+      if (p.bugie[b.id] !== "creduta" || !vale(g, p, b.scoperta)) continue;
+      p.bugie[b.id] = "scoperta";
+      const femminile2 = g.storia.persone.find((x) => x.id === b.persona)?.femminile;
+      eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} ha scoperto che ${femminile2 ? "le" : "gli"} hai mentito.` });
+      applica(g, p, b.effetti ?? [{ persona: b.persona, cambia: { fiducia: -1, rancore: 1 } }], eventi);
+    }
     for (const pers of g.storia.persone) {
       for (const r of pers.reazioni ?? []) {
         const chiave = `${pers.id}:${r.id}`;
@@ -1288,7 +1314,7 @@ var Esposizione = (() => {
   function ricordi(g, p, spec, grado) {
     const zona = luogoDi(g, p).zona;
     const attese = g.storia.persone.flatMap((x) => (x.reazioni ?? []).filter((r) => !p.reazioniFatte[`${x.id}:${r.id}`] && !vale(g, p, r.se)).map((r) => ({ id: x.id, se: r.se, legge: lette(r.se, zona) })));
-    if (!attese.length) return [];
+    if (!attese.length) return bugieDette(g, p, spec);
     const chi = (esito2, altri) => {
       if (!esito2) return /* @__PURE__ */ new Set();
       const effetti = [...esito2.effetti ?? [], ...altri, ...scenaDi(g, esito2.vai).entrando ?? []];
@@ -1303,11 +1329,21 @@ var Esposizione = (() => {
     const pr = spec.prova;
     const riesci = chi(pr?.riesci ?? spec.esitoRiesci, grado === 2 ? pr?.prezzo?.effetti ?? [] : []);
     const non = pr ? grado === 2 ? chi(pr.rovescio, []) : chi(pr.nonRiesci, []) : /* @__PURE__ */ new Set();
-    return [.../* @__PURE__ */ new Set([...riesci, ...non])].map((id) => {
+    const righe = [.../* @__PURE__ */ new Set([...riesci, ...non])].map((id) => {
       const quando = riesci.has(id) && non.has(id) ? "comunque vada" : riesci.has(id) ? "se riesci" : "se non riesci";
       const qui = spec.persona === id || doveSta(g, p, id) === p.scena;
-      return `${quando}, ${nomePersona(g, id).split(",")[0]} ${qui ? "se lo ricorder\xE0" : "lo sapr\xE0"}`;
+      return `${quando}, ${nomePersonaInFrase(g, id)} ${qui ? "se lo ricorder\xE0" : "lo sapr\xE0"}`;
     });
+    return [...righe, ...bugieDette(g, p, spec)];
+  }
+  function bugieDette(g, p, spec) {
+    const out = [];
+    for (const e of (spec.prova?.riesci ?? spec.esitoRiesci)?.effetti ?? []) {
+      if (!("bugia" in e) || p.bugie[e.bugia]) continue;
+      const b = (g.storia.bugie ?? []).find((x) => x.id === e.bugia);
+      if (b) out.push(`se riesci, ${nomePersonaInFrase(g, b.persona)} creder\xE0 ${b.testo}`);
+    }
+    return out;
   }
   function lette(c, zona) {
     const out = /* @__PURE__ */ new Set();
@@ -1346,6 +1382,7 @@ var Esposizione = (() => {
     filo: ["filo"],
     scadenza: ["scadenza"],
     stato: ["stato", "proprieta"],
+    bugia: ["bugia", "bugiaScoperta"],
     preparazione: [],
     tacca: [],
     tempo: []
@@ -1542,6 +1579,11 @@ var Esposizione = (() => {
           cose: Object.entries(c.cose ?? {}).filter(([, n]) => n > 0).map(([x]) => nomeVisto(g, p, x))
         };
       }),
+      bugie: (g.storia.bugie ?? []).filter((b) => p.bugie[b.id]).map((b) => {
+        const chi = maiuscola(nomePersonaInFrase(g, b.persona));
+        const femminile2 = g.storia.persone.find((x) => x.id === b.persona)?.femminile;
+        return p.bugie[b.id] === "creduta" ? `${chi} crede ${b.testo}` : `${chi} ha scoperto che ${femminile2 ? "le" : "gli"} hai mentito: non \xE8 vero ${b.testo}`;
+      }),
       capacita: g.amb.capacita.map((c) => `${c.nome}: ${NOMI_LIVELLO[p.livelli[c.id] ?? 0]}`),
       protezioni: Object.entries(p.protezioni).map(([id, s]) => `${g.amb.protezioni.find((x) => x.id === id)?.nome ?? id}: ${STATI_COSA[s]}`)
     };
@@ -1633,6 +1675,41 @@ var Esposizione = (() => {
         ...forza.ok ? {} : { richiede: forza.manca, chiusaDa: "forza" },
         ...costa ? { costa } : {}
       });
+    }
+    out.push(...domande(g, p));
+    return out;
+  }
+  var NON_SA = "\xABNon ne so niente.\xBB";
+  function aChi(g, id) {
+    const n = nomePersonaInFrase(g, id);
+    const art = [[/^il /, "al "], [/^lo /, "allo "], [/^la /, "alla "], [/^l'/, "all'"], [/^i /, "ai "], [/^gli /, "agli "], [/^le /, "alle "]];
+    for (const [re, a] of art) if (re.test(n)) return n.replace(re, a);
+    return `a ${n}`;
+  }
+  function argomentiTuoi(g, p) {
+    return (g.storia.argomenti ?? []).filter((a) => g.storia.notizie.some((n) => n.argomento === a.id && p.notizie[n.id])).map((a) => a.id);
+  }
+  function rispostaDi(g, p, persona, argomento) {
+    const def = g.storia.persone.find((x) => x.id === persona);
+    const nonSa = { chiave: "non sa", testo: def.nonSa ?? NON_SA, effetti: [] };
+    const i = (def.risposte ?? []).findIndex((r2) => r2.argomento === argomento && (!r2.se || vale(g, p, r2.se)));
+    if (i < 0) return nonSa;
+    const r = def.risposte[i];
+    if (dim(p, persona, "fiducia") >= (r.fiducia ?? 2)) return { chiave: String(i), testo: r.testo, effetti: r.effetti ?? [] };
+    if (r.meno) return { chiave: `${i}:meno`, testo: r.meno.testo, effetti: r.meno.effetti ?? [] };
+    return nonSa;
+  }
+  function domande(g, p) {
+    const argomenti = argomentiTuoi(g, p);
+    if (!argomenti.length) return [];
+    const out = [];
+    for (const x of g.storia.persone) {
+      if (!x.risposte?.length || doveSta(g, p, x.id) !== p.scena) continue;
+      for (const a of argomenti) {
+        const arg = g.storia.argomenti.find((y) => y.id === a);
+        if (arg.persona === x.id || p.chiesti[`${x.id}:${a}`] === rispostaDi(g, p, x.id, a).chiave) continue;
+        out.push({ id: `chiedi:${x.id}:${a}`, testo: `Chiedo ${aChi(g, x.id)} ${arg.testo}`, tipo: "chiedi", disponibile: true, persona: x.id, argomento: a });
+      }
     }
     return out;
   }
@@ -2149,6 +2226,13 @@ var Esposizione = (() => {
       for (const x of c.consuma ?? []) applica(g, p, [{ cosa: x, piu: -1 }], eventi);
       applica(g, p, [{ cosa: c.cosa, piu: 1 }], eventi);
       return { verso: scena.id, tempo: c.ore };
+    }
+    if (id.startsWith("chiedi:")) {
+      const persona = v.persona, argomento = v.argomento;
+      const r = rispostaDi(g, p, persona, argomento);
+      p.chiesti[`${persona}:${argomento}`] = r.chiave;
+      eventi.push({ tipo: "risposta", testo: r.testo, dati: { persona, argomento } });
+      return { verso: scena.id, tempo: applica(g, p, r.effetti, eventi) };
     }
     if (id.startsWith("prendi:")) {
       if (!v.disponibile) throw new Error(`Non puoi prenderla: ${v.richiede}`);

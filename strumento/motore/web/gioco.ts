@@ -403,7 +403,7 @@ function disegnaScheda(v: Vista): void {
     cose: `<section><div class="sez"><span>Cose</span>${posti}</div><ul class="righe-scheda cose-lista">${cose}</ul>${puoiLasciare && v.stato.cose.some((o) => o.posti) ? '<p class="nota-scheda">Ciò che lasci resta qui, e lo ritrovi se torni.</p>' : ""}</section>${compagni}`,
     taccuino: `<section><div class="sez"><span>Taccuino</span><span>${v.stato.notizie.length} notizie</span></div><ul class="taccuino">${taccuino}</ul>${v.stato.parole.length ? `<p class="parole">${v.stato.parole.map((p) => `<span>${esc(p)}</span>`).join("")}</p>` : ""}</section>
       <section><div class="sez"><span>Convinzioni</span></div><ul class="taccuino convinzioni">${convinzioni}</ul></section>`,
-    persone: `${compagni}<section><div class="sez"><span>Persone</span></div><ul class="lista-scheda">${persone}</ul></section>`,
+    persone: `${compagni}<section><div class="sez"><span>Persone</span></div><ul class="lista-scheda">${persone}</ul></section>${v.stato.bugie.length ? `<section><div class="sez"><span>Bugie</span></div><ul class="lista-scheda">${v.stato.bugie.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></section>` : ""}`,
   };
   $("#ora-corpo").innerHTML = adesso;
 

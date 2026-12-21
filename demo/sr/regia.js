@@ -181,10 +181,19 @@
   function inPrima(t) { for (var i = 0; i < riscritti.length; i++) if (t.indexOf(riscritti[i][0]) >= 0) return t.replace(riscritti[i][0], riscritti[i][1]); return t; }
 
   /* dopo un'azione: ciò che il motore annota va negli avvisi; ciò che racconta, in didascalia */
+  /* una risposta a una domanda (§31): le parole fra «» le dice la persona, il resto è didascalia */
+  function battute(e) {
+    var r = [], t = e.testo, re = /«([^»]*)»/g, k = 0, m;
+    function did(x) { x = x.replace(/^[\s,.;:]+|\s+$/g, ''); if (x && !/^dice [^,.]+\.?$/i.test(x)) r.push({ did: x }); }
+    while ((m = re.exec(t))) { did(t.slice(k, m.index)); r.push({ chi: e.dati.persona, t: m[1] }); k = re.lastIndex; }
+    did(t.slice(k));
+    return r;
+  }
   function annota(eventi) {
     var racconto = [], tiro = null;
     eventi.forEach(function (e) {
       if (e.tipo === 'tiro') { tiro = e; return; }
+      if (e.tipo === 'risposta' && e.dati && MS.persone[e.dati.persona]) { racconto.push.apply(racconto, battute(e)); return; }
       if (e.tipo === 'imprevisto' || e.tipo === 'morte' || e.tipo === 'testo') racconto.push({ did: inPrima(e.testo) });
       else if (e.tipo !== 'esito' || !tiro) UI.avviso(e.testo, e.tipo);
     });
@@ -249,10 +258,13 @@
 
   /* ---------- muoversi liberamente ---------- */
   function mappa(c) { var ms = corrente.ms, m = ms && ms.punti; return (typeof m === 'function' ? m(c) : m) || {}; }
+  /* le domande (§31) stanno sulla persona a cui si fanno, se nella scena c'è il suo punto */
+  function domandeDi(pid) { return vista.scelte.filter(function (s) { return s.tipo === 'chiedi' && s.persona === pid; }).map(function (s) { return s.id; }); }
   function idsDi(pid, c) {
     var ids = mappa(c)[pid];
     if (!ids) return [];
     if (ids === '*') return vista.scelte.map(function (s) { return s.id; });
+    ids = ids.concat(domandeDi(pid));
     /* «Ci riprovo» sta sullo stesso punto della prova non riuscita */
     if (partita.ritento && ids.indexOf(partita.ritento.scelta) >= 0 && scelta('riprova')) return ids.concat(['riprova']);
     return ids;
@@ -275,7 +287,7 @@
   /* le scelte che non stanno su nessun punto della scena (e non sono un oggetto da usare): per loro resta un tasto */
   function altreScelte() {
     var m = mappa(contesto()), su = {};
-    Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.scelte.map(function (s) { return s.id; }) : m[pid]).forEach(function (id) { su[id] = true; }); });
+    Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.scelte.map(function (s) { return s.id; }) : m[pid].concat(domandeDi(pid))).forEach(function (id) { su[id] = true; }); });
     if (partita.ritento) su.riprova = true;
     return vista.scelte.filter(function (s) { return !su[s.id] && s.id.indexOf('combina:') !== 0 && sceglibile(s); });
   }

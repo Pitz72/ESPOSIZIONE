@@ -104,6 +104,7 @@ function scheda(v: Vista): string {
     ...s.convinzioni.map((k) => `    - ${k.testo}${k.inDubbio ? " (in dubbio)" : ""}`),
     "  Persone:",
     ...s.persone.map((k) => `    - ${k.nome}: ${k.parole}`),
+    ...(s.bugie.length ? ["  Bugie:", ...s.bugie.map((b) => `    - ${b}`)] : []),
     ...(s.compagni.length ? ["  Con te:", ...s.compagni.map((c) => `    - ${c.nome}: ${c.capacita.join(", ")}; ${c.tratti.join(", ")}${c.ferite.length ? `; ferite: ${c.ferite.join(", ")}` : ""}${c.cose.length ? `; porta: ${c.cose.join(", ")}` : ""}`)] : []),
     "  Taccuino:",
     ...s.notizie.map((k) => `    - ${k.testo} [${k.stato}]${k.contrasto.length ? ` (in contrasto con: ${k.contrasto.join("; ")})` : ""}`),

@@ -47,6 +47,10 @@ Il paragrafo ti dice dove andare in ogni caso. Poi segni il costo del tuo grado,
 
 **Le reazioni.** Alcune persone reagiscono da sole a quello che fai, una volta sola, appena vale ciò che le fa reagire. Controlla qui quando un paragrafo ti dice di guardare se qualcuno reagisce, e ogni volta che segni qualcosa che una reazione nomina, come la Traccia di un luogo. Se una reazione scatta, cambia le caselle e fai un segno accanto, qui: non scatta più. Bressan, se hai la parola chiave REGISTRO e la Traccia dell'archivio della capitaneria è almeno 1: fiducia −2, rancore +1 (ha saputo che hai preso il registro). Teodoro il Pesce, se hai la parola chiave PESCE: paura +2, rancore +2 (l'hai battuto).
 
+**Le domande.** Alcune persone rispondono alle tue domande: Bressan, Zeno, Lucia e il capitano Serra. Molte voci del taccuino finiscono con un argomento, per esempio «Puoi chiedere di Grimani»: se hai segnato una voce con quell'argomento, puoi chiederne a quelle persone nei paragrafi in cui ci sono, tranne a chi l'argomento riguarda. Una domanda non costa tempo. Cerca la persona fra «Le risposte», in fondo al libro, e leggi la risposta su quell'argomento: quella piena, se si fida di te quanto dice, altrimenti l'altra; se di quell'argomento non sa niente, leggi che cosa dice quando non sa. Se per un argomento ci sono più risposte, vale la prima che fa per te. Fai un segno accanto alla risposta che hai letto: non te la ridice, ma se poi si fida di più puoi tornare a chiedere.
+
+**Le bugie.** Quando un paragrafo ti fa dire una bugia, scrivila fra le bugie della scheda: la persona ci crede. Appena vale ciò che gliela fa scoprire, ha scoperto che le hai mentito: scrivi «scoperta» accanto alla bugia e cambia le sue caselle. Controlla quando un paragrafo te lo ricorda. La bugia al nostromo (che ti manda Grimani): la scopre se hai segnato «la Santa Rita: avvertita»; fiducia −1, rancore +1.
+
 **Crescere.** Ogni prova finita in «in pieno» o «riesci» dà una tacca alla capacità usata (una per paragrafo). Con 3 tacche un Inesperto diventa Pratico, con altre 5 un Pratico diventa Esperto. Maestro non si diventa senza un maestro.
 
 **La scadenza.** La Santa Rita salpa: annerisci una casella ogni 3 ore. Quando anneriresti l'ultima, salvo se hai la parola chiave LIBERO, vai subito al **21**.
@@ -117,6 +121,8 @@ Alcuni paragrafi mettono davanti a te un avversario. Segna sulla scheda la sua *
 
 **Parole chiave:** ______________________________
 
+**Bugie:** ______________________________
+
 **Con te:** ____________ · ferite del compagno: ____________
 
 **Le persone**
@@ -128,6 +134,7 @@ Alcuni paragrafi mettono davanti a te un avversario. Segna sulla scheda la sua *
 | Lucia | 0 | — | — | 1 | — |
 | Teodoro il Pesce | — | — | 0 | — | 0 |
 | Il capitano Serra | 0 | — | — | — | — |
+| Il nostromo | 0 | — | — | — | 0 |
 
 **Il taccuino.** Scrivi qui il numero di ogni voce che segni; una V accanto quando la verifichi; una riga sopra quando la cancelli. Le voci si leggono in fondo al libro.
 
@@ -389,9 +396,9 @@ La *Santa Rita* è ormeggiata in fondo al molo. Una passerella di tavole sale fi
 
 *Se Lucia è con te:* Lucia ti tocca il braccio. «Il nostromo lo conosco io. Se c'è da raccontargli una storia, lascia parlare me.»
 
-- **Prova: Mi metto in fila coi facchini e salgo con una cassa in spalla** *(solo se non è la notte)*. Muoversi (corpo, Fondo 0). Soglia Impegnativa (8), qui l'alba 6 · il giorno 8 · la sera 8 (−2 alla soglia se hai segnato la voce 28 del taccuino, e non l'hai cancellata; +2 alla soglia se sei spaventato). Costo di partenza: 0 (+1 se hai segnato «il porto: in allarme»; −1 se hai segnato «il tempo: nebbia»). *Se va male: il nostromo ti riconosce, e ti trascina sottocoperta.* **In pieno**: **29**, e segna anche la voce 28 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 28 del taccuino e resta qui) · **Non riesci**: segna la voce 28 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: il nostromo ti guarda un momento di troppo. Quando sei sotto, lo senti dire alla guardia di tenere d'occhio la stiva. *Segna: «la Santa Rita: avvertita».*
-- **Prova: Dico al nostromo che mi manda Grimani a controllare il carico** *(solo se non è la notte)*. Mentire (voce, Fondo 0). Soglia Impegnativa (8) (−2 alla soglia se hai segnato la voce 10 del taccuino, e non l'hai cancellata; +2 alla soglia se sei furioso). Costo di partenza: l'alba 0 · il giorno 1 · la sera 0. *Se va male: il nostromo ti riconosce, e ti trascina sottocoperta.* **In pieno**: **29**, e segna anche la voce 10 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 10 del taccuino e resta qui) · **Non riesci**: segna la voce 10 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Una volta sola. Il prezzo, allo scoperto o prendendo tutto nel Quasi: il nostromo ti lascia passare, ma manda un mozzo a chiedere a Grimani se è vero. *Segna: «la Santa Rita: avvertita».*
-- **Prova: Mi infilo dal portello delle ancore** *(solo se hai il tratto MINUTO)*. Muoversi (corpo, Fondo 0). Soglia Facile (6). Costo di partenza: l'alba 0 · il giorno 0 · la sera 0 · la notte −1 (+1 se hai segnato «il porto: in allarme»; −1 se hai segnato «il tempo: nebbia»). *Se va male: resti incastrato, e la guardia ti tira fuori per i piedi.* **In pieno**: **29**, e segna anche la voce 24 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 24 del taccuino e resta qui) · **Non riesci**: segna la voce 24 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un marinaio vede le tue gambe sparire nel portello, e avverte la guardia. *Segna: «la Santa Rita: avvertita».*
+- **Prova: Mi metto in fila coi facchini e salgo con una cassa in spalla** *(solo se non è la notte)*. Muoversi (corpo, Fondo 0). Soglia Impegnativa (8), qui l'alba 6 · il giorno 8 · la sera 8 (−2 alla soglia se hai segnato la voce 28 del taccuino, e non l'hai cancellata; +2 alla soglia se sei spaventato). Costo di partenza: 0 (+1 se hai segnato «il porto: in allarme»; −1 se hai segnato «il tempo: nebbia»). *Se va male: il nostromo ti riconosce, e ti trascina sottocoperta.* **In pieno**: **29**, e segna anche la voce 28 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 28 del taccuino e resta qui) · **Non riesci**: segna la voce 28 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: il nostromo ti guarda un momento di troppo. Quando sei sotto, lo senti dire alla guardia di tenere d'occhio la stiva. *Segna: «la Santa Rita: avvertita»; poi guarda se il nostromo scopre la bugia.*
+- **Prova: Dico al nostromo che mi manda Grimani a controllare il carico** *(solo se non è la notte)*. Mentire (voce, Fondo 0). Soglia Impegnativa (8) (−2 alla soglia se hai segnato la voce 10 del taccuino, e non l'hai cancellata; +2 alla soglia se sei furioso). Costo di partenza: l'alba 0 · il giorno 1 · la sera 0. *Se va male: il nostromo ti riconosce, e ti trascina sottocoperta.* **In pieno**: **29**, e segna anche la voce 10 del taccuino · **Riesci**: **29** *Segna: la bugia: il nostromo crede che ti manda Grimani; poi guarda se il nostromo scopre la bugia.* · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 10 del taccuino e resta qui) · **Non riesci**: segna la voce 10 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Una volta sola. Il prezzo, allo scoperto o prendendo tutto nel Quasi: il nostromo ti lascia passare, ma manda un mozzo a chiedere a Grimani se è vero. *Segna: «la Santa Rita: avvertita»; poi guarda se il nostromo scopre la bugia.*
+- **Prova: Mi infilo dal portello delle ancore** *(solo se hai il tratto MINUTO)*. Muoversi (corpo, Fondo 0). Soglia Facile (6). Costo di partenza: l'alba 0 · il giorno 0 · la sera 0 · la notte −1 (+1 se hai segnato «il porto: in allarme»; −1 se hai segnato «il tempo: nebbia»). *Se va male: resti incastrato, e la guardia ti tira fuori per i piedi.* **In pieno**: **29**, e segna anche la voce 24 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 24 del taccuino e resta qui) · **Non riesci**: segna la voce 24 del taccuino, vai al **56**; allo scoperto, rovescio: **16**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un marinaio vede le tue gambe sparire nel portello, e avverte la guardia. *Segna: «la Santa Rita: avvertita»; poi guarda se il nostromo scopre la bugia.*
 - Chiedo di parlare con il capitano Serra *(solo se non è la notte e hai segnato la voce 23 del taccuino, e non l'hai cancellata e non credi più che «Non ci si può fidare di chi lavora per Grimani.»)*. Vai al **34**.
 - *Ripiego, non si tira:* Mi offro come facchino e carico casse finché non mi lasciano scendere nella stiva (quattro ore) *(solo se non è la notte)*. *Segna: quattro ore; Fatica sale di uno stadio.* Vai al **29**.
 - **Prova: Scendo in acqua e risalgo lungo la cima dell'ancora** *(solo se è la notte)*. Muoversi (corpo, Fondo 0). Soglia Facile (6). Costo di partenza: −1 (+1 se hai segnato «il porto: in allarme»; −1 se hai segnato «il tempo: nebbia»). *Se va male: la vita. L'acqua del porto, di notte, non perdona.* **In pieno**: **29**, e segna anche la voce 17 del taccuino · **Riesci**: **29** · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 17 del taccuino e resta qui) · **Non riesci**: segna la voce 17 del taccuino, vai al **24**; allo scoperto, rovescio: **13**. Una volta sola.
@@ -485,6 +492,8 @@ La chiesa dei marinai è piccola e piena di ex voto: navi dipinte, reti, remi ap
 *Se non è la notte e hai il biglietto di Matteo e non hai segnato la voce 12 del taccuino:* Vicino alla fonte, una ragazza con le mani arrossate dalla lisciva sta pregando. Deve essere Lucia.
 
 *Se hai segnato la voce 14 del taccuino, e non l'hai cancellata:* Ti torna in mente la storia del copista scappato con una lavandaia.
+
+*Se non è la notte, qui c'è Lucia: puoi farle domande su ciò che sai (vedi «Le risposte», in fondo).*
 
 - Parlo con Lucia *(solo se non è la notte e hai il biglietto di Matteo)*. Vai al **35**.
 - Dormo su una panca in fondo (sei ore). *Segna: sei ore; Fatica torna «leggera».* Vai al **15**.
@@ -583,6 +592,8 @@ La taverna del Gallo è una stanza bassa e fumosa, con le panche lunghe e l'odor
 *Se hai segnato la voce 7 del taccuino, e non l'hai cancellata:* Al tavolo in fondo bevono i marinai della *Santa Rita*.
 
 *Se hai la parola chiave TAGLIA e non hai la parola chiave PESCE:* Un uomo con una cicatrice sul mento non ti toglie gli occhi di dosso: Teodoro, detto il Pesce.
+
+*Qui c'è Zeno: puoi fargli domande su ciò che sai (vedi «Le risposte», in fondo).*
 
 - **Prova: Mi siedo in un angolo e ascolto i discorsi dei marinai**. Osservare (mente, Fondo 0). Soglia Impegnativa (8) (−2 alla soglia se hai segnato la voce 7 del taccuino, e non l'hai cancellata). Costo di partenza: l'alba 0 · il giorno 0 · la sera 1 · la notte 0. *Se va male: qualcuno si accorge che stai ascoltando.* **In pieno**: **5**, e segna anche la voce 7 del taccuino · **Riesci**: **5** · **Quasi**: scegli fra tutto (**5**, e paghi il prezzo), lasci perdere (segna la voce 7 del taccuino e resta qui) · **Non riesci**: segna la voce 7 del taccuino, vai al **18**; allo scoperto, rovescio: **54**.
 - **Prova: Chiedo a Zeno di distrarre il tavolo accanto mentre ascolto**. Osservare (mente, Fondo 0). Soglia Impegnativa (8) (−2 alla soglia se hai segnato la voce 7 del taccuino, e non l'hai cancellata; +1 al tiro con l'aiuto di Zeno, se ha fiducia almeno 2 o ti deve un favore; poi il debito scende di 1). Costo di partenza: l'alba 0 · il giorno 0 · la sera 1 · la notte 0. *Se va male: qualcuno si accorge che stai ascoltando, e Zeno ci va di mezzo.* **In pieno**: **5**, e segna anche la voce 7 del taccuino · **Riesci**: **5** · **Quasi**: scegli fra tutto (**5**, e paghi il prezzo), lasci perdere (segna la voce 7 del taccuino e resta qui) · **Non riesci**: segna la voce 7 del taccuino, vai al **18**; allo scoperto, rovescio: **54**.
@@ -709,8 +720,10 @@ L'archivio della capitaneria è un salone di legno scuro, con i registri in fila
 
 *Se hai segnato la voce 19 del taccuino, e non l'hai cancellata:* Sai che di notte Bressan chiude il registro nell'armadio.
 
+*Se non è la notte, qui c'è Bressan: puoi fargli domande su ciò che sai (vedi «Le risposte», in fondo).*
+
 - Osservo il salone prima di agire (un'ora) *(solo se non è la notte)*. *Segna: preparazione: «hai osservato il posto»; un'ora.* Vai al **31**.
-- **Prova: Prendo il registro di nascosto** *(solo se non è la notte)*. Sottrarre (mano, Fondo 0). Soglia Impegnativa (8) (+2 alla soglia se sei spaventato; +1 al tiro se hai una borsa da facchino). Costo di partenza: l'alba 0 · il giorno 1 · la sera 1. *Se va male: Bressan chiama la guardia.* **In pieno**: **58**, e segna anche la voce 19 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 19 del taccuino e resta qui) · **Non riesci**: segna la voce 19 del taccuino, vai al **37**; allo scoperto, rovescio: **48**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un capitano ti vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo. *Segna: Bressan: rancore +1; «la Santa Rita: avvertita».*
+- **Prova: Prendo il registro di nascosto** *(solo se non è la notte)*. Sottrarre (mano, Fondo 0). Soglia Impegnativa (8) (+2 alla soglia se sei spaventato; +1 al tiro se hai una borsa da facchino). Costo di partenza: l'alba 0 · il giorno 1 · la sera 1. *Se va male: Bressan chiama la guardia.* **In pieno**: **58**, e segna anche la voce 19 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 19 del taccuino e resta qui) · **Non riesci**: segna la voce 19 del taccuino, vai al **37**; allo scoperto, rovescio: **48**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un capitano ti vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo. *Segna: Bressan: rancore +1; «la Santa Rita: avvertita»; poi guarda se il nostromo scopre la bugia.*
 - **Prova: Leggo il registro al contrario, dall'altra parte del banco** *(solo se non è la notte e hai il tratto VISTA ACUTA e hai il tratto SA LEGGERE)*. Osservare (mente, Fondo 0). Soglia Ardua (10) (−2 alla soglia se hai il tratto VISTA ACUTA; con una luce accesa ignora il buio). Costo di partenza: l'alba −1 · il giorno −1 · la sera 0. *Se va male: Bressan si accorge di dove guardi.* **In pieno**: **4**, e segna anche la voce 27 del taccuino · **Riesci**: **4** · **Quasi**: scegli fra tutto (**4**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 27 del taccuino e resta qui) · **Non riesci**: segna la voce 27 del taccuino, vai al **37**; allo scoperto, rovescio: **48**.
 - **Prova: Chiedo a Bressan di Matteo** *(solo se non è la notte)*. Persuadere (voce, Fondo 1). Soglia Impegnativa (8) (+2 alla soglia se sei furioso; −2 alla soglia se sei sicuro di sé; −2 alla soglia se Bressan ha fiducia almeno 2, +2 se ha rancore almeno 2). Costo di partenza: l'alba 0 · il giorno 1 · la sera 0 (+1 se hai la parola chiave REGISTRO; +1 se hai segnato «il portone dell'archivio: forzato» e non è la notte). *Se va male: Bressan chiama la guardia.* **In pieno**: **41**, e segna anche la voce 25 del taccuino · **Riesci**: **41** *Segna: Bressan: fiducia +1.* · **Quasi**: scegli fra tutto (**41**, e paghi il prezzo), la metà (**52**), lasci perdere (segna la voce 25 del taccuino e resta qui) · **Non riesci**: segna la voce 25 del taccuino, vai al **14**; allo scoperto, rovescio: **48**.
 - *Ripiego, non si tira:* Pago un facchino perché legga il registro al posto mio (due monete, un'ora) *(solo se non è la notte e hai almeno 2 monete)*. *Segna: −2 Monete; un'ora.* Vai al **44**.
@@ -750,6 +763,8 @@ Non riesci a entrare. Resti nel cortile buio, a guardare le finestre chiuse.
 Il capitano Serra ti riceve a poppa, sotto la tenda, con le mani dietro la schiena. È un uomo stanco, con la barba bianca e gli occhi di chi ha fatto troppi viaggi per conto di altri. «Chi sei, e che cosa vuoi dalla mia nave?»
 
 *Segna: conosci Il capitano Serra.*
+
+*Qui c'è il capitano Serra: puoi fargli domande su ciò che sai (vedi «Le risposte», in fondo).*
 
 - **Prova: Gli dico che mio fratello è legato nella sua stiva, e che non sarà l'ultimo morto di questa storia** *(solo se hai segnato la voce 8 del taccuino, e non l'hai cancellata)*. Persuadere (voce, Fondo 1). Soglia Impegnativa (8) (+2 alla soglia se sei furioso; −2 alla soglia se sei sicuro di sé; −2 alla soglia se Il capitano Serra ha fiducia almeno 2, +2 se ha rancore almeno 2). Costo di partenza: l'alba 1 · il giorno 2 · la sera 1 · la notte 3. *Se va male: Serra chiama il nostromo, e ti fa gettare in stiva con tuo fratello.* **In pieno**: **29**, e segna anche la voce 13 del taccuino · **Riesci**: **29** *Segna: la parola chiave SERRA; Il capitano Serra: fiducia +2.* · **Quasi**: scegli fra tutto (**29**, e paghi il prezzo), lasci perdere (segna la voce 13 del taccuino e resta qui) · **Non riesci**: segna la voce 13 del taccuino, vai al **56**; allo scoperto, rovescio: **16**.
 - *Ripiego, non si tira:* Gli offro tre monete per un'ora nella stiva, senza domande *(solo se hai almeno 3 monete)*. *Segna: −3 Monete.* Vai al **29**.
@@ -848,6 +863,8 @@ Matteo trema e batte i denti, ma è vivo, ed è libero.
 *La Santa Rita.* *Qui sono in tanti a guardare.*
 
 «All'erta! A poppa!» Le lanterne si accendono una dopo l'altra. Il nostromo blocca la passerella con due uomini. Resta il parapetto, e sotto c'è l'acqua nera del porto. A poppa, appesa a due cime, oscilla la lancia della nave.
+
+*Se il nostromo ha scoperto che gli hai mentito:* Il nostromo ti riconosce e punta il braccio verso di te: «È quello che diceva di venire da Grimani!»
 
 *Se Lucia è con te:* Lucia è già sul parapetto. «Buttatevi! Vi tengo io!»
 
@@ -1065,33 +1082,33 @@ La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e
 
 **1.** La finestra del cortile dell'archivio ha il chiavistello rotto.
 
-**2.** La Santa Rita salpa con la marea, prima dell'alba.
+**2.** La Santa Rita salpa con la marea, prima dell'alba. *Puoi chiedere della Santa Rita.*
 
 **3.** L'ufficiale della guardia vuole un testimone della capitaneria.
 
 **4.** La porta del magazzino sette ha una serratura nuova, di Genova: si apre sollevando i perni uno alla volta.
 
-**5.** Nelle casse di Grimani non ci sono tessuti: ci sono moschetti.
+**5.** Nelle casse di Grimani non ci sono tessuti: ci sono moschetti. *Puoi chiedere di Grimani.*
 
 **6.** Zeno si irrigidisce ogni volta che entra qualcuno della Santa Rita.
 
-**7.** I marinai della Santa Rita bevono al tavolo in fondo, e parlano solo fra loro.
+**7.** I marinai della Santa Rita bevono al tavolo in fondo, e parlano solo fra loro. *Puoi chiedere della Santa Rita.*
 
-**8.** Matteo è tenuto legato nella stiva della Santa Rita. *Se hai segnato la voce 14, cancellala: non era vera.*
+**8.** Matteo è tenuto legato nella stiva della Santa Rita. *Se hai segnato la voce 14, cancellala: non era vera. Puoi chiedere di Matteo.*
 
-**9.** La taglia la paga Grimani.
+**9.** La taglia la paga Grimani. *Puoi chiedere della taglia.*
 
-**10.** Il nostromo non ha mai visto Grimani in faccia.
+**10.** Il nostromo non ha mai visto Grimani in faccia. *Puoi chiedere del nostromo.*
 
-**11.** La Santa Rita porta un carico di Ottavio Grimani, dal magazzino sette.
+**11.** La Santa Rita porta un carico di Ottavio Grimani, dal magazzino sette. *Puoi chiedere di Grimani.*
 
-**12.** Le casse di Grimani pesano troppo per essere tessuti.
+**12.** Le casse di Grimani pesano troppo per essere tessuti. *Puoi chiedere di Grimani.*
 
-**13.** Il capitano Serra teme Grimani più di quanto tema la guardia.
+**13.** Il capitano Serra teme Grimani più di quanto tema la guardia. *Puoi chiedere del capitano Serra.*
 
-**14.** Matteo è scappato con una donna. *Non può essere vera insieme alla voce 26.*
+**14.** Matteo è scappato con una donna. *Non può essere vera insieme alla voce 26. Puoi chiedere di Matteo.*
 
-**15.** Il capitano della Santa Rita si chiama Nicolò Serra.
+**15.** Il capitano della Santa Rita si chiama Nicolò Serra. *Puoi chiedere del capitano Serra.*
 
 **16.** La catena di Matteo è inchiodata a una trave marcia.
 
@@ -1101,23 +1118,23 @@ La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e
 
 **19.** Di notte Bressan chiude il registro nell'armadio, e la chiave la porta alla cintura.
 
-**20.** Qualcuno ha messo una taglia su chi cerca Matteo.
+**20.** Qualcuno ha messo una taglia su chi cerca Matteo. *Puoi chiedere della taglia.*
 
 **21.** Il lucchetto della catena è vecchio: lo tiene chiuso la ruggine, più della serratura.
 
 **22.** Il lucernario del magazzino sette è inchiodato dall'interno.
 
-**23.** Il capitano Serra non vuole morti sulla sua nave. *Mette in dubbio la convinzione «Non ci si può fidare di chi lavora per Grimani.».*
+**23.** Il capitano Serra non vuole morti sulla sua nave. *Mette in dubbio la convinzione «Non ci si può fidare di chi lavora per Grimani.». Puoi chiedere del capitano Serra.*
 
 **24.** Il portello delle ancore dà sul deposito delle vele, accanto alla stiva.
 
 **25.** Bressan ha paura: quando senti il nome di Grimani, la penna gli si ferma.
 
-**26.** Matteo è stato imbarcato sulla Santa Rita. *Se hai segnato la voce 14, cancellala: non era vera.*
+**26.** Matteo è stato imbarcato sulla Santa Rita. *Se hai segnato la voce 14, cancellala: non era vera. Puoi chiedere di Matteo.*
 
 **27.** Nel registro della Santa Rita, in fondo all'equipaggio, c'è una riga aggiunta dopo.
 
-**28.** Il nostromo conta le casse, non le facce: guarda solo chi sale senza carico.
+**28.** Il nostromo conta le casse, non le facce: guarda solo chi sale senza carico. *Puoi chiedere del nostromo.*
 
 **29.** Il lucchetto dell'armadio è arrugginito: basta far leva.
 
@@ -1126,3 +1143,33 @@ La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e
 **31.** Le cime della lancia si tagliano con un colpo di coltello.
 
 **32.** Il portone dell'archivio ha anche un catenaccio interno: da fuori non si apre.
+
+## Le risposte
+
+*Leggi una risposta soltanto quando fai la domanda, e fai un segno accanto.*
+
+**Bressan, l'archivista.** Quando non sa: Bressan non alza gli occhi. «Non è roba della capitaneria.»
+
+- *Di Matteo*. Se si fida di te almeno 2: Bressan si guarda intorno e abbassa la voce. «Te l'ho già detto: è sul registro della Santa Rita. Io non ho visto niente.» · Altrimenti: Bressan non alza gli occhi dal foglio. «Qui passano cento persone al giorno.»
+- *Di Grimani*. Se si fida di te almeno 2: Bressan aspetta che il capitano al banco si allontani. «Grimani porta le bolle di persona, e nessuno gli pesa le casse. Io non ti ho detto niente.» *Segna: la voce 12 del taccuino.* · Altrimenti: La penna di Bressan si ferma a metà di una parola. «Il signor Grimani è un mercante rispettabile.»
+- *Della Santa Rita*. Se si fida di te almeno 2: «Salpa con la marea, prima dell'alba. Sulla banchina lo sanno anche i gatti.» *Segna: la voce 2 del taccuino.* · Altrimenti: «Salpa quando salpa. Chiedi al capitano.»
+
+**Zeno, l'oste del Gallo.** Quando non sa: Zeno scuote la testa e torna ai suoi boccali. «Di questo non so niente.»
+
+- *Di Matteo*. Se si fida di te almeno 2: Zeno posa il boccale. «Il copista era un bravo ragazzo. Scriveva le lettere di chi non sa scrivere, e non chiedeva mai un soldo. Uno così non sparisce da solo.» · Altrimenti, risponde come quando non sa.
+- *Di Grimani*. Se si fida di te almeno 2: «Grimani paga bene e non dimentica niente.» Zeno sputa nello straccio. «Chi lavora per lui, da me non beve.» · Altrimenti, risponde come quando non sa.
+- *Della Santa Rita*. Se si fida di te almeno 2: «Pagano in argento e bevono in fretta, sempre allo stesso tavolo. Da quando sono in porto, la sera chiudo prima.» · Altrimenti, risponde come quando non sa.
+- *Della taglia*. Se si fida di te almeno 2: Zeno abbassa la voce. «La taglia la vuole riscuotere Teodoro il Pesce, uno che per due monete butta in acqua sua madre. Se cerchi il ragazzo, guardati le spalle sulla banchina.» · Altrimenti, risponde come quando non sa.
+- *Del capitano Serra*. Se si fida di te almeno 2: «Serra è un capitano che non fa domande. Per questo non gli manca mai il lavoro.» · Altrimenti, risponde come quando non sa.
+
+**Lucia.** Quando non sa: Lucia scuote la testa. «Non ne so niente.»
+
+- *Di Matteo*. Se si fida di te almeno 2: Lucia stringe il velo fra le dita. «Matteo voleva sposarmi a primavera. Non sarebbe mai partito senza dirmelo.» · Altrimenti: Lucia alza appena gli occhi, poi torna a pregare. «Non parlo di Matteo con chi non conosco.»
+- *Di Grimani*. Se si fida di te almeno 2: «Grimani compra tutto quello che si vende in questo porto», dice Lucia. «E quello che non si vende, se lo prende.» · Altrimenti: Lucia si fa il segno della croce e non risponde.
+- *Del nostromo*. Se si fida di te almeno 2: «Il nostromo della Santa Rita lo conosco da quando ero bambina. Conta le casse, non le facce: chi sale con un carico in spalla, nemmeno lo guarda.» *Segna: la voce 28 del taccuino.* · Altrimenti: Lucia guarda altrove. «Non so chi sia.»
+
+**Il capitano Serra.** Quando non sa: «Non ho tempo per le chiacchiere», dice Serra.
+
+- *Di Matteo*. Se si fida di te almeno 2: Serra abbassa la voce. «Il ragazzo è vivo, e finché sta sulla mia nave resta vivo.» · Altrimenti: Serra non batte ciglio. «Sulla mia nave non c'è nessun Matteo.»
+- *Di Grimani*. Se si fida di te almeno 2: «Grimani mi paga il nolo, e io non apro le casse.» Serra guarda verso la stiva. «Ma quello che c'è dentro non mi piace.» · Altrimenti: «Io porto quello che mi caricano. Non faccio domande, e non ne voglio.»
+- *Della taglia*. «Le taglie non le metto io. Chiedi a chi le paga.»

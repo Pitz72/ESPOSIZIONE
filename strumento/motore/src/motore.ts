@@ -33,6 +33,8 @@ import {
   nomeInFrase,
   nomeOre,
   nomePersona,
+  nomePersonaInFrase,
+  maiuscola,
   nomeVisto,
   NOMI_LIVELLO,
   normalizza,
@@ -86,7 +88,7 @@ export interface Quadro {
 export interface VistaScelta {
   id: string;
   testo: string;
-  tipo: "vai" | "prova" | "riprova" | "difesa" | "finestra" | "parlare" | "andarsene" | "quasi" | "ripensa" | "deduci" | "combina" | "prendi" | "posto";
+  tipo: "vai" | "prova" | "riprova" | "difesa" | "finestra" | "parlare" | "andarsene" | "quasi" | "ripensa" | "deduci" | "combina" | "prendi" | "posto" | "chiedi";
   disponibile: boolean;
   richiede?: string;
   /** Perché è chiusa: un requisito, una convinzione, la forza, una ferita, la difficoltà. */
@@ -101,6 +103,9 @@ export interface VistaScelta {
   luogo?: string;
   /** Uno snodo (§15.5): una scelta senza ritorno. Il gioco lo dice prima che la si prenda. */
   snodo?: boolean;
+  /** Per le domande (§31): a chi, e di che cosa. Un gioco grafico le mette sulla persona. */
+  persona?: string;
+  argomento?: string;
 }
 
 export interface Vista {
@@ -128,6 +133,8 @@ export interface Vista {
     /** Chi c'è qui, adesso, per la sua routine (§11.6). I compagni stanno in `compagni`. */
     presenti: Array<{ id: string; nome: string; parole: string }>;
     compagni: Array<{ id: string; nome: string; capacita: string[]; tratti: string[]; ferite: string[]; cose: string[] }>;
+    /** Le bugie che hai detto (§31): «Il nostromo crede che ti manda Grimani», o che l'ha scoperta. */
+    bugie: string[];
     capacita: string[];
     protezioni: string[];
   };
@@ -399,7 +406,7 @@ export function quadroProva(g: Gioco, p0: Partita, spec: SpecProva): Quadro {
 function ricordi(g: Gioco, p: Partita, spec: SpecProva, grado: Grado): string[] {
   const zona = luogoDi(g, p).zona;
   const attese = g.storia.persone.flatMap((x) => (x.reazioni ?? []).filter((r) => !p.reazioniFatte[`${x.id}:${r.id}`] && !vale(g, p, r.se)).map((r) => ({ id: x.id, se: r.se, legge: lette(r.se, zona) })));
-  if (!attese.length) return [];
+  if (!attese.length) return bugieDette(g, p, spec);
   const chi = (esito: Esito | undefined, altri: Effetto[]): Set<string> => {
     if (!esito) return new Set();
     const effetti = [...(esito.effetti ?? []), ...altri, ...(scenaDi(g, esito.vai).entrando ?? [])];
@@ -415,11 +422,23 @@ function ricordi(g: Gioco, p: Partita, spec: SpecProva, grado: Grado): string[] 
   const pr = spec.prova;
   const riesci = chi(pr?.riesci ?? spec.esitoRiesci, grado === 2 ? pr?.prezzo?.effetti ?? [] : []);
   const non = pr ? (grado === 2 ? chi(pr.rovescio, []) : chi(pr.nonRiesci, [])) : new Set<string>();
-  return [...new Set([...riesci, ...non])].map((id) => {
+  const righe = [...new Set([...riesci, ...non])].map((id) => {
     const quando = riesci.has(id) && non.has(id) ? "comunque vada" : riesci.has(id) ? "se riesci" : "se non riesci";
     const qui = spec.persona === id || doveSta(g, p, id) === p.scena;
-    return `${quando}, ${nomePersona(g, id).split(",")[0]} ${qui ? "se lo ricorderà" : "lo saprà"}`;
+    return `${quando}, ${nomePersonaInFrase(g, id)} ${qui ? "se lo ricorderà" : "lo saprà"}`;
   });
+  return [...righe, ...bugieDette(g, p, spec)];
+}
+
+/** Le bugie che una prova fa credere, se riesci (§31): «se riesci, il nostromo crederà che ti manda Grimani». */
+function bugieDette(g: Gioco, p: Partita, spec: SpecProva): string[] {
+  const out: string[] = [];
+  for (const e of (spec.prova?.riesci ?? spec.esitoRiesci)?.effetti ?? []) {
+    if (!("bugia" in e) || p.bugie[e.bugia]) continue;
+    const b = (g.storia.bugie ?? []).find((x) => x.id === e.bugia);
+    if (b) out.push(`se riesci, ${nomePersonaInFrase(g, b.persona)} crederà ${b.testo}`);
+  }
+  return out;
 }
 
 /** Ciò che una condizione legge: «fatto:x» e «traccia:zona» per nome, il resto per genere. */
@@ -443,7 +462,7 @@ const TOCCA: Record<string, string[]> = {
   tratto: ["tratto", "trattoCompagno"], togliTratto: ["tratto", "trattoCompagno"], persona: ["persona", "tradisce"], conosci: ["conosci"],
   compagno: ["compagno", "qui", "trattoCompagno"], congeda: ["compagno", "qui", "trattoCompagno"], statoAnimo: ["statoAnimo"], passaStatoAnimo: ["statoAnimo"],
   logorio: ["logorio", "logorioSuAmbito"], rimedio: ["logorio", "logorioSuAmbito"], ferita: ["ferita"], cura: ["ferita"],
-  filo: ["filo"], scadenza: ["scadenza"], stato: ["stato", "proprieta"], preparazione: [], tacca: [], tempo: [],
+  filo: ["filo"], scadenza: ["scadenza"], stato: ["stato", "proprieta"], bugia: ["bugia", "bugiaScoperta"], preparazione: [], tacca: [], tempo: [],
 };
 
 /** Ciò che degli effetti, e la Traccia che il grado lascia, possono cambiare, detto come in `lette`. */
@@ -671,6 +690,11 @@ function statoVista(g: Gioco, p: Partita): Vista["stato"] {
         cose: Object.entries(c.cose ?? {}).filter(([, n]) => n > 0).map(([x]) => nomeVisto(g, p, x)),
       };
     }),
+    bugie: (g.storia.bugie ?? []).filter((b) => p.bugie[b.id]).map((b) => {
+      const chi = maiuscola(nomePersonaInFrase(g, b.persona));
+      const femminile = g.storia.persone.find((x) => x.id === b.persona)?.femminile;
+      return p.bugie[b.id] === "creduta" ? `${chi} crede ${b.testo}` : `${chi} ha scoperto che ${femminile ? "le" : "gli"} hai mentito: non è vero ${b.testo}`;
+    }),
     capacita: g.amb.capacita.map((c) => `${c.nome}: ${NOMI_LIVELLO[p.livelli[c.id] ?? 0]}`),
     protezioni: Object.entries(p.protezioni).map(([id, s]) => `${g.amb.protezioni.find((x) => x.id === id)?.nome ?? id}: ${STATI_COSA[s]}`),
   };
@@ -776,6 +800,58 @@ function scelteAutomatiche(g: Gioco, p: Partita, scena: Scena): VistaScelta[] {
       ...(forza.ok ? {} : { richiede: forza.manca, chiusaDa: "forza" as const }),
       ...(costa ? { costa } : {}),
     });
+  }
+  out.push(...domande(g, p));
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Le domande per argomento (§31)
+// ---------------------------------------------------------------------------
+
+const NON_SA = "«Non ne so niente.»";
+
+/** «a Bressan», «al capitano Serra», «alla lavandaia»: la preposizione si unisce all'articolo. */
+function aChi(g: Gioco, id: string): string {
+  const n = nomePersonaInFrase(g, id);
+  const art: Array<[RegExp, string]> = [[/^il /, "al "], [/^lo /, "allo "], [/^la /, "alla "], [/^l'/, "all'"], [/^i /, "ai "], [/^gli /, "agli "], [/^le /, "alle "]];
+  for (const [re, a] of art) if (re.test(n)) return n.replace(re, a);
+  return `a ${n}`;
+}
+
+/** Gli argomenti che hai: quelli di almeno una notizia che sai (§31). */
+function argomentiTuoi(g: Gioco, p: Partita): string[] {
+  return (g.storia.argomenti ?? []).filter((a) => g.storia.notizie.some((n) => n.argomento === a.id && p.notizie[n.id])).map((a) => a.id);
+}
+
+/**
+ * Che cosa risponde adesso una persona su un argomento (§31): la prima risposta che vale, se
+ * si fida abbastanza; altrimenti la sua versione per chi non si fida, oppure che non lo sa.
+ * La chiave dice quale risposta è: la domanda torna fra le scelte solo quando cambia.
+ */
+export function rispostaDi(g: Gioco, p: Partita, persona: string, argomento: string): { chiave: string; testo: string; effetti: Effetto[] } {
+  const def = g.storia.persone.find((x) => x.id === persona)!;
+  const nonSa = { chiave: "non sa", testo: def.nonSa ?? NON_SA, effetti: [] };
+  const i = (def.risposte ?? []).findIndex((r) => r.argomento === argomento && (!r.se || vale(g, p, r.se)));
+  if (i < 0) return nonSa;
+  const r = def.risposte![i];
+  if (dim(p, persona, "fiducia") >= (r.fiducia ?? 2)) return { chiave: String(i), testo: r.testo, effetti: r.effetti ?? [] };
+  if (r.meno) return { chiave: `${i}:meno`, testo: r.meno.testo, effetti: r.meno.effetti ?? [] };
+  return nonSa;
+}
+
+/** Le domande che puoi fare qui: a chi c'è e ha delle risposte, degli argomenti che hai, se la risposta è nuova. */
+function domande(g: Gioco, p: Partita): VistaScelta[] {
+  const argomenti = argomentiTuoi(g, p);
+  if (!argomenti.length) return [];
+  const out: VistaScelta[] = [];
+  for (const x of g.storia.persone) {
+    if (!x.risposte?.length || doveSta(g, p, x.id) !== p.scena) continue;
+    for (const a of argomenti) {
+      const arg = g.storia.argomenti!.find((y) => y.id === a)!;
+      if (arg.persona === x.id || p.chiesti[`${x.id}:${a}`] === rispostaDi(g, p, x.id, a).chiave) continue;
+      out.push({ id: `chiedi:${x.id}:${a}`, testo: `Chiedo ${aChi(g, x.id)} ${arg.testo}`, tipo: "chiedi", disponibile: true, persona: x.id, argomento: a });
+    }
   }
   return out;
 }
@@ -1347,6 +1423,14 @@ function agisciAutomatica(g: Gioco, p: Partita, scena: Scena, id: string, eventi
     for (const x of c.consuma ?? []) applica(g, p, [{ cosa: x, piu: -1 }], eventi);
     applica(g, p, [{ cosa: c.cosa, piu: 1 }], eventi);
     return { verso: scena.id, tempo: c.ore };
+  }
+  if (id.startsWith("chiedi:")) {
+    // Una domanda non costa tempo (§31): la risposta è nella scena, e la domanda si esaurisce.
+    const persona = v.persona!, argomento = v.argomento!;
+    const r = rispostaDi(g, p, persona, argomento);
+    p.chiesti[`${persona}:${argomento}`] = r.chiave;
+    eventi.push({ tipo: "risposta", testo: r.testo, dati: { persona, argomento } });
+    return { verso: scena.id, tempo: applica(g, p, r.effetti, eventi) };
   }
   if (id.startsWith("prendi:")) {
     if (!v.disponibile) throw new Error(`Non puoi prenderla: ${v.richiede}`);

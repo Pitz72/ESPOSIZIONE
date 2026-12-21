@@ -8,14 +8,22 @@ import type { Ambientazione, Condizione, Dimensione, Effetto, Fascia, Gravita, G
 import { fasciaDi, intero, NOMI_FASCIA, tiraDueDadi } from "./dadi.ts";
 import { ingressi, inOre } from "./mappa.ts";
 import { completa } from "./completa.ts";
+import { nomeInFrase as nomeDiPersonaInFrase } from "./routine.ts";
 
 export interface Evento {
   tipo:
     | "testo" | "tiro" | "esito" | "traccia" | "imprevisto" | "ferita" | "tempo" | "logorio" | "crescita" | "protezione"
-    | "scadenza" | "morte" | "confronto" | "memoria" | "notizia" | "convinzione" | "tratto" | "persona" | "statoAnimo" | "cosa" | "mondo";
+    | "scadenza" | "morte" | "confronto" | "memoria" | "notizia" | "convinzione" | "tratto" | "persona" | "statoAnimo" | "cosa" | "mondo"
+    /** Che cosa ti risponde una persona a una domanda (§31): `dati` dice chi parla e di che cosa. */
+    | "risposta";
   testo: string;
   /** Dati per le interfacce grafiche: i dadi di un tiro, la fascia e il grado di un esito. */
-  dati?: DatiTiro | DatiEsito;
+  dati?: DatiTiro | DatiEsito | DatiRisposta;
+}
+
+export interface DatiRisposta {
+  persona: string;
+  argomento: string;
 }
 
 export interface DatiTiro {
@@ -107,6 +115,10 @@ export interface Partita {
   /** I compagni che viaggiano con il personaggio, con le loro ferite e le cose che portano per te (§33, §7.3). */
   compagni: Record<string, { ferite: Ferita[]; cose?: Record<string, number> }>;
   reazioniFatte: Record<string, true>;
+  /** Le domande fatte (§31): per «persona:argomento», quale risposta hai già avuto. */
+  chiesti: Record<string, string>;
+  /** Le bugie dette (§31): ci crede ancora, oppure l'ha scoperta. */
+  bugie: Record<string, "creduta" | "scoperta">;
   statiAnimo: Array<{ id: string; ore: number }>;
   traccia: Record<string, number>;
   quiete: Record<string, number>;
@@ -448,6 +460,8 @@ export function normalizza(p: Partita): Partita {
   p.mondo ??= {};
   p.logoraOre ??= {};
   p.visitati ??= {};
+  p.chiesti ??= {};
+  p.bugie ??= {};
   return p;
 }
 
@@ -498,6 +512,8 @@ export function vale(g: Gioco, p: Partita, c: Condizione, ctx?: ContestoProva): 
     return Array.isArray(c.valore) ? c.valore.includes(v) : c.valore === v;
   }
   if ("proprieta" in c) return haProprieta(g, p, c.proprieta);
+  if ("bugia" in c) return p.bugie?.[c.bugia] === "creduta";
+  if ("bugiaScoperta" in c) return p.bugie?.[c.bugiaScoperta] === "scoperta";
   if ("tracciaQui" in c) return (p.traccia[luogoDi(g, p).zona] ?? 0) >= c.tracciaQui;
   if ("logorioSuAmbito" in c) {
     if (!ctx) return false;
@@ -552,6 +568,8 @@ export function nuovaPartita(g: Gioco, seme: number): Partita {
     persone: Object.fromEntries(g.storia.persone.map((x) => [x.id, { dim: { ...x.dimensioni }, livello: x.conosciuta ?? 0 }])),
     compagni: {},
     reazioniFatte: {},
+    chiesti: {},
+    bugie: {},
     statiAnimo: [],
     traccia: {},
     quiete: {},
@@ -587,6 +605,14 @@ export function nomeCosa(g: Gioco, id: string): string {
 }
 export function nomePersona(g: Gioco, id: string): string {
   return g.storia.persone.find((x) => x.id === id)?.nome ?? id;
+}
+/** Il nome di una persona dentro una frase: «Bressan», «il capitano Serra» (§31). */
+export function nomePersonaInFrase(g: Gioco, id: string): string {
+  const x = g.storia.persone.find((y) => y.id === id);
+  return x ? nomeDiPersonaInFrase(x) : id;
+}
+export function maiuscola(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 export function nomeTratto(g: Gioco, id: string): string {
   return g.amb.tratti.find((x) => x.id === id)?.nome ?? id;
@@ -736,6 +762,12 @@ export function applica(g: Gioco, p: Partita, effetti: Effetto[] | undefined, ev
         eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'è: ${nomeInFrase(g, p, e.riconosci)}.` });
       }
       p.riconosciute[e.riconosci] = true;
+    } else if ("bugia" in e) {
+      const b = (g.storia.bugie ?? []).find((x) => x.id === e.bugia);
+      if (b && !p.bugie[b.id]) {
+        p.bugie[b.id] = "creduta";
+        eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} crede ${b.testo}.` });
+      }
     }
   }
   return tempo;
@@ -856,6 +888,14 @@ export const NOMI_LIVELLO = ["Inesperto", "Pratico", "Esperto", "Maestro"] as co
 
 /** Le reazioni delle persone (§30.2): ciascuna scatta una volta, quando la sua condizione diventa vera. */
 export function reagisci(g: Gioco, p: Partita, eventi: Evento[]): void {
+  // Prima le bugie scoperte (§30.5): cambiano i legami, e i legami possono far scattare una reazione.
+  for (const b of g.storia.bugie ?? []) {
+    if (p.bugie[b.id] !== "creduta" || !vale(g, p, b.scoperta)) continue;
+    p.bugie[b.id] = "scoperta";
+    const femminile = g.storia.persone.find((x) => x.id === b.persona)?.femminile;
+    eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} ha scoperto che ${femminile ? "le" : "gli"} hai mentito.` });
+    applica(g, p, b.effetti ?? [{ persona: b.persona, cambia: { fiducia: -1, rancore: 1 } }], eventi);
+  }
   for (const pers of g.storia.persone) {
     for (const r of pers.reazioni ?? []) {
       const chiave = `${pers.id}:${r.id}`;

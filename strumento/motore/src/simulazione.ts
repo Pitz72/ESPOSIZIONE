@@ -257,6 +257,9 @@ function scegli(g: Gioco, p: Partita, v: Vista, politica: Politica, scelte: Vist
     if (id) return { id, rng };
   }
   const obiettivo = politica === "obiettivo" || politica.startsWith("obiettivo-");
+  // Le domande non costano niente e si fanno una volta (§31): tutti le fanno, prima di decidere il resto. Il casuale no: sceglie a caso anche fra loro.
+  const domanda = politica !== "casuale" && !v.sospeso ? scelte.find((s) => s.tipo === "chiedi") : undefined;
+  if (domanda) return { id: domanda.id, rng };
   if (politica === "obiettivo" && v.sospeso?.tipo === "quasi" && p.quasi) {
     const id = sceltaQuasiObiettivo(g, p, scelte);
     if (id) return { id, rng };

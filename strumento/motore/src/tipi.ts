@@ -47,6 +47,10 @@ export type Condizione =
   | { scadenza: string; almeno: number }
   /** Uno stato del mondo ha questo valore, o uno di questi (§11.4). */
   | { stato: string; valore: string | string[] }
+  /** La persona crede ancora alla bugia che le hai detto: non l'ha scoperta (§31). */
+  | { bugia: string }
+  /** La persona ha scoperto che le hai mentito (§30.5). */
+  | { bugiaScoperta: string }
   /** Nel luogo in cui sei vale adesso questa proprietà, e niente la annulla: «buio», «nebbia». */
   | { proprieta: string }
   | { tutte: Condizione[] }
@@ -94,7 +98,9 @@ export type Effetto =
   /** Una cosa nascosta di questa scena adesso la vedi (§7.3). */
   | { trova: string }
   /** Adesso sai che cos'è una cosa (§7.3). */
-  | { riconosci: string };
+  | { riconosci: string }
+  /** Hai detto una bugia, e la persona ci crede (§31). */
+  | { bugia: string };
 
 /**
  * Uno spostamento della soglia di uno scatto (§18.1). Vale per le prove di uno dei
@@ -449,6 +455,48 @@ export interface Notizia {
   smentitaDa?: string[];
   /** Le notizie con cui non può essere vera insieme. */
   contrasto?: string[];
+  /** L'argomento di cui, sapendo questa notizia, puoi chiedere alle persone (§31). */
+  argomento?: string;
+}
+
+/**
+ * Un argomento delle domande (§31): «Chiedo a Bressan di Grimani». Lo hai quando sai almeno una
+ * delle notizie che lo nominano, e lo puoi chiedere a chiunque sia nella scena e abbia delle risposte.
+ */
+export interface Argomento {
+  id: string;
+  /** Come si dice dopo «Chiedo a Bressan»: «di Grimani», «della Santa Rita». */
+  testo: string;
+  /** Se l'argomento è una persona: a lei non lo si chiede. */
+  persona?: string;
+}
+
+/**
+ * Una risposta di una persona su un argomento (§31). Per un argomento vale la prima la cui
+ * condizione vale. Chi non si fida abbastanza dice meno, oppure che non lo sa.
+ */
+export interface Risposta {
+  argomento: string;
+  se?: Condizione;
+  /** Quanta fiducia serve per questa risposta. Se manca, 2. */
+  fiducia?: number;
+  /** Che cosa dice, con le parole della scena: «Zeno abbassa la voce. "…"». */
+  testo: string;
+  effetti?: Effetto[];
+  /** Che cosa dice a chi non si fida abbastanza. Se manca, dice che non lo sa. */
+  meno?: { testo: string; effetti?: Effetto[] };
+}
+
+/** Una bugia che puoi dire a una persona (§31): se ci riesci, ci crede, finché non la scopre. */
+export interface Bugia {
+  id: string;
+  persona: string;
+  /** Che cosa crede, detto dopo «crede»: «che ti manda Grimani». */
+  testo: string;
+  /** Quando la scopre: una condizione come le altre. */
+  scoperta: Condizione;
+  /** Che cosa cambia quando la scopre. Se manca, fiducia −1 e rancore +1 (§30.5). */
+  effetti?: Effetto[];
 }
 
 export interface Convinzione {
@@ -503,6 +551,10 @@ export interface Persona {
   /** Quanto la conosci all'inizio: 1 ci hai già parlato, 2 la conosci bene. */
   conosciuta?: 1 | 2;
   reazioni?: Array<{ id: string; se: Condizione; cambia: Partial<Record<Dimensione, number>>; testo: string }>;
+  /** Le risposte alle domande per argomento (§31). Si fanno domande soltanto a chi ne ha. */
+  risposte?: Risposta[];
+  /** Che cosa dice di un argomento su cui non ha niente da dire. Se manca, «Non ne so niente». */
+  nonSa?: string;
   /** Se il suo movente le permette di tradire (§30.4). */
   puoTradire?: boolean;
   /** Per accordare le parole con cui il gioco la descrive: «affezionata», «terrorizzata». */
@@ -584,6 +636,10 @@ export interface Storia {
   fatti: Array<{ id: string; parola: string }>;
   misure: Array<{ id: string; nome: string; max: number }>;
   notizie: Notizia[];
+  /** Gli argomenti delle domande (§31). */
+  argomenti?: Argomento[];
+  /** Le bugie che si possono dire (§31). */
+  bugie?: Bugia[];
   convinzioni: Convinzione[];
   deduzioni: Deduzione[];
   cose: Cosa[];

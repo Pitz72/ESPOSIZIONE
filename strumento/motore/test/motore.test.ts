@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { componi, riuscita, tieni } from "../src/quadro.ts";
 import { almeno, fasce, fascePercento, fasciaDi, percentuale } from "../src/dadi.ts";
-import { applica, avanza, cambiaStato, capienza, doveSta, forzaPer, haProprieta, occupati, prepara, nuovaPartita, proprietaAttive, type Evento, type Partita } from "../src/stato.ts";
+import { applica, avanza, cambiaStato, reagisci, capienza, doveSta, forzaPer, haProprieta, occupati, prepara, nuovaPartita, proprietaAttive, type Evento, type Partita } from "../src/stato.ts";
 import { presenza } from "../src/routine.ts";
 import { agisci, vista } from "../src/motore.ts";
 import { controlla } from "../src/controlli.ts";
@@ -1008,4 +1008,101 @@ test("le reazioni sul librogame: fra le regole, e dove si segna ciò che le fa s
   const md = libro(amb, storia);
   assert.ok(md.includes("Bressan, se hai la parola chiave REGISTRO e la Traccia dell'archivio della capitaneria è almeno 1: fiducia −2, rancore +1"));
   assert.ok(md.includes("*Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.*"));
+});
+
+// ---------------------------------------------------------------------------
+// I dialoghi per argomenti e le bugie (§31)
+// ---------------------------------------------------------------------------
+
+/** Una partita nella scena, all'ora indicata, che sa già queste notizie. */
+function sapendo(scena: string, ora: number, notizie: string[]): Partita {
+  const p = in_(scena, ora);
+  for (const n of notizie) p.notizie[n] = "sentita";
+  return p;
+}
+const domande = (p: Partita) => vista(g, p).scelte.filter((s) => s.tipo === "chiedi").map((s) => s.testo);
+
+test("le domande: gli argomenti vengono dalle notizie, e si chiedono a chi c'è (§31)", () => {
+  assert.deepEqual(domande(in_("gallo", 13)), [], "senza notizie non c'è niente da chiedere");
+  assert.deepEqual(domande(sapendo("gallo", 13, ["carico_grimani", "taglia"])), ["Chiedo a Zeno di Grimani", "Chiedo a Zeno della taglia"]);
+  // Bressan all'archivio c'è di giorno, non di notte (la sua routine).
+  assert.deepEqual(domande(sapendo("archivio", 7, ["carico_grimani"])), ["Chiedo a Bressan di Grimani"]);
+  assert.deepEqual(domande(sapendo("archivio_notte", 19, ["carico_grimani"])), []);
+  // Non si chiede a una persona di sé stessa; e a chi non ha risposte non si chiede niente.
+  assert.deepEqual(domande(sapendo("serra", 7, ["nome_capitano", "taglia"])), ["Chiedo al capitano Serra della taglia"]);
+  assert.deepEqual(domande(sapendo("passerella", 7, ["carico_grimani"])), [], "il nostromo non ha risposte");
+});
+
+test("le domande: non costano tempo, la risposta resta, e la domanda si esaurisce (§31)", () => {
+  const p = sapendo("gallo", 13, ["carico_grimani", "taglia"]);
+  const r = agisci(g, p, "chiedi:zeno:grimani");
+  assert.equal(r.partita.ora, 13, "una domanda non fa passare il tempo");
+  const risposta = r.eventi.find((e) => e.tipo === "risposta")!;
+  assert.match(risposta.testo, /Grimani paga bene/);
+  assert.deepEqual(risposta.dati, { persona: "zeno", argomento: "grimani" });
+  assert.deepEqual(domande(r.partita), ["Chiedo a Zeno della taglia"]);
+  // Chi non sa niente di un argomento lo dice, una volta sola.
+  const q = sapendo("gallo", 13, ["nostromo_conta"]);
+  const n = agisci(g, q, "chiedi:zeno:nostromo");
+  assert.match(n.eventi.find((e) => e.tipo === "risposta")!.testo, /Di questo non so niente/);
+  assert.deepEqual(domande(n.partita), []);
+});
+
+test("le domande: chi non si fida dice meno; quando si fida, la domanda torna (§31)", () => {
+  let p = sapendo("archivio", 7, ["carico_grimani"]);
+  let r = agisci(g, p, "chiedi:bressan:grimani");
+  assert.match(r.eventi.find((e) => e.tipo === "risposta")!.testo, /mercante rispettabile/);
+  assert.equal(r.partita.notizie.casse_pesanti, undefined, "la risposta di chi non si fida non dà la notizia");
+  p = r.partita;
+  assert.deepEqual(domande(p), []);
+  p.persone.bressan.dim.fiducia = 2;
+  assert.deepEqual(domande(p), ["Chiedo a Bressan di Grimani"]);
+  r = agisci(g, p, "chiedi:bressan:grimani");
+  assert.ok(r.partita.notizie.casse_pesanti, "chi si fida dice di più, e la notizia si segna");
+});
+
+test("le bugie: chi ci crede, il quadro che lo dice, la scoperta e il nostromo che ti riconosce (§31, §30.5)", () => {
+  const p = in_("passerella", 7);
+  assert.deepEqual(vista(g, p).scelte.find((s) => s.id === "mentire")!.quadro!.dopo.persone, ["se riesci, il nostromo crederà che ti manda Grimani"]);
+  const ev: Evento[] = [];
+  applica(g, p, [{ bugia: "mandato_da_grimani" }], ev);
+  assert.equal(p.bugie.mandato_da_grimani, "creduta");
+  assert.deepEqual(vista(g, p).stato.bugie, ["Il nostromo crede che ti manda Grimani"]);
+  // Grimani viene avvertito: il nostromo scopre la bugia, con fiducia −1 e rancore +1.
+  p.persone.nostromo.dim.fiducia = 1;
+  const ev2: Evento[] = [];
+  applica(g, p, [{ stato: "santa_rita", valore: "avvertita" }], ev2);
+  reagisci(g, p, ev2);
+  assert.equal(p.bugie.mandato_da_grimani, "scoperta");
+  assert.ok(ev2.some((e) => e.testo === "Il nostromo ha scoperto che gli hai mentito."));
+  assert.deepEqual(p.persone.nostromo.dim, { fiducia: 0, rancore: 1 });
+  // Quando suona l'allarme, ti riconosce.
+  p.scena = "allarme";
+  assert.match(vista(g, p).scena.testo, /È quello che diceva di venire da Grimani/);
+});
+
+test("le domande e le bugie sul librogame (§31, §48.1)", () => {
+  const md = libro(amb, storia);
+  assert.ok(md.includes("**Le domande.** Alcune persone rispondono alle tue domande: Bressan, Zeno, Lucia e il capitano Serra."));
+  assert.ok(md.includes("*Qui c'è Zeno: puoi fargli domande su ciò che sai (vedi «Le risposte», in fondo).*"));
+  assert.ok(md.includes("*Se non è la notte, qui c'è Bressan: puoi fargli domande"), "la presenza per esteso");
+  assert.ok(md.includes("Puoi chiedere di Grimani."), "la voce del taccuino dice il suo argomento");
+  assert.ok(md.includes("## Le risposte"));
+  assert.ok(md.includes("- *Di Grimani*. Se si fida di te almeno 2: Bressan aspetta"));
+  assert.ok(md.includes("La bugia al nostromo (che ti manda Grimani): la scopre se hai segnato «la Santa Rita: avvertita»; fiducia −1, rancore +1."));
+  assert.ok(md.includes("*Segna: la bugia: il nostromo crede che ti manda Grimani; poi guarda se il nostromo scopre la bugia.*"));
+});
+
+test("i controlli delle domande e delle bugie: rimandi esistenti", () => {
+  assert.equal(controlla(amb, storia).length, 0, "la Santa Rita è in regola");
+  const s2: Storia = structuredClone(storia);
+  s2.notizie[0].argomento = "nessuno";
+  s2.persone.find((x) => x.id === "zeno")!.risposte!.push({ argomento: "fantasma", testo: "«Boh.»" });
+  s2.bugie!.push({ id: "orfana", persona: "nessuno", testo: "che piove", scoperta: { bugia: "inesistente" } });
+  const testi = controlla(amb, s2).map((x) => `${x.dove}: ${x.testo}`).join(" | ");
+  assert.match(testi, /Argomento inesistente: nessuno/);
+  assert.match(testi, /Argomento inesistente: fantasma/);
+  assert.match(testi, /bugia orfana: Persona inesistente: nessuno/);
+  assert.match(testi, /Bugia inesistente: inesistente/);
+  assert.match(testi, /bugia orfana: Nessuna scena la fa dire/);
 });

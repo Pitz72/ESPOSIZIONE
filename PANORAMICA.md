@@ -44,6 +44,7 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 - **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco.
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
 - **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
+- **Le domande per argomento e le bugie:** il gioco offre da solo «Chiedo a Zeno di Grimani» a chi c'è, per ogni argomento delle notizie che sai, e la risposta dipende da quanto si fida di te; una bugia riuscita resta creduta finché la persona non la scopre.
 - **Le scelte senza ritorno e i ricordi:** il gioco segnala le scelte che non si disfano, e il quadro dice chi verrà a sapere che cosa («se riesci, Bressan lo saprà»), calcolandolo da come agisci.
 - **Quarantuno controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
 - **Giocatori automatici** con tredici strategie, fra cui uno che gioca per vincere e che ha già trovato, e fatto correggere, una strada che vinceva sempre.
@@ -52,7 +53,7 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 
 ## Che cosa farà
 
-- **Meno lavoro per chi scrive:** dopo la mappa dei luoghi e le routine delle persone, i dialoghi per argomenti generati dalle notizie che hai.
+- **Lo schema dei dati**, con chiavi in inglese e messaggi d'errore scritti per chi scrive, e i testi separati dalle regole, per fare i giochi in italiano e in inglese.
 - **Lo strumento per autori**, ESPOSIZIONE Studio: mappa delle scene, quadro in anteprima, «gioca da qui», «simula mille partite».
 - **La prova dei generi:** sei storie brevi (giallo, horror, fantasy, dramma sociale, fantascienza, racconto per ragazzi) per scoprire che cosa manca; tre sono già abbozzate nel documento.
 - **Altri formati:** EPUB, kit per il tavolo, esportazione per Godot e Ren'Py.

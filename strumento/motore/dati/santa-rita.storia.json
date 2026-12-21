@@ -23,17 +23,17 @@
   ],
   "misure": [],
   "notizie": [
-    { "id": "salpa_alba", "testo": "La Santa Rita salpa con la marea, prima dell'alba.", "verita": "vera" },
-    { "id": "carico_grimani", "testo": "La Santa Rita porta un carico di Ottavio Grimani, dal magazzino sette.", "verita": "vera" },
-    { "id": "matteo_a_bordo", "testo": "Matteo è stato imbarcato sulla Santa Rita.", "verita": "vera" },
-    { "id": "matteo_in_stiva", "testo": "Matteo è tenuto legato nella stiva della Santa Rita.", "verita": "vera" },
-    { "id": "nome_capitano", "testo": "Il capitano della Santa Rita si chiama Nicolò Serra.", "verita": "vera" },
-    { "id": "matteo_donna", "testo": "Matteo è scappato con una donna.", "verita": "falsa", "smentitaDa": ["matteo_a_bordo", "matteo_in_stiva"], "contrasto": ["matteo_a_bordo"] },
-    { "id": "casse_pesanti", "testo": "Le casse di Grimani pesano troppo per essere tessuti.", "verita": "vera" },
-    { "id": "grimani_armi", "testo": "Nelle casse di Grimani non ci sono tessuti: ci sono moschetti.", "verita": "vera" },
-    { "id": "taglia", "testo": "Qualcuno ha messo una taglia su chi cerca Matteo.", "verita": "vera" },
-    { "id": "grimani_taglia", "testo": "La taglia la paga Grimani.", "verita": "vera" },
-    { "id": "serra_no_morti", "testo": "Il capitano Serra non vuole morti sulla sua nave.", "verita": "vera" },
+    { "id": "salpa_alba", "testo": "La Santa Rita salpa con la marea, prima dell'alba.", "verita": "vera", "argomento": "santa_rita" },
+    { "id": "carico_grimani", "testo": "La Santa Rita porta un carico di Ottavio Grimani, dal magazzino sette.", "verita": "vera", "argomento": "grimani" },
+    { "id": "matteo_a_bordo", "testo": "Matteo è stato imbarcato sulla Santa Rita.", "verita": "vera", "argomento": "matteo" },
+    { "id": "matteo_in_stiva", "testo": "Matteo è tenuto legato nella stiva della Santa Rita.", "verita": "vera", "argomento": "matteo" },
+    { "id": "nome_capitano", "testo": "Il capitano della Santa Rita si chiama Nicolò Serra.", "verita": "vera", "argomento": "serra" },
+    { "id": "matteo_donna", "testo": "Matteo è scappato con una donna.", "verita": "falsa", "smentitaDa": ["matteo_a_bordo", "matteo_in_stiva"], "contrasto": ["matteo_a_bordo"], "argomento": "matteo" },
+    { "id": "casse_pesanti", "testo": "Le casse di Grimani pesano troppo per essere tessuti.", "verita": "vera", "argomento": "grimani" },
+    { "id": "grimani_armi", "testo": "Nelle casse di Grimani non ci sono tessuti: ci sono moschetti.", "verita": "vera", "argomento": "grimani" },
+    { "id": "taglia", "testo": "Qualcuno ha messo una taglia su chi cerca Matteo.", "verita": "vera", "argomento": "taglia" },
+    { "id": "grimani_taglia", "testo": "La taglia la paga Grimani.", "verita": "vera", "argomento": "taglia" },
+    { "id": "serra_no_morti", "testo": "Il capitano Serra non vuole morti sulla sua nave.", "verita": "vera", "argomento": "serra" },
     { "id": "ufficiale_testimone", "testo": "L'ufficiale della guardia vuole un testimone della capitaneria.", "verita": "vera" },
     { "id": "bressan_armadio", "testo": "Di notte Bressan chiude il registro nell'armadio, e la chiave la porta alla cintura.", "verita": "vera" },
     { "id": "bressan_paura", "testo": "Bressan ha paura: quando senti il nome di Grimani, la penna gli si ferma.", "verita": "vera" },
@@ -42,19 +42,30 @@
     { "id": "portone_catenaccio", "testo": "Il portone dell'archivio ha anche un catenaccio interno: da fuori non si apre.", "verita": "vera" },
     { "id": "lucchetto_ruggine", "testo": "Il lucchetto dell'armadio è arrugginito: basta far leva.", "verita": "vera" },
     { "id": "carceriere_monete", "testo": "Il carceriere si lascia convincere più dalle monete che dalle parole.", "verita": "vera" },
-    { "id": "marinai_santa_rita", "testo": "I marinai della Santa Rita bevono al tavolo in fondo, e parlano solo fra loro.", "verita": "vera" },
+    { "id": "marinai_santa_rita", "testo": "I marinai della Santa Rita bevono al tavolo in fondo, e parlano solo fra loro.", "verita": "vera", "argomento": "santa_rita" },
     { "id": "zeno_paura", "testo": "Zeno si irrigidisce ogni volta che entra qualcuno della Santa Rita.", "verita": "vera" },
     { "id": "serratura_nuova", "testo": "La porta del magazzino sette ha una serratura nuova, di Genova: si apre sollevando i perni uno alla volta.", "verita": "vera" },
     { "id": "lucernario_inchiodato", "testo": "Il lucernario del magazzino sette è inchiodato dall'interno.", "verita": "vera" },
-    { "id": "nostromo_conta", "testo": "Il nostromo conta le casse, non le facce: guarda solo chi sale senza carico.", "verita": "vera" },
-    { "id": "nostromo_grimani", "testo": "Il nostromo non ha mai visto Grimani in faccia.", "verita": "vera" },
+    { "id": "nostromo_conta", "testo": "Il nostromo conta le casse, non le facce: guarda solo chi sale senza carico.", "verita": "vera", "argomento": "nostromo" },
+    { "id": "nostromo_grimani", "testo": "Il nostromo non ha mai visto Grimani in faccia.", "verita": "vera", "argomento": "nostromo" },
     { "id": "cima_ancora", "testo": "La cima dell'ancora è viscida d'alghe fino a metà.", "verita": "vera" },
     { "id": "portello_vele", "testo": "Il portello delle ancore dà sul deposito delle vele, accanto alla stiva.", "verita": "vera" },
-    { "id": "serra_teme_grimani", "testo": "Il capitano Serra teme Grimani più di quanto tema la guardia.", "verita": "vera" },
+    { "id": "serra_teme_grimani", "testo": "Il capitano Serra teme Grimani più di quanto tema la guardia.", "verita": "vera", "argomento": "serra" },
     { "id": "lucchetto_catena", "testo": "Il lucchetto della catena è vecchio: lo tiene chiuso la ruggine, più della serratura.", "verita": "vera" },
     { "id": "chiave_teodoro", "testo": "Teodoro tiene la chiave in una tasca cucita dentro la giacca.", "verita": "vera" },
     { "id": "catena_trave", "testo": "La catena di Matteo è inchiodata a una trave marcia.", "verita": "vera" },
     { "id": "lancia_cime", "testo": "Le cime della lancia si tagliano con un colpo di coltello.", "verita": "vera" }
+  ],
+  "argomenti": [
+    { "id": "matteo", "testo": "di Matteo" },
+    { "id": "grimani", "testo": "di Grimani" },
+    { "id": "santa_rita", "testo": "della Santa Rita" },
+    { "id": "taglia", "testo": "della taglia" },
+    { "id": "serra", "testo": "del capitano Serra", "persona": "serra" },
+    { "id": "nostromo", "testo": "del nostromo", "persona": "nostromo" }
+  ],
+  "bugie": [
+    { "id": "mandato_da_grimani", "persona": "nostromo", "testo": "che ti manda Grimani", "scoperta": { "stato": "santa_rita", "valore": "avvertita" } }
   ],
   "convinzioni": [
     {
@@ -93,14 +104,37 @@
     {
       "id": "bressan", "nome": "Bressan, l'archivista", "dimensioni": { "fiducia": 0, "paura": 0, "rancore": 0 },
       "routine": [{ "luogo": "archivio", "momenti": ["alba", "giorno", "sera"] }],
+      "nonSa": "Bressan non alza gli occhi. «Non è roba della capitaneria.»",
+      "risposte": [
+        { "argomento": "matteo", "testo": "Bressan si guarda intorno e abbassa la voce. «Te l'ho già detto: è sul registro della Santa Rita. Io non ho visto niente.»", "meno": { "testo": "Bressan non alza gli occhi dal foglio. «Qui passano cento persone al giorno.»" }},
+        { "argomento": "grimani", "testo": "Bressan aspetta che il capitano al banco si allontani. «Grimani porta le bolle di persona, e nessuno gli pesa le casse. Io non ti ho detto niente.»", "effetti": [{ "notizia": "casse_pesanti" }], "meno": { "testo": "La penna di Bressan si ferma a metà di una parola. «Il signor Grimani è un mercante rispettabile.»" }},
+        { "argomento": "santa_rita", "testo": "«Salpa con la marea, prima dell'alba. Sulla banchina lo sanno anche i gatti.»", "effetti": [{ "notizia": "salpa_alba" }], "meno": { "testo": "«Salpa quando salpa. Chiedi al capitano.»" }}
+      ],
       "reazioni": [
         { "id": "furto", "se": { "tutte": [{ "fatto": "registro_preso" }, { "traccia": "archivio", "almeno": 1 }] }, "cambia": { "fiducia": -2, "rancore": 1 }, "testo": "ha saputo che hai preso il registro" }
       ]
     },
-    { "id": "zeno", "nome": "Zeno, l'oste del Gallo", "dimensioni": { "fiducia": 2, "debito": 1 }, "conosciuta": 1, "routine": [{ "luogo": "gallo" }] },
+    {
+      "id": "zeno", "nome": "Zeno, l'oste del Gallo", "dimensioni": { "fiducia": 2, "debito": 1 }, "conosciuta": 1, "routine": [{ "luogo": "gallo" }],
+      "nonSa": "Zeno scuote la testa e torna ai suoi boccali. «Di questo non so niente.»",
+      "risposte": [
+        { "argomento": "matteo", "testo": "Zeno posa il boccale. «Il copista era un bravo ragazzo. Scriveva le lettere di chi non sa scrivere, e non chiedeva mai un soldo. Uno così non sparisce da solo.»" },
+        { "argomento": "grimani", "testo": "«Grimani paga bene e non dimentica niente.» Zeno sputa nello straccio. «Chi lavora per lui, da me non beve.»" },
+        { "argomento": "santa_rita", "testo": "«Pagano in argento e bevono in fretta, sempre allo stesso tavolo. Da quando sono in porto, la sera chiudo prima.»" },
+        { "argomento": "taglia", "testo": "Zeno abbassa la voce. «La taglia la vuole riscuotere Teodoro il Pesce, uno che per due monete butta in acqua sua madre. Se cerchi il ragazzo, guardati le spalle sulla banchina.»" },
+        { "argomento": "serra", "testo": "«Serra è un capitano che non fa domande. Per questo non gli manca mai il lavoro.»" }
+      ]
+    },
     { "id": "lucia", "nome": "Lucia", "dimensioni": { "fiducia": 0, "affetto": 1 }, "femminile": true,
       "routine": [{ "luogo": "chiesa", "momenti": ["alba", "giorno", "sera"] }],
-      "compagno": { "capacita": { "muoversi": 1, "mentire": 2, "sapere": 1 }, "tratti": ["sa_nuotare"] } },
+      "compagno": { "capacita": { "muoversi": 1, "mentire": 2, "sapere": 1 }, "tratti": ["sa_nuotare"] },
+      "nonSa": "Lucia scuote la testa. «Non ne so niente.»",
+      "risposte": [
+        { "argomento": "matteo", "testo": "Lucia stringe il velo fra le dita. «Matteo voleva sposarmi a primavera. Non sarebbe mai partito senza dirmelo.»", "meno": { "testo": "Lucia alza appena gli occhi, poi torna a pregare. «Non parlo di Matteo con chi non conosco.»" }},
+        { "argomento": "grimani", "testo": "«Grimani compra tutto quello che si vende in questo porto», dice Lucia. «E quello che non si vende, se lo prende.»", "meno": { "testo": "Lucia si fa il segno della croce e non risponde." }},
+        { "argomento": "nostromo", "testo": "«Il nostromo della Santa Rita lo conosco da quando ero bambina. Conta le casse, non le facce: chi sale con un carico in spalla, nemmeno lo guarda.»", "effetti": [{ "notizia": "nostromo_conta" }], "meno": { "testo": "Lucia guarda altrove. «Non so chi sia.»" }}
+      ]
+    },
     {
       "id": "teodoro", "nome": "Teodoro il Pesce", "dimensioni": { "paura": 0, "rancore": 0 }, "puoTradire": true,
       "routine": [{ "scena": "stiva", "se": { "nonFatto": "teodoro_fuori" } }],
@@ -108,7 +142,16 @@
         { "id": "battuto", "se": { "fatto": "teodoro_fuori" }, "cambia": { "paura": 2, "rancore": 2 }, "testo": "l'hai battuto" }
       ]
     },
-    { "id": "serra", "nome": "Il capitano Serra", "dimensioni": { "fiducia": 0 } }
+    {
+      "id": "serra", "nome": "Il capitano Serra", "dimensioni": { "fiducia": 0 }, "routine": [{ "scena": "serra" }],
+      "nonSa": "«Non ho tempo per le chiacchiere», dice Serra.",
+      "risposte": [
+        { "argomento": "matteo", "testo": "Serra abbassa la voce. «Il ragazzo è vivo, e finché sta sulla mia nave resta vivo.»", "meno": { "testo": "Serra non batte ciglio. «Sulla mia nave non c'è nessun Matteo.»" }},
+        { "argomento": "grimani", "testo": "«Grimani mi paga il nolo, e io non apro le casse.» Serra guarda verso la stiva. «Ma quello che c'è dentro non mi piace.»", "meno": { "testo": "«Io porto quello che mi caricano. Non faccio domande, e non ne voglio.»" }},
+        { "argomento": "taglia", "fiducia": 0, "testo": "«Le taglie non le metto io. Chiedi a chi le paga.»" }
+      ]
+    },
+    { "id": "nostromo", "nome": "Il nostromo", "dimensioni": { "fiducia": 0, "rancore": 0 }, "routine": [{ "scena": "passerella", "momenti": ["alba", "giorno", "sera"] }] }
   ],
   "fili": [{ "id": "fratello", "nome": "Dov'è Matteo", "tappe": 4 }],
   "scadenze": [
@@ -600,7 +643,7 @@
           "id": "mentire", "testo": "Dico al nostromo che mi manda Grimani a controllare il carico", "requisito": { "non": { "momento": "notte" } }, "nascondiSeChiusa": true,
           "prova": {
             "capacita": "mentire", "soglia": "nostromo", "posta": "Se va male: il nostromo ti riconosce, e ti trascina sottocoperta.", "unColpoSolo": true, "ottieni": "di scendere nella stiva",
-            "riesci": { "vai": "stiva" },
+            "riesci": { "vai": "stiva", "effetti": [{ "bugia": "mandato_da_grimani" }] },
             "nonRiesci": { "vai": "respinto", "notizia": "nostromo_grimani" },
             "rovescio": { "vai": "scoperto_a_bordo" },
             "prezzo": { "testo": "il nostromo ti lascia passare, ma manda un mozzo a chiedere a Grimani se è vero.", "effetti": [{ "stato": "santa_rita", "valore": "avvertita" }] }
@@ -766,6 +809,7 @@
       "entrando": [{ "traccia": "nave", "piu": 2 }],
       "testo": [
         { "testo": "«All'erta! A poppa!» Le lanterne si accendono una dopo l'altra. Il nostromo blocca la passerella con due uomini. Resta il parapetto, e sotto c'è l'acqua nera del porto. A poppa, appesa a due cime, oscilla la lancia della nave." },
+        { "se": { "bugiaScoperta": "mandato_da_grimani" }, "testo": "Il nostromo ti riconosce e punta il braccio verso di te: «È quello che diceva di venire da Grimani!»" },
         { "se": { "compagno": "lucia" }, "testo": "Lucia è già sul parapetto. «Buttatevi! Vi tengo io!»" }
       ],
       "scelte": [

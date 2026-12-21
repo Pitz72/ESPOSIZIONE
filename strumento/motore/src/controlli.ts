@@ -96,6 +96,8 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   const scene = new Map(storia.scene.map((s) => [s.id, s]));
   const stati = new Map((storia.stati ?? []).map((s) => [s.id, s]));
   const statiCambiati = new Set<string>();
+  const bugie = new Set((storia.bugie ?? []).map((b) => b.id));
+  const bugieDette = new Set<string>();
 
   // Un rimando a un tratto, una notizia, una cosa, una persona che non esistono.
   const rimandi = (c: Condizione | undefined, dove: string) => {
@@ -114,6 +116,8 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       }
       if ("trattoCompagno" in x && !tratti.has(x.trattoCompagno)) err("rimandi", dove, `Tratto inesistente: ${x.trattoCompagno}.`);
       if ("proprieta" in x && !proprieta.has(x.proprieta)) err("rimandi", dove, `Proprietà inesistente: ${x.proprieta}.`);
+      if ("bugia" in x && !bugie.has(x.bugia)) err("rimandi", dove, `Bugia inesistente: ${x.bugia}.`);
+      if ("bugiaScoperta" in x && !bugie.has(x.bugiaScoperta)) err("rimandi", dove, `Bugia inesistente: ${x.bugiaScoperta}.`);
       if ("stato" in x) {
         const st = stati.get(x.stato);
         if (!st) err("rimandi", dove, `Stato del mondo inesistente: ${x.stato}.`);
@@ -138,6 +142,10 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       if ("scadenza" in e && !storia.scadenze.some((x) => x.id === e.scadenza)) err("rimandi", dove, `Scadenza inesistente: ${e.scadenza}.`);
       if ("trova" in e && !cose.has(e.trova)) err("rimandi", dove, `Cosa inesistente: ${e.trova}.`);
       if ("riconosci" in e && !cose.has(e.riconosci)) err("rimandi", dove, `Cosa inesistente: ${e.riconosci}.`);
+      if ("bugia" in e) {
+        if (!bugie.has(e.bugia)) err("rimandi", dove, `Bugia inesistente: ${e.bugia}.`);
+        bugieDette.add(e.bugia);
+      }
       if ("stato" in e) {
         statiCambiati.add(e.stato);
         const st = stati.get(e.stato);
@@ -537,6 +545,37 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       const pe = storia.persone.find((k) => k.id === x);
       if (pe?.routine?.length && !pe.compagno && presenza(amb, storia, x, s.id) === false) avviso("41", `scena ${s.id}`, `La routine non porta mai ${x} in questa scena: ciò che chiede che ci sia non si apre mai.`);
     }
+  }
+  // Le domande per argomento e le bugie (§31).
+  const argomenti = new Set((storia.argomenti ?? []).map((a) => a.id));
+  for (const n of storia.notizie) if (n.argomento && !argomenti.has(n.argomento)) err("rimandi", `notizia ${n.id}`, `Argomento inesistente: ${n.argomento}.`);
+  for (const a of storia.argomenti ?? []) {
+    if (!storia.notizie.some((n) => n.argomento === a.id)) avviso("argomenti", `argomento ${a.id}`, "Nessuna notizia lo nomina: non lo si chiede mai.");
+    if (a.persona && !persone.has(a.persona)) err("rimandi", `argomento ${a.id}`, `Persona inesistente: ${a.persona}.`);
+  }
+  for (const pers of storia.persone) {
+    const dove = `persona ${pers.id}`;
+    if (pers.risposte?.length && !pers.routine?.length && !pers.compagno) avviso("argomenti", dove, "Ha delle risposte, ma non ha una routine e non viaggia con te: non le si chiede mai niente.");
+    for (const r of pers.risposte ?? []) {
+      if (!argomenti.has(r.argomento)) err("rimandi", dove, `Argomento inesistente: ${r.argomento}.`);
+      rimandi(r.se, dove);
+      leggiTutto(r.se);
+      const eff = [...(r.effetti ?? []), ...(r.meno?.effetti ?? [])];
+      rimandiEffetti(eff, dove);
+      for (const e of eff) {
+        if ("fatto" in e) scritte.fatti.add(e.fatto);
+        if ("notizia" in e) scritte.notizie.add(e.notizia);
+        if ("verifica" in e) scritte.notizie.add(e.verifica);
+      }
+    }
+  }
+  for (const b of storia.bugie ?? []) {
+    const dove = `bugia ${b.id}`;
+    if (!persone.has(b.persona)) err("rimandi", dove, `Persona inesistente: ${b.persona}.`);
+    rimandi(b.scoperta, dove);
+    leggiTutto(b.scoperta);
+    rimandiEffetti(b.effetti ?? [], dove);
+    if (!bugieDette.has(b.id)) avviso("bugie", dove, "Nessuna scena la fa dire: non la crederà mai nessuno.");
   }
   // Controllo 8
   for (const t of amb.tratti) if (!trattiLetti.has(t.id)) avviso("8", `tratto ${t.id}`, "Nessuna scena, voce del catalogo o proprietà lo legge.");

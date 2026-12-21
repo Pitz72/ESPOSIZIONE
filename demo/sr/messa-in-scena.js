@@ -490,10 +490,12 @@ window.MessaInScena = (function () {
         { fai: function (R) { R.ponte({ allarme: true }); } },
         { chi: 'nostromo', t: 'All\'erta! A poppa!' },
         { did: 'Le lanterne si accendono una dopo l\'altra. Il nostromo blocca la passerella con due uomini.' },
+        /* la bugia scoperta (§31): il nostromo si ricorda di chi gli ha detto che veniva da Grimani */
+        c.p.bugie && c.p.bugie.mandato_da_grimani === 'scoperta' ? { chi: 'nostromo', t: 'È quello che diceva di venire da Grimani!' } : null,
         { io: 'Resta il parapetto, e sotto c\'è l\'acqua nera del porto. A poppa, appesa a due cime, oscilla la lancia.' }
       ];
       if (c.p.compagni && c.p.compagni.lucia) r.push({ did: 'Lucia è già sul parapetto.' }, { chi: 'lucia', t: 'Buttatevi! Vi tengo io!' });
-      return r;
+      return r.filter(Boolean);
     },
     punti: { lancia: '*' }, apriScelte: true,
     pensa: {
