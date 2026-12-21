@@ -21,7 +21,7 @@ const risultato = await esbuild.build({
   legalComments: "none",
 });
 const js = risultato.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-const pagina = readFileSync(join(qui, "pagina.html"), "utf8").replace("<!--MOTORE-->", `<script>${js}</script>`);
+const pagina = readFileSync(join(qui, "pagina.html"), "utf8").replace("<!--MOTORE-->", () => `<script>${js}</script>`); // con una funzione: «$&» nel codice non vuol dire niente
 const uscita = join(qui, "../libro/santa-rita.html");
 writeFileSync(uscita, pagina);
 console.log(`Versione elettronica scritta in ${uscita} (${Math.round(pagina.length / 1024)} KB)`);

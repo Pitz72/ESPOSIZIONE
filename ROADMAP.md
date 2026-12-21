@@ -65,7 +65,7 @@ La Santa Rita si fa giocare, su carta e nell'app. Questa fase non blocca le altr
 
 Tutto ciò che serve perché il motore si possa dare ad altri.
 
-- **Lo schema dei dati** in JSON Schema, con messaggi d'errore scritti per l'autore e non per il programmatore.
+- ~~**Lo schema dei dati**~~ in JSON Schema, con messaggi d'errore scritti per l'autore e non per il programmatore: fatto il 21 dicembre 2026, con le chiavi in inglese di `GLOSSARIO-CHIAVI.md`. Lo schema si ricava dai tipi del motore; nel passaggio all'inglese il librogame, le simulazioni e trecento partite sono rimasti identici.
 - ~~Un giocatore automatico con un obiettivo~~: fatto il 25 settembre 2026 (§54.2).
 - ~~**Il mondo con uno stato**~~ (§7.3 e §11.4 del documento di design): fatto il 27 settembre 2026. Le cose nei luoghi, i posti e i contenitori, vedere, riconoscere e forza per prendere, lo stato di luoghi e cose, l'ambiente che logora, il meteo.
 - ~~**La mappa dei luoghi**~~ (§11.5): fatta il 16 dicembre 2026. Le strade fra i luoghi con le loro ore, la scena d'ingresso di ogni luogo, le scene con le uscite, le strade chiuse da un requisito; nella Santa Rita quattro strade al posto di dodici scelte scritte a mano.

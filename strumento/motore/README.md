@@ -16,17 +16,18 @@ Dalla cartella `strumento/motore/`:
 ```powershell
 node src/cli.ts gioca            # gioca nel terminale (scrivi "scheda" per vedere la scheda, "esci" per uscire)
 node src/cli.ts gioca --seme 11  # la stessa partita, con gli stessi dadi
-node src/cli.ts controlla        # i controlli del §47 sui dati
+node src/cli.ts controlla        # lo schema e i controlli del §47 sui dati
 node src/cli.ts libro            # rigenera libro/santa-rita.md
 node src/cli.ts simula           # 500 partite per ciascuna delle tredici strategie automatiche, e i bivi rigiocati (--partite 1000 per il §54.2)
 node --test                      # i test
 ```
 
-Per giocare, provare e simulare basta Node. Per rigenerare l'app e controllare i tipi servono esbuild e TypeScript, che si installano una volta sola con `npm install`:
+Per giocare, provare e simulare basta Node. Per rigenerare l'app, controllare i tipi e generare lo schema servono esbuild e TypeScript, che si installano una volta sola con `npm install`:
 
 ```powershell
 npm run app                      # rigenera la versione elettronica, libro/santa-rita.html
 npm run tipi                     # il controllo dei tipi
+npm run schema                   # rigenera lo schema dei dati, schema/*.schema.json, dai tipi
 ```
 
 Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento di design e il librogame.
@@ -35,7 +36,10 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 
 | File | Che cosa fa |
 |---|---|
-| `src/tipi.ts` | il formato dei dati: l'ambientazione (la scheda del §43) e la storia |
+| `src/tipi.ts` | il formato dei dati: l'ambientazione (la scheda del §43) e la storia. Le chiavi sono in inglese, con i nomi di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md); i testi restano nella lingua di chi scrive |
+| `schema/` | lo schema dei dati, in JSON Schema 2020-12: `ambientazione.schema.json` e `storia.schema.json`, ricavati dai tipi con `costruisci.mjs` (`npm run schema`); le descrizioni sono i commenti dei tipi. I file dei dati lo nominano con `$schema`, così un editor completa le chiavi e segna gli errori |
+| `src/schema.ts` | lo schema letto per chi scrive: dice dove e che cosa non va, in italiano, e suggerisce la chiave giusta, anche a chi scrive quella di prima, in italiano |
+| `src/condizioni.ts` | le condizioni, anche quelle annidate dentro «all», «any» e «not», per chi le deve leggere tutte |
 | `src/dadi.ts` | due dadi a sei facce, con un generatore riproducibile, e le quattro fasce |
 | `src/quadro.ts` | le sezioni del quadro: la riuscita, con uno scatto al massimo per parte, e il costo, con le righe che non contano (§18, §21) |
 | `src/stato.ts` | lo stato della partita: la memoria della storia, le notizie e le loro smentite, le persone e le loro reazioni, le proprietà dei luoghi, il tempo in ore, le ferite, gli stati d'animo, la Traccia, gli imprevisti; le cose nei luoghi, i posti, la forza e il riconoscere; gli stati del mondo con la loro durata, e l'ambiente che logora |
@@ -43,7 +47,7 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 | `src/routine.ts` | le routine delle persone (§11.6): le prove fatte con una persona che chiedono che ci sia, e le presenze scritte per esteso per il librogame. Dove sta una persona adesso lo dice `doveSta`, in `stato.ts` |
 | `src/completa.ts` | la storia come la gioca il motore: quella dell'autore, più le scelte della mappa e le presenze delle routine. La usano `prepara`, il librogame e i controlli |
 | `src/motore.ts` | `vista` (che cosa mostrare) e `agisci` (che cosa succede): il quadro, le fasce, il *Quasi*, il dono, il rovescio, il confronto, le scelte esaurite, «Ci ripenso», «Metto insieme quello che so», gli aiuti, i compagni con le loro varianti, «Prendo…» e che cosa lasciare quando non c'è posto |
-| `src/controlli.ts` | i controlli del §47, più quelli strutturali |
+| `src/controlli.ts` | lo schema prima di tutto, poi i controlli del §47 e quelli strutturali |
 | `src/simulazione.ts` | i giocatori automatici: le strategie semplici, quelle per il *Quasi*, e il giocatore con un obiettivo, che cerca la strada più breve verso una vittoria pesando probabilità, rumore e rischio di rovescio, con tre copie che nel *Quasi* scelgono sempre la stessa cosa; e i bivi fra una prova in vista e una strada al coperto, rigiocati per il criterio 4 |
 | `src/libro.ts` | il generatore del librogame |
 | `src/cli.ts` | la riga di comando |
@@ -52,7 +56,7 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 
 ## Per chi costruisce un'interfaccia
 
-Il motore non disegna e non scrive niente. Un gioco grafico intero costruito così è la demo, in [`demo/`](../../demo/README.md). Si usa così:
+Il motore non disegna e non scrive niente. Un gioco grafico intero costruito così è la demo, in [`demo/`](../../demo/README.md). Le chiavi della vista, degli eventi e della partita sono ancora in italiano: il glossario vale per ora soltanto per i file dei dati, e l'interfaccia avrà il suo passaggio quando la si documenta (DA-FARE, §4). Si usa così:
 
 ```ts
 import { prepara, nuovaPartita, vista, agisci } from "./src/index.ts";

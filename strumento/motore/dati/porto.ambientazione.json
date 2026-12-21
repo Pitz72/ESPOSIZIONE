@@ -1,308 +1,309 @@
 {
+  "$schema": "../schema/ambientazione.schema.json",
   "id": "porto",
-  "titolo": "Il porto",
-  "frase": "Nel porto, essere in vista significa che qualcuno potrà dire di averti visto.",
-  "criterioFondo": "Ha un Fondo ciò che lascia un segno che resta: un corpo ferito, una porta forzata, una parola detta a qualcuno che se la ricorderà.",
-  "ambiti": [
-    { "id": "corpo", "nome": "corpo" },
-    { "id": "mano", "nome": "mano" },
-    { "id": "mente", "nome": "mente" },
-    { "id": "voce", "nome": "voce" }
+  "title": "Il porto",
+  "tagline": "Nel porto, essere in vista significa che qualcuno potrà dire di averti visto.",
+  "floorRule": "Ha un Fondo ciò che lascia un segno che resta: un corpo ferito, una porta forzata, una parola detta a qualcuno che se la ricorderà.",
+  "domains": [
+    { "id": "corpo", "name": "corpo" },
+    { "id": "mano", "name": "mano" },
+    { "id": "mente", "name": "mente" },
+    { "id": "voce", "name": "voce" }
   ],
-  "capacita": [
-    { "id": "muoversi", "nome": "Muoversi", "ambito": "corpo", "partenza": 0, "fondo": 0, "causa": "al porto tutti corrono, e nessuno ci fa caso" },
-    { "id": "battersi", "nome": "Battersi", "ambito": "corpo", "partenza": 2, "fondo": 1, "causa": "la violenza si vede e si ricorda" },
-    { "id": "resistere", "nome": "Resistere", "ambito": "corpo", "partenza": 0, "fondo": 0, "causa": "reggere la fatica non si nota" },
-    { "id": "forzare", "nome": "Forzare", "ambito": "mano", "partenza": 1, "fondo": 1, "causa": "una serratura forzata resta forzata" },
-    { "id": "sottrarre", "nome": "Sottrarre", "ambito": "mano", "partenza": 0, "fondo": 0, "causa": "prendere, fatto bene, non lascia niente" },
-    { "id": "curare", "nome": "Curare", "ambito": "mano", "partenza": 0, "fondo": 0, "causa": "medicare una ferita non si nota" },
-    { "id": "osservare", "nome": "Osservare", "ambito": "mente", "partenza": 0, "fondo": 0, "causa": "guardare è ciò che fanno tutti" },
-    { "id": "sapere", "nome": "Sapere", "ambito": "mente", "partenza": 0, "fondo": 0, "causa": "sapere una cosa non lascia segni" },
-    { "id": "persuadere", "nome": "Persuadere", "ambito": "voce", "partenza": 1, "fondo": 1, "causa": "chi viene convinto sa di esserlo" },
-    { "id": "mentire", "nome": "Mentire", "ambito": "voce", "partenza": 0, "fondo": 0, "causa": "una bugia ben detta non lascia traccia" },
-    { "id": "minacciare", "nome": "Minacciare", "ambito": "voce", "partenza": 2, "fondo": 2, "causa": "una minaccia esiste solo se l'altro sa da chi viene" }
+  "skills": [
+    { "id": "muoversi", "name": "Muoversi", "domain": "corpo", "base": 0, "floor": 0, "reason": "al porto tutti corrono, e nessuno ci fa caso" },
+    { "id": "battersi", "name": "Battersi", "domain": "corpo", "base": 2, "floor": 1, "reason": "la violenza si vede e si ricorda" },
+    { "id": "resistere", "name": "Resistere", "domain": "corpo", "base": 0, "floor": 0, "reason": "reggere la fatica non si nota" },
+    { "id": "forzare", "name": "Forzare", "domain": "mano", "base": 1, "floor": 1, "reason": "una serratura forzata resta forzata" },
+    { "id": "sottrarre", "name": "Sottrarre", "domain": "mano", "base": 0, "floor": 0, "reason": "prendere, fatto bene, non lascia niente" },
+    { "id": "curare", "name": "Curare", "domain": "mano", "base": 0, "floor": 0, "reason": "medicare una ferita non si nota" },
+    { "id": "osservare", "name": "Osservare", "domain": "mente", "base": 0, "floor": 0, "reason": "guardare è ciò che fanno tutti" },
+    { "id": "sapere", "name": "Sapere", "domain": "mente", "base": 0, "floor": 0, "reason": "sapere una cosa non lascia segni" },
+    { "id": "persuadere", "name": "Persuadere", "domain": "voce", "base": 1, "floor": 1, "reason": "chi viene convinto sa di esserlo" },
+    { "id": "mentire", "name": "Mentire", "domain": "voce", "base": 0, "floor": 0, "reason": "una bugia ben detta non lascia traccia" },
+    { "id": "minacciare", "name": "Minacciare", "domain": "voce", "base": 2, "floor": 2, "reason": "una minaccia esiste solo se l'altro sa da chi viene" }
   ],
-  "tratti": [
-    { "id": "robusto", "nome": "Robusto", "delCorpo": true, "effetti": "apre: le cose che chiedono forza · chiude: passare da aperture strette" },
-    { "id": "minuto", "nome": "Minuto", "delCorpo": true, "effetti": "apre: passare da aperture strette · trattenere qualcuno o liberarsi da una presa, uno scatto in più",
-      "sposta": [{ "generi": ["corpo_a_corpo"], "scatti": 1, "testo": "sei minuto: in una presa hai la peggio" }] },
-    { "id": "vista_acuta", "nome": "Vista acuta", "effetti": "apre: leggere da lontano, se sai leggere · notare qualcosa da lontano, uno scatto in meno",
-      "sposta": [{ "generi": ["notare"], "scatti": -1, "testo": "hai la vista acuta" }] },
-    { "id": "sa_leggere", "nome": "Sa leggere", "effetti": "apre: leggere registri, lettere, bolle di carico" },
-    { "id": "sa_nuotare", "nome": "Sa nuotare", "delCorpo": true, "effetti": "apre: entrare in acqua e nuotare" },
-    { "id": "soffre_mare", "nome": "Soffre il mare", "effetti": "a bordo, le prove di corpo uno scatto in più",
-      "sposta": [{ "capacita": ["muoversi", "battersi"], "se": { "luogo": "nave" }, "scatti": 1, "testo": "a bordo ti gira la testa" }] },
-    { "id": "vertigini", "nome": "Soffre le vertigini", "effetti": "le prove in altezza, uno scatto in più" },
-    { "id": "conosciuto_porto", "nome": "Conosciuto al porto", "siGuadagna": true, "effetti": "vale «qui ti riconoscono» in ogni zona del porto" },
-    { "id": "cicatrice_mano", "nome": "Una cicatrice alla mano", "siGuadagna": true, "effetti": "forzare e lavorare di precisione, uno scatto in più",
-      "sposta": [{ "generi": ["precisione"], "scatti": 1, "testo": "la cicatrice alla mano ti toglie finezza" }] }
+  "traits": [
+    { "id": "robusto", "name": "Robusto", "bodily": true, "effectsText": "apre: le cose che chiedono forza · chiude: passare da aperture strette" },
+    { "id": "minuto", "name": "Minuto", "bodily": true, "effectsText": "apre: passare da aperture strette · trattenere qualcuno o liberarsi da una presa, uno scatto in più",
+      "shifts": [{ "kinds": ["corpo_a_corpo"], "steps": 1, "text": "sei minuto: in una presa hai la peggio" }] },
+    { "id": "vista_acuta", "name": "Vista acuta", "effectsText": "apre: leggere da lontano, se sai leggere · notare qualcosa da lontano, uno scatto in meno",
+      "shifts": [{ "kinds": ["notare"], "steps": -1, "text": "hai la vista acuta" }] },
+    { "id": "sa_leggere", "name": "Sa leggere", "effectsText": "apre: leggere registri, lettere, bolle di carico" },
+    { "id": "sa_nuotare", "name": "Sa nuotare", "bodily": true, "effectsText": "apre: entrare in acqua e nuotare" },
+    { "id": "soffre_mare", "name": "Soffre il mare", "effectsText": "a bordo, le prove di corpo uno scatto in più",
+      "shifts": [{ "skills": ["muoversi", "battersi"], "if": { "place": "nave" }, "steps": 1, "text": "a bordo ti gira la testa" }] },
+    { "id": "vertigini", "name": "Soffre le vertigini", "effectsText": "le prove in altezza, uno scatto in più" },
+    { "id": "conosciuto_porto", "name": "Conosciuto al porto", "earned": true, "effectsText": "vale «qui ti riconoscono» in ogni zona del porto" },
+    { "id": "cicatrice_mano", "name": "Una cicatrice alla mano", "earned": true, "effectsText": "forzare e lavorare di precisione, uno scatto in più",
+      "shifts": [{ "kinds": ["precisione"], "steps": 1, "text": "la cicatrice alla mano ti toglie finezza" }] }
   ],
-  "proprieta": [
+  "properties": [
     {
-      "id": "buio", "nome": "Buio",
-      "valori": { "corpo": -1 }, "cause": { "corpo": "il buio copre il corpo" },
-      "sposta": [{ "generi": ["notare", "cercare", "precisione"], "scatti": 1, "testo": "al buio le mani e gli occhi lavorano peggio" }],
-      "serve": [{ "generi": ["leggere"], "se": { "cosaProprieta": "luce" }, "testo": "serve una luce per leggere" }],
-      "annullataDa": { "se": { "cosaProprieta": "luce" }, "testo": "il buio non conta: hai una luce accesa" }
+      "id": "buio", "name": "Buio",
+      "values": { "corpo": -1 }, "reasons": { "corpo": "il buio copre il corpo" },
+      "shifts": [{ "kinds": ["notare", "cercare", "precisione"], "steps": 1, "text": "al buio le mani e gli occhi lavorano peggio" }],
+      "needs": [{ "kinds": ["leggere"], "if": { "itemProperty": "luce" }, "text": "serve una luce per leggere" }],
+      "cancelledBy": { "if": { "itemProperty": "luce" }, "text": "il buio non conta: hai una luce accesa" }
     },
     {
-      "id": "silenzio", "nome": "Silenzio",
-      "valori": { "mano": 1, "voce": 1 }, "cause": { "mano": "nel silenzio ogni rumore di mani si sente", "voce": "nel silenzio ogni voce si sente" },
-      "sposta": [{ "generi": ["ascoltare"], "scatti": -1, "testo": "nel silenzio si sente tutto" }]
+      "id": "silenzio", "name": "Silenzio",
+      "values": { "mano": 1, "voce": 1 }, "reasons": { "mano": "nel silenzio ogni rumore di mani si sente", "voce": "nel silenzio ogni voce si sente" },
+      "shifts": [{ "kinds": ["ascoltare"], "steps": -1, "text": "nel silenzio si sente tutto" }]
     },
     {
-      "id": "folla", "nome": "Folla",
-      "valori": { "mano": -1, "voce": -1 }, "cause": { "mano": "la folla copre le mani", "voce": "la folla copre le parole" },
-      "sposta": [{ "generi": ["confondersi"], "scatti": -1, "testo": "nella folla ci si confonde" }, { "generi": ["seguire"], "scatti": 1, "testo": "nella folla si perde di vista chiunque" }]
+      "id": "folla", "name": "Folla",
+      "values": { "mano": -1, "voce": -1 }, "reasons": { "mano": "la folla copre le mani", "voce": "la folla copre le parole" },
+      "shifts": [{ "kinds": ["confondersi"], "steps": -1, "text": "nella folla ci si confonde" }, { "kinds": ["seguire"], "steps": 1, "text": "nella folla si perde di vista chiunque" }]
     },
     {
-      "id": "sorveglianza", "nome": "Sorveglianza",
-      "valori": { "corpo": 1, "mano": 1 }, "cause": { "corpo": "chi gira dove non deve viene notato", "mano": "chi tocca le carte degli altri viene guardato" }
+      "id": "sorveglianza", "name": "Sorveglianza",
+      "values": { "corpo": 1, "mano": 1 }, "reasons": { "corpo": "chi gira dove non deve viene notato", "mano": "chi tocca le carte degli altri viene guardato" }
     },
     {
-      "id": "guardia_doppia", "nome": "Guardia raddoppiata",
-      "valori": { "corpo": 1, "mano": 1 }, "cause": { "corpo": "chi si muove viene notato", "mano": "ogni rumore si sente" }
+      "id": "guardia_doppia", "name": "Guardia raddoppiata",
+      "values": { "corpo": 1, "mano": 1 }, "reasons": { "corpo": "chi si muove viene notato", "mano": "ogni rumore si sente" }
     },
     {
-      "id": "guardia", "nome": "Una guardia alla porta",
-      "valori": { "corpo": 1, "voce": 1 }, "cause": { "corpo": "una guardia sorveglia la porta", "voce": "la guardia ascolta chi parla" }
+      "id": "guardia", "name": "Una guardia alla porta",
+      "values": { "corpo": 1, "voce": 1 }, "reasons": { "corpo": "una guardia sorveglia la porta", "voce": "la guardia ascolta chi parla" }
     },
     {
-      "id": "posto_lavoro", "nome": "Posto di lavoro",
-      "valori": { "mente": 1 }, "cause": { "mente": "fra chi lavora, uno sconosciuto che si guarda intorno si nota" }
+      "id": "posto_lavoro", "name": "Posto di lavoro",
+      "values": { "mente": 1 }, "reasons": { "mente": "fra chi lavora, uno sconosciuto che si guarda intorno si nota" }
     },
     {
-      "id": "acqua", "nome": "Acqua",
-      "valori": {}, "cause": {},
-      "sposta": [{ "generi": ["nuotare"], "se": { "momento": "notte" }, "scatti": 1, "testo": "di notte l'acqua è nera e gelata" }],
-      "serve": [{ "generi": ["nuotare"], "se": { "una": [{ "tratto": "sa_nuotare" }, { "trattoCompagno": "sa_nuotare" }] }, "testo": "serve saper nuotare, o qualcuno che nuoti con te" }]
+      "id": "acqua", "name": "Acqua",
+      "values": {}, "reasons": {},
+      "shifts": [{ "kinds": ["nuotare"], "if": { "period": "notte" }, "steps": 1, "text": "di notte l'acqua è nera e gelata" }],
+      "needs": [{ "kinds": ["nuotare"], "if": { "any": [{ "trait": "sa_nuotare" }, { "companionTrait": "sa_nuotare" }] }, "text": "serve saper nuotare, o qualcuno che nuoti con te" }]
     },
     {
-      "id": "altezza", "nome": "Altezza",
-      "valori": {}, "cause": {},
-      "sposta": [{ "generi": ["altezza"], "se": { "tratto": "vertigini" }, "scatti": 1, "testo": "soffri le vertigini" }]
+      "id": "altezza", "name": "Altezza",
+      "values": {}, "reasons": {},
+      "shifts": [{ "kinds": ["altezza"], "if": { "trait": "vertigini" }, "steps": 1, "text": "soffri le vertigini" }]
     },
     {
-      "id": "freddo", "nome": "Freddo",
-      "valori": {}, "cause": {},
-      "logora": { "logorio": "fatica", "ogniOre": 4, "testo": "Il freddo della notte ti entra nelle ossa." }
+      "id": "freddo", "name": "Freddo",
+      "values": {}, "reasons": {},
+      "drains": { "strain": "fatica", "everyHours": 4, "text": "Il freddo della notte ti entra nelle ossa." }
     },
     {
-      "id": "nebbia", "nome": "Nebbia",
-      "valori": { "corpo": -1 }, "cause": { "corpo": "nella nebbia chi si muove non si vede" },
-      "sposta": [{ "generi": ["notare", "cercare", "seguire"], "scatti": 1, "testo": "nella nebbia non si vede a dieci passi" }]
+      "id": "nebbia", "name": "Nebbia",
+      "values": { "corpo": -1 }, "reasons": { "corpo": "nella nebbia chi si muove non si vede" },
+      "shifts": [{ "kinds": ["notare", "cercare", "seguire"], "steps": 1, "text": "nella nebbia non si vede a dieci passi" }]
     }
   ],
-  "luoghi": [
+  "places": [
     {
-      "id": "banchina", "nome": "La banchina", "andarci": "sulla banchina", "zona": "banchina", "proprieta": ["acqua"], "allAperto": true,
-      "righe": [
-        { "ambito": "mano", "valore": -1, "testo": "tra i carichi le mani spariscono" },
-        { "ambito": "voce", "valore": 1, "testo": "sulla banchina le voci arrivano lontano" }
+      "id": "banchina", "name": "La banchina", "goingThere": "sulla banchina", "zone": "banchina", "properties": ["acqua"], "outdoors": true,
+      "lines": [
+        { "domain": "mano", "value": -1, "text": "tra i carichi le mani spariscono" },
+        { "domain": "voce", "value": 1, "text": "sulla banchina le voci arrivano lontano" }
       ]
     },
     {
-      "id": "gallo", "nome": "La taverna del Gallo", "zona": "gallo", "proprieta": ["folla"],
-      "righe": [{ "ambito": "corpo", "valore": 1, "testo": "al Gallo chi alza le mani si fa notare" }],
-      "sospende": [{ "proprieta": "silenzio", "momento": "notte", "testo": "di notte, al Gallo, il silenzio non c'è" }, { "proprieta": "freddo", "testo": "al Gallo il fuoco è sempre acceso" }]
+      "id": "gallo", "name": "La taverna del Gallo", "zone": "gallo", "properties": ["folla"],
+      "lines": [{ "domain": "corpo", "value": 1, "text": "al Gallo chi alza le mani si fa notare" }],
+      "suspends": [{ "property": "silenzio", "period": "notte", "text": "di notte, al Gallo, il silenzio non c'è" }, { "property": "freddo", "text": "al Gallo il fuoco è sempre acceso" }]
     },
     {
-      "id": "archivio", "nome": "L'archivio della capitaneria", "zona": "archivio", "proprieta": ["sorveglianza"],
-      "righe": [{ "ambito": "mente", "valore": -1, "testo": "nell'archivio leggere è ciò che fanno tutti" }],
-      "stati": [
-        { "se": { "fatto": "registro_preso" }, "aggiungi": ["guardia"] },
-        { "se": { "tutte": [{ "stato": "portone", "valore": "forzato" }, { "non": { "momento": "notte" } }] }, "aggiungi": ["guardia"] }
+      "id": "archivio", "name": "L'archivio della capitaneria", "zone": "archivio", "properties": ["sorveglianza"],
+      "lines": [{ "domain": "mente", "value": -1, "text": "nell'archivio leggere è ciò che fanno tutti" }],
+      "states": [
+        { "if": { "fact": "registro_preso" }, "add": ["guardia"] },
+        { "if": { "all": [{ "state": "portone", "value": "forzato" }, { "not": { "period": "notte" } }] }, "add": ["guardia"] }
       ],
-      "sospende": [{ "proprieta": "freddo", "testo": "dentro l'archivio non fa freddo" }]
+      "suspends": [{ "property": "freddo", "text": "dentro l'archivio non fa freddo" }]
     },
     {
-      "id": "magazzini", "nome": "I magazzini", "zona": "magazzini", "proprieta": ["buio", "posto_lavoro"], "allAperto": true,
-      "sospende": [{ "proprieta": "folla", "momento": "alba", "testo": "all'alba i magazzini restano vuoti" }]
+      "id": "magazzini", "name": "I magazzini", "zone": "magazzini", "properties": ["buio", "posto_lavoro"], "outdoors": true,
+      "suspends": [{ "property": "folla", "period": "alba", "text": "all'alba i magazzini restano vuoti" }]
     },
     {
-      "id": "chiesa", "nome": "La chiesa dei marinai", "zona": "chiesa", "proprieta": [], "tranquillo": true,
-      "sospende": [{ "proprieta": "freddo", "testo": "in chiesa non fa freddo" }],
-      "righe": [
-        { "ambito": "mano", "valore": 1, "testo": "in chiesa le mani vicino alle offerte si vedono" },
-        { "ambito": "mente", "valore": -1, "testo": "in chiesa chi sta in silenzio non disturba" },
-        { "ambito": "voce", "valore": -1, "testo": "in chiesa si parla solo sussurrando" }
+      "id": "chiesa", "name": "La chiesa dei marinai", "zone": "chiesa", "properties": [], "quiet": true,
+      "suspends": [{ "property": "freddo", "text": "in chiesa non fa freddo" }],
+      "lines": [
+        { "domain": "mano", "value": 1, "text": "in chiesa le mani vicino alle offerte si vedono" },
+        { "domain": "mente", "value": -1, "text": "in chiesa chi sta in silenzio non disturba" },
+        { "domain": "voce", "value": -1, "text": "in chiesa si parla solo sussurrando" }
       ]
     },
     {
-      "id": "nave", "nome": "La Santa Rita", "zona": "nave", "proprieta": ["buio", "posto_lavoro", "acqua", "altezza"],
-      "stati": [{ "se": { "traccia": "nave", "almeno": 2 }, "togli": ["buio"], "frase": "l'equipaggio ti ha notato e ha acceso le lanterne" }],
-      "righe": [{ "ambito": "voce", "valore": 1, "testo": "a bordo ogni voce rimbomba nel legno" }]
+      "id": "nave", "name": "La Santa Rita", "zone": "nave", "properties": ["buio", "posto_lavoro", "acqua", "altezza"],
+      "states": [{ "if": { "trace": "nave", "atLeast": 2 }, "remove": ["buio"], "phrase": "l'equipaggio ti ha notato e ha acceso le lanterne" }],
+      "lines": [{ "domain": "voce", "value": 1, "text": "a bordo ogni voce rimbomba nel legno" }]
     }
   ],
-  "strade": [
-    { "tra": ["banchina", "archivio"], "ore": 1 },
-    { "tra": ["banchina", "gallo"], "ore": 1 },
-    { "tra": ["banchina", "magazzini"], "ore": 1 },
-    { "tra": ["banchina", "chiesa"], "ore": 1 }
+  "routes": [
+    { "between": ["banchina", "archivio"], "hours": 1 },
+    { "between": ["banchina", "gallo"], "hours": 1 },
+    { "between": ["banchina", "magazzini"], "hours": 1 },
+    { "between": ["banchina", "chiesa"], "hours": 1 }
   ],
-  "momenti": [
-    { "id": "alba", "nome": "l'alba, col mercato del pesce", "ore": 6, "proprieta": ["folla"] },
-    { "id": "giorno", "nome": "il giorno", "ore": 6, "proprieta": [] },
+  "periods": [
+    { "id": "alba", "name": "l'alba, col mercato del pesce", "hours": 6, "properties": ["folla"] },
+    { "id": "giorno", "name": "il giorno", "hours": 6, "properties": [] },
     {
-      "id": "sera", "nome": "la sera, con le taverne piene", "ore": 6, "proprieta": [],
-      "righe": [
-        { "ambito": "mente", "valore": 1, "testo": "di sera, fra gente che beve, chi resta sobrio a guardare si nota" },
-        { "ambito": "voce", "valore": -1, "testo": "di sera tutti parlano e nessuno ascolta" }
+      "id": "sera", "name": "la sera, con le taverne piene", "hours": 6, "properties": [],
+      "lines": [
+        { "domain": "mente", "value": 1, "text": "di sera, fra gente che beve, chi resta sobrio a guardare si nota" },
+        { "domain": "voce", "value": -1, "text": "di sera tutti parlano e nessuno ascolta" }
       ]
     },
-    { "id": "notte", "nome": "la notte", "ore": 6, "proprieta": ["buio", "silenzio", "freddo"] }
+    { "id": "notte", "name": "la notte", "hours": 6, "properties": ["buio", "silenzio", "freddo"] }
   ],
-  "aggravanti": [
-    { "id": "visto", "testo": "qui ti hanno già visto", "quando": { "tracciaQui": 2 } },
-    { "id": "logorio", "testo": "la stanchezza o i nervi ti pesano", "quando": { "logorioSuAmbito": 2 } },
-    { "id": "tanti", "testo": "sono in tanti a guardare", "quando": { "tagScena": "sorvegliato" } },
-    { "id": "compromettente", "testo": "porti addosso qualcosa che non dovresti", "quando": { "cosaProprieta": "compromettente" } },
-    { "id": "riconoscono", "testo": "qui ti riconoscono", "quando": { "tratto": "conosciuto_porto" } }
+  "aggravators": [
+    { "id": "visto", "text": "qui ti hanno già visto", "when": { "traceHere": 2 } },
+    { "id": "logorio", "text": "la stanchezza o i nervi ti pesano", "when": { "strainOnDomain": 2 } },
+    { "id": "tanti", "text": "sono in tanti a guardare", "when": { "sceneTag": "sorvegliato" } },
+    { "id": "compromettente", "text": "porti addosso qualcosa che non dovresti", "when": { "itemProperty": "compromettente" } },
+    { "id": "riconoscono", "text": "qui ti riconoscono", "when": { "trait": "conosciuto_porto" } }
   ],
-  "preparazioni": [
-    { "id": "osservato", "testo": "hai osservato il posto", "costo": "un'ora sul luogo", "durata": "luogo" },
-    { "id": "travestimento", "testo": "hai un travestimento adatto", "costo": "procurarlo; si perde con un rovescio", "durata": "cosa", "cosa": "casacca" },
-    { "id": "complice", "testo": "qualcuno ti copre", "costo": "un favore da restituire", "durata": "prova" },
-    { "id": "diversivo", "testo": "hai creato un diversivo", "costo": "una cosa o una moneta", "durata": "prova" }
+  "preparations": [
+    { "id": "osservato", "text": "hai osservato il posto", "cost": "un'ora sul luogo", "duration": "place" },
+    { "id": "travestimento", "text": "hai un travestimento adatto", "cost": "procurarlo; si perde con un rovescio", "duration": "item", "item": "casacca" },
+    { "id": "complice", "text": "qualcuno ti copre", "cost": "un favore da restituire", "duration": "check" },
+    { "id": "diversivo", "text": "hai creato un diversivo", "cost": "una cosa o una moneta", "duration": "check" }
   ],
-  "catalogo": [
-    { "id": "porta_casa", "cosa": "la porta chiusa a chiave di una casa", "soglia": 6, "generi": ["serratura", "precisione"] },
-    { "id": "facchino", "cosa": "convincere un facchino o un oste", "soglia": 6, "generi": ["convincere"] },
-    { "id": "rete_carico", "cosa": "arrampicarsi su una rete di carico, rovesciare qualcosa addosso a qualcuno", "soglia": 6, "generi": ["agilita"] },
-    { "id": "portello", "cosa": "infilarsi in un'apertura stretta", "soglia": 6, "generi": ["agilita"] },
-    { "id": "lucchetto", "cosa": "un lucchetto vecchio o da armadio", "soglia": 6, "generi": ["serratura", "precisione"],
-      "sposta": [{ "se": { "notizia": "lucchetto_ruggine" }, "scatti": -1, "testo": "sai che basta far leva sulla ruggine" }, { "se": { "notizia": "lucchetto_catena" }, "scatti": -1, "testo": "sai che lo tiene chiuso la ruggine" }] },
-    { "id": "tasca_addormentato", "cosa": "prendere qualcosa a chi dorme", "soglia": 6, "generi": ["mani_leste", "stare_zitto", "precisione"],
-      "sposta": [{ "se": { "notizia": "chiave_teodoro" }, "scatti": -1, "testo": "sai in quale tasca tiene la chiave" }] },
-    { "id": "nuotare_porto", "cosa": "nuotare nel porto", "soglia": 6, "generi": ["nuotare"] },
-    { "id": "ubriaco", "cosa": "difendersi da un ubriaco", "soglia": 6, "generi": ["difesa"] },
-    { "id": "serratura_magazzino", "cosa": "una serratura di magazzino, un portone", "soglia": 8, "generi": ["serratura", "precisione"] },
-    { "id": "archivista", "cosa": "un archivista sospettoso, un carceriere", "soglia": 8, "generi": ["convincere"] },
-    { "id": "carceriere", "cosa": "convincere un carceriere", "soglia": 8, "generi": ["convincere"],
-      "sposta": [{ "se": { "notizia": "carceriere_monete" }, "scatti": -1, "testo": "sai che parla la lingua delle monete" }] },
-    { "id": "capitano", "cosa": "convincere un capitano che non vuole grane", "soglia": 8, "generi": ["convincere"] },
-    { "id": "sotto_gli_occhi", "cosa": "prendere qualcosa sotto gli occhi di chi lo sorveglia", "soglia": 8, "generi": ["mani_leste", "stare_zitto"] },
-    { "id": "grondaia", "cosa": "arrampicarsi su una grondaia o su un tetto", "soglia": 8, "generi": ["altezza", "agilita"],
-      "sposta": [{ "se": { "notizia": "cortile_finestra" }, "scatti": -1, "testo": "sai che la finestra ha il chiavistello rotto" }] },
-    { "id": "saltare_lancia", "cosa": "saltare in una lancia appesa alla fiancata", "soglia": 8, "generi": ["altezza", "agilita"] },
-    { "id": "confondersi", "cosa": "confondersi fra i facchini sotto gli occhi di un nostromo", "soglia": 8, "generi": ["confondersi", "stare_zitto"],
-      "sposta": [{ "se": { "notizia": "nostromo_conta" }, "scatti": -1, "testo": "sai che il nostromo guarda solo chi sale senza carico" }] },
-    { "id": "nostromo", "cosa": "ingannare un nostromo diffidente", "soglia": 8, "generi": ["ingannare"],
-      "sposta": [{ "se": { "notizia": "nostromo_grimani" }, "scatti": -1, "testo": "sai che non ha mai visto Grimani in faccia" }] },
-    { "id": "ascoltare", "cosa": "cogliere un discorso in una taverna", "soglia": 8, "generi": ["ascoltare"],
-      "sposta": [{ "se": { "notizia": "marinai_santa_rita" }, "scatti": -1, "testo": "sai a quale tavolo siedono quelli della Santa Rita" }] },
-    { "id": "registro_errore", "cosa": "trovare l'errore in un registro", "soglia": 8, "generi": ["notare", "leggere"],
-      "sposta": [{ "se": { "notizia": "registro_riga" }, "scatti": -1, "testo": "sai già dove guardare" }] },
-    { "id": "marinaio_coltello", "cosa": "difendersi da un marinaio col coltello, o fermarlo con le parole", "soglia": 8, "generi": ["difesa", "corpo_a_corpo"] },
-    { "id": "leggere_lontano", "cosa": "leggere una scrittura fitta da lontano, al contrario", "soglia": 10, "generi": ["notare", "leggere"] },
-    { "id": "serratura_sette", "cosa": "la serratura nuova del magazzino sette", "soglia": 10, "generi": ["serratura", "precisione"],
-      "sposta": [{ "se": { "notizia": "serratura_nuova" }, "scatti": -1, "testo": "sai com'è fatta una serratura di Genova" }] },
-    { "id": "strappare_catena", "cosa": "strappare una catena dal legno", "soglia": 10, "generi": ["forza"],
-      "serve": { "testo": "serve forza: essere robusto, oppure una leva di ferro", "una": [{ "tratto": "robusto" }, { "cosa": "leva" }] },
-      "sposta": [{ "se": { "notizia": "catena_trave" }, "scatti": -1, "testo": "sai che la trave è marcia" }] },
-    { "id": "cassaforte", "cosa": "la cassaforte della capitaneria", "soglia": 10, "generi": ["serratura", "precisione"] },
-    { "id": "ufficiale", "cosa": "convincere un ufficiale della guardia", "soglia": 10, "generi": ["convincere", "denunciare"] },
-    { "id": "soldato", "cosa": "difendersi da un soldato", "soglia": 10, "generi": ["difesa"] },
-    { "id": "dogana", "cosa": "la serratura della dogana reale", "soglia": 12, "generi": ["serratura", "precisione"] },
-    { "id": "confessione", "cosa": "far confessare chi rischia la forca", "soglia": 12, "generi": ["convincere"] }
+  "catalog": [
+    { "id": "porta_casa", "item": "la porta chiusa a chiave di una casa", "threshold": 6, "kinds": ["serratura", "precisione"] },
+    { "id": "facchino", "item": "convincere un facchino o un oste", "threshold": 6, "kinds": ["convincere"] },
+    { "id": "rete_carico", "item": "arrampicarsi su una rete di carico, rovesciare qualcosa addosso a qualcuno", "threshold": 6, "kinds": ["agilita"] },
+    { "id": "portello", "item": "infilarsi in un'apertura stretta", "threshold": 6, "kinds": ["agilita"] },
+    { "id": "lucchetto", "item": "un lucchetto vecchio o da armadio", "threshold": 6, "kinds": ["serratura", "precisione"],
+      "shifts": [{ "if": { "clue": "lucchetto_ruggine" }, "steps": -1, "text": "sai che basta far leva sulla ruggine" }, { "if": { "clue": "lucchetto_catena" }, "steps": -1, "text": "sai che lo tiene chiuso la ruggine" }] },
+    { "id": "tasca_addormentato", "item": "prendere qualcosa a chi dorme", "threshold": 6, "kinds": ["mani_leste", "stare_zitto", "precisione"],
+      "shifts": [{ "if": { "clue": "chiave_teodoro" }, "steps": -1, "text": "sai in quale tasca tiene la chiave" }] },
+    { "id": "nuotare_porto", "item": "nuotare nel porto", "threshold": 6, "kinds": ["nuotare"] },
+    { "id": "ubriaco", "item": "difendersi da un ubriaco", "threshold": 6, "kinds": ["difesa"] },
+    { "id": "serratura_magazzino", "item": "una serratura di magazzino, un portone", "threshold": 8, "kinds": ["serratura", "precisione"] },
+    { "id": "archivista", "item": "un archivista sospettoso, un carceriere", "threshold": 8, "kinds": ["convincere"] },
+    { "id": "carceriere", "item": "convincere un carceriere", "threshold": 8, "kinds": ["convincere"],
+      "shifts": [{ "if": { "clue": "carceriere_monete" }, "steps": -1, "text": "sai che parla la lingua delle monete" }] },
+    { "id": "capitano", "item": "convincere un capitano che non vuole grane", "threshold": 8, "kinds": ["convincere"] },
+    { "id": "sotto_gli_occhi", "item": "prendere qualcosa sotto gli occhi di chi lo sorveglia", "threshold": 8, "kinds": ["mani_leste", "stare_zitto"] },
+    { "id": "grondaia", "item": "arrampicarsi su una grondaia o su un tetto", "threshold": 8, "kinds": ["altezza", "agilita"],
+      "shifts": [{ "if": { "clue": "cortile_finestra" }, "steps": -1, "text": "sai che la finestra ha il chiavistello rotto" }] },
+    { "id": "saltare_lancia", "item": "saltare in una lancia appesa alla fiancata", "threshold": 8, "kinds": ["altezza", "agilita"] },
+    { "id": "confondersi", "item": "confondersi fra i facchini sotto gli occhi di un nostromo", "threshold": 8, "kinds": ["confondersi", "stare_zitto"],
+      "shifts": [{ "if": { "clue": "nostromo_conta" }, "steps": -1, "text": "sai che il nostromo guarda solo chi sale senza carico" }] },
+    { "id": "nostromo", "item": "ingannare un nostromo diffidente", "threshold": 8, "kinds": ["ingannare"],
+      "shifts": [{ "if": { "clue": "nostromo_grimani" }, "steps": -1, "text": "sai che non ha mai visto Grimani in faccia" }] },
+    { "id": "ascoltare", "item": "cogliere un discorso in una taverna", "threshold": 8, "kinds": ["ascoltare"],
+      "shifts": [{ "if": { "clue": "marinai_santa_rita" }, "steps": -1, "text": "sai a quale tavolo siedono quelli della Santa Rita" }] },
+    { "id": "registro_errore", "item": "trovare l'errore in un registro", "threshold": 8, "kinds": ["notare", "leggere"],
+      "shifts": [{ "if": { "clue": "registro_riga" }, "steps": -1, "text": "sai già dove guardare" }] },
+    { "id": "marinaio_coltello", "item": "difendersi da un marinaio col coltello, o fermarlo con le parole", "threshold": 8, "kinds": ["difesa", "corpo_a_corpo"] },
+    { "id": "leggere_lontano", "item": "leggere una scrittura fitta da lontano, al contrario", "threshold": 10, "kinds": ["notare", "leggere"] },
+    { "id": "serratura_sette", "item": "la serratura nuova del magazzino sette", "threshold": 10, "kinds": ["serratura", "precisione"],
+      "shifts": [{ "if": { "clue": "serratura_nuova" }, "steps": -1, "text": "sai com'è fatta una serratura di Genova" }] },
+    { "id": "strappare_catena", "item": "strappare una catena dal legno", "threshold": 10, "kinds": ["forza"],
+      "needs": { "text": "serve forza: essere robusto, oppure una leva di ferro", "any": [{ "trait": "robusto" }, { "item": "leva" }] },
+      "shifts": [{ "if": { "clue": "catena_trave" }, "steps": -1, "text": "sai che la trave è marcia" }] },
+    { "id": "cassaforte", "item": "la cassaforte della capitaneria", "threshold": 10, "kinds": ["serratura", "precisione"] },
+    { "id": "ufficiale", "item": "convincere un ufficiale della guardia", "threshold": 10, "kinds": ["convincere", "denunciare"] },
+    { "id": "soldato", "item": "difendersi da un soldato", "threshold": 10, "kinds": ["difesa"] },
+    { "id": "dogana", "item": "la serratura della dogana reale", "threshold": 12, "kinds": ["serratura", "precisione"] },
+    { "id": "confessione", "item": "far confessare chi rischia la forca", "threshold": 12, "kinds": ["convincere"] }
   ],
-  "tempo": { "unita": "ora", "plurale": "ore" },
-  "logorii": [
+  "time": { "unit": "ora", "plural": "ore" },
+  "strains": [
     {
-      "id": "fatica", "nome": "Fatica", "stadi": ["leggera", "pesante", "allo stremo"],
-      "ogniOre": 12, "saleCon": ["rovescio"], "ambiti": ["corpo", "mano"],
-      "rimedio": "dormire al sicuro: sei ore",
-      "crollo": { "testo": "Ti addormenti in piedi, appoggiato a un muro. Quando riapri gli occhi sono passate due ore.", "effetti": [{ "tempo": 2 }] }
+      "id": "fatica", "name": "Fatica", "stages": ["leggera", "pesante", "allo stremo"],
+      "everyHours": 12, "risesWith": ["reversal"], "domains": ["corpo", "mano"],
+      "remedy": "dormire al sicuro: sei ore",
+      "collapse": { "text": "Ti addormenti in piedi, appoggiato a un muro. Quando riapri gli occhi sono passate due ore.", "effects": [{ "time": 2 }] }
     },
     {
-      "id": "nervi", "nome": "Nervi", "stadi": ["saldi", "tesi", "a pezzi"],
-      "ogniOre": 0, "saleCon": ["ferita"], "ambiti": ["mente", "voce"],
-      "rimedio": "fermarsi un'ora in un posto sicuro, finché le mani non smettono di tremare",
-      "crollo": { "testo": "Ti tremano le mani e non riesci a pensare. Ti fermi finché non passa.", "effetti": [{ "tempo": 1 }] }
+      "id": "nervi", "name": "Nervi", "stages": ["saldi", "tesi", "a pezzi"],
+      "everyHours": 0, "risesWith": ["wound"], "domains": ["mente", "voce"],
+      "remedy": "fermarsi un'ora in un posto sicuro, finché le mani non smettono di tremare",
+      "collapse": { "text": "Ti tremano le mani e non riesci a pensare. Ti fermi finché non passa.", "effects": [{ "time": 1 }] }
     }
   ],
-  "statiAnimo": [
+  "moods": [
     {
-      "id": "spaventato", "nome": "Spaventato", "effetti": "restare fermo e zitto, uno scatto in più",
-      "sposta": [{ "generi": ["stare_zitto"], "scatti": 1, "testo": "sei spaventato: stare fermo e zitto ti costa" }],
-      "passa": { "testo": "in un luogo tranquillo, o dopo sei ore", "ore": 6, "inLuogoTranquillo": true }
+      "id": "spaventato", "name": "Spaventato", "effectsText": "restare fermo e zitto, uno scatto in più",
+      "shifts": [{ "kinds": ["stare_zitto"], "steps": 1, "text": "sei spaventato: stare fermo e zitto ti costa" }],
+      "fades": { "text": "in un luogo tranquillo, o dopo sei ore", "hours": 6, "inQuietPlace": true }
     },
     {
-      "id": "furioso", "nome": "Furioso", "effetti": "mentire e persuadere, uno scatto in più",
-      "sposta": [{ "capacita": ["mentire", "persuadere"], "scatti": 1, "testo": "sei furioso, e si sente" }],
-      "passa": { "testo": "dopo un'ora", "ore": 1 }
+      "id": "furioso", "name": "Furioso", "effectsText": "mentire e persuadere, uno scatto in più",
+      "shifts": [{ "skills": ["mentire", "persuadere"], "steps": 1, "text": "sei furioso, e si sente" }],
+      "fades": { "text": "dopo un'ora", "hours": 1 }
     },
     {
-      "id": "umiliato", "nome": "Umiliato", "effetti": "−1 alle prove di voce",
-      "penalita": { "ambiti": ["voce"], "testo": "sei ancora umiliato" },
-      "passa": { "testo": "dopo dodici ore, o in un luogo tranquillo", "ore": 12, "inLuogoTranquillo": true }
+      "id": "umiliato", "name": "Umiliato", "effectsText": "−1 alle prove di voce",
+      "penalty": { "domains": ["voce"], "text": "sei ancora umiliato" },
+      "fades": { "text": "dopo dodici ore, o in un luogo tranquillo", "hours": 12, "inQuietPlace": true }
     },
     {
-      "id": "sicuro", "nome": "Sicuro di sé", "effetti": "persuadere, uno scatto in meno",
-      "sposta": [{ "capacita": ["persuadere"], "scatti": -1, "testo": "sei sicuro di te" }],
-      "passa": { "testo": "al primo Non riesci", "alPrimoNonRiesci": true }
+      "id": "sicuro", "name": "Sicuro di sé", "effectsText": "persuadere, uno scatto in meno",
+      "shifts": [{ "skills": ["persuadere"], "steps": -1, "text": "sei sicuro di te" }],
+      "fades": { "text": "al primo Non riesci", "onFirstFailure": true }
     }
   ],
-  "armi": [
-    { "id": "pugni", "nome": "i pugni", "tipo": "botta", "colpisce": "corpo", "inVista": "lieve", "alloScoperto": "grave" },
-    { "id": "coltello", "nome": "il coltello", "tipo": "taglio", "colpisce": "corpo", "inVista": "grave", "alloScoperto": "mortale", "segno": "cicatrice_mano" },
-    { "id": "pistola", "nome": "la pistola", "tipo": "fuoco", "colpisce": "corpo", "inVista": "mortale", "alloScoperto": "morte" }
+  "weapons": [
+    { "id": "pugni", "name": "i pugni", "kind": "botta", "hits": "corpo", "inSight": "light", "inTheOpen": "serious" },
+    { "id": "coltello", "name": "il coltello", "kind": "taglio", "hits": "corpo", "inSight": "serious", "inTheOpen": "mortal", "scar": "cicatrice_mano" },
+    { "id": "pistola", "name": "la pistola", "kind": "fuoco", "hits": "corpo", "inSight": "mortal", "inTheOpen": "death" }
   ],
-  "ferite": { "lieveGuarisceIn": 24, "graveDiventaMortaleIn": 24, "mortaleUccideIn": 4, "conMortaleSoloAmbiti": ["voce"], "siMuore": true },
-  "traccia": { "calaOgniOre": 3, "imprevistoFinoA": [2, 4, 6, 8] },
-  "avversari": [
+  "wounds": { "lightHealsIn": 24, "seriousTurnsMortalIn": 24, "mortalKillsIn": 4, "mortalOnlyDomains": ["voce"], "canDie": true },
+  "trace": { "fadesEveryHours": 3, "mishapUpTo": [2, 4, 6, 8] },
+  "opponents": [
     {
-      "id": "bressan", "nome": "Bressan", "persona": "bressan", "natura": "si-chiude", "copertura": 0,
-      "puntiDeboli": [
-        { "id": "data", "testo": "Gli faccio notare la riga scritta con un altro inchiostro", "capacita": "osservare", "gradi": 1, "soglia": "registro_errore" },
-        { "id": "posto", "testo": "Gli ricordo che, se la cosa viene fuori, il posto lo perde lui", "capacita": "persuadere", "gradi": 1, "soglia": "archivista" },
-        { "id": "figlio", "testo": "Nomino il debito di suo figlio con l'usuraio", "capacita": "minacciare", "gradi": 2, "soglia": "archivista", "requisito": { "fatto": "sai_del_figlio" }, "richiede": "sapere qualcosa della sua famiglia" }
+      "id": "bressan", "name": "Bressan", "person": "bressan", "nature": "withdraws", "cover": 0,
+      "weakPoints": [
+        { "id": "data", "text": "Gli faccio notare la riga scritta con un altro inchiostro", "skill": "osservare", "grades": 1, "threshold": "registro_errore" },
+        { "id": "posto", "text": "Gli ricordo che, se la cosa viene fuori, il posto lo perde lui", "skill": "persuadere", "grades": 1, "threshold": "archivista" },
+        { "id": "figlio", "text": "Nomino il debito di suo figlio con l'usuraio", "skill": "minacciare", "grades": 2, "threshold": "archivista", "requires": { "fact": "sai_del_figlio" }, "requiresText": "sapere qualcosa della sua famiglia" }
       ],
-      "pericolo": { "sociale": "chiama la guardia della capitaneria" },
-      "movente": { "vuole": "tenersi il posto", "smette": "se gli garantisci che il suo nome non verrà fuori", "mantieneLaParola": true }
+      "danger": { "social": "chiama la guardia della capitaneria" },
+      "motive": { "wants": "tenersi il posto", "stopsIf": "se gli garantisci che il suo nome non verrà fuori", "keepsWord": true }
     },
     {
-      "id": "teodoro", "nome": "Teodoro il Pesce", "persona": "teodoro", "natura": "avanza", "copertura": 0,
-      "puntiDeboli": [
-        { "id": "addosso", "testo": "Gli rovescio addosso quello che ho a portata di mano", "capacita": "muoversi", "gradi": 1, "soglia": "rete_carico" },
-        { "id": "capitano", "testo": "Gli dico che il capitano Serra non vuole morti sulla sua nave", "capacita": "sapere", "gradi": 2, "soglia": "marinaio_coltello", "requisito": { "notizia": "serra_no_morti" }, "richiede": "sapere che cosa pensa il suo capitano" },
-        { "id": "colpire", "testo": "Lo colpisco per primo", "capacita": "battersi", "gradi": 1, "soglia": "marinaio_coltello" }
+      "id": "teodoro", "name": "Teodoro il Pesce", "person": "teodoro", "nature": "advances", "cover": 0,
+      "weakPoints": [
+        { "id": "addosso", "text": "Gli rovescio addosso quello che ho a portata di mano", "skill": "muoversi", "grades": 1, "threshold": "rete_carico" },
+        { "id": "capitano", "text": "Gli dico che il capitano Serra non vuole morti sulla sua nave", "skill": "sapere", "grades": 2, "threshold": "marinaio_coltello", "requires": { "clue": "serra_no_morti" }, "requiresText": "sapere che cosa pensa il suo capitano" },
+        { "id": "colpire", "text": "Lo colpisco per primo", "skill": "battersi", "grades": 1, "threshold": "marinaio_coltello" }
       ],
-      "pericolo": { "arma": "coltello" },
-      "sogliaDifesa": "marinaio_coltello",
-      "movente": { "vuole": "la taglia che Grimani ha messo su chi cerca Matteo", "smette": "se gli offri di più, o se il rumore attira la guardia", "mantieneLaParola": false },
-      "perdi": { "testo": "Ti butti contro le casse: il coltello va a vuoto, ma il fracasso si sente lontano.", "effetti": [{ "traccia": "qui", "piu": 1 }] }
+      "danger": { "weapon": "coltello" },
+      "defenseThreshold": "marinaio_coltello",
+      "motive": { "wants": "la taglia che Grimani ha messo su chi cerca Matteo", "stopsIf": "se gli offri di più, o se il rumore attira la guardia", "keepsWord": false },
+      "loss": { "text": "Ti butti contro le casse: il coltello va a vuoto, ma il fracasso si sente lontano.", "effects": [{ "trace": "qui", "amount": 1 }] }
     }
   ],
-  "protezioni": [
-    { "id": "giacca", "nome": "La giacca imbottita", "contro": ["taglio", "botta"] }
+  "protections": [
+    { "id": "giacca", "name": "La giacca imbottita", "against": ["taglio", "botta"] }
   ],
-  "repertorio": [
-    { "id": "doganiere", "zona": "banchina", "testo": "Un doganiere ti ferma e vuole sapere che cosa fai sulla banchina. Ti lascia andare dopo un bel po' di domande.", "effetti": [{ "tempo": 1 }] },
-    { "id": "rete", "zona": "banchina", "testo": "Una rete di carico si sgancia dalla gru e ti cade a un palmo dai piedi. Mezza banchina si volta a guardarti.", "effetti": [{ "traccia": "banchina", "piu": 1 }] },
-    { "id": "ragazzo", "zona": "banchina", "testo": "Un ragazzo scalzo ti fissa, poi corre via verso il Gallo.", "quando": { "traccia": "banchina", "almeno": 1 }, "effetti": [{ "traccia": "gallo", "piu": 1 }] },
-    { "id": "agguato_banchina", "zona": "banchina", "testo": "Fra due file di barili, qualcuno ti sbarra la strada.", "quando": { "tutte": [{ "fatto": "teodoro_cerca" }, { "nonFatto": "teodoro_fuori" }, { "nonFatto": "teodoro_comprato" }, { "momento": ["sera", "notte"] }] }, "effetti": [], "vai": "agguato" },
-    { "id": "prezzo_banchina", "zona": "banchina", "tipo": "prezzo", "testo": "un facchino ti ha visto, e vuole una moneta per stare zitto.", "effetti": [{ "cosa": "monete", "piu": -1 }] },
-    { "id": "rissa", "zona": "gallo", "testo": "Scoppia una rissa a due tavoli dal tuo. Una panca vola, qualcuno sanguina dal naso.", "effetti": [{ "logorio": "nervi", "piu": 1 }] },
-    { "id": "ubriaco", "zona": "gallo", "testo": "Un ubriaco ti si attacca al braccio e vuole offrirti da bere. Ci metti un'ora a liberartene.", "effetti": [{ "tempo": 1 }] },
-    { "id": "agguato_gallo", "zona": "gallo", "testo": "Teodoro il Pesce si alza dal suo tavolo e ti fa cenno di seguirlo fuori. Non è un invito.", "quando": { "tutte": [{ "fatto": "teodoro_cerca" }, { "nonFatto": "teodoro_fuori" }, { "nonFatto": "teodoro_comprato" }] }, "effetti": [], "vai": "agguato" },
-    { "id": "prezzo_gallo", "zona": "gallo", "tipo": "prezzo", "testo": "per farti coprire devi offrire da bere a mezza taverna.", "effetti": [{ "cosa": "monete", "piu": -1 }] },
-    { "id": "capitano", "zona": "archivio", "testo": "Un capitano ti chiede chi sei e per chi lavori. Rispondi, ma lui ti guarda come chi si ricorderà della tua faccia.", "effetti": [{ "traccia": "archivio", "piu": 1 }] },
-    { "id": "guardia_archivio", "zona": "archivio", "testo": "Passa una guardia della capitaneria. Aspetti che se ne vada.", "effetti": [{ "tempo": 1 }] },
-    { "id": "prezzo_archivio", "zona": "archivio", "tipo": "prezzo", "testo": "un capitano ti trattiene con le sue domande, e perdi un'ora a rispondere.", "effetti": [{ "tempo": 1 }] },
-    { "id": "cane", "zona": "magazzini", "testo": "Un cane da guardia si lancia contro un cancello, abbaiando. Ti si stringe lo stomaco.", "effetti": [{ "logorio": "nervi", "piu": 1 }] },
-    { "id": "guardiano", "zona": "magazzini", "testo": "Il guardiano fa il giro con la lanterna. Resti fermo nell'ombra finché non passa.", "effetti": [{ "tempo": 1 }] },
-    { "id": "prezzo_magazzini", "zona": "magazzini", "tipo": "prezzo", "testo": "ti strappi la mano su un chiodo, uscendo.", "effetti": [{ "ferita": { "nome": "un taglio alla mano", "gravita": "lieve", "ambito": "mano" } }] },
-    { "id": "offerta", "zona": "chiesa", "testo": "Il sagrestano ti tende la cassetta delle offerte e non si sposta finché non ci metti qualcosa.", "effetti": [{ "cosa": "monete", "piu": -1 }] },
-    { "id": "vedova", "zona": "chiesa", "testo": "Una vedova vestita di nero ti chiede se hai notizie di una nave. Non ne hai, e lei torna a pregare.", "effetti": [] },
-    { "id": "prezzo_chiesa", "zona": "chiesa", "tipo": "prezzo", "testo": "il sagrestano ha visto tutto, e la cassetta delle offerte vuole una moneta.", "effetti": [{ "cosa": "monete", "piu": -1 }] },
-    { "id": "marinaio", "zona": "nave", "testo": "Un marinaio ti chiede che cosa fai lì. Borbotti qualcosa, e lui ti guarda allontanarti.", "effetti": [{ "traccia": "nave", "piu": 1 }] },
-    { "id": "scricchiolio", "zona": "nave", "testo": "La nave scricchiola, e sopra di te qualcuno si ferma ad ascoltare. Trattieni il fiato finché i passi non si allontanano.", "effetti": [{ "tempo": 1 }] },
-    { "id": "prezzo_nave", "zona": "nave", "tipo": "prezzo", "testo": "ti sbucci le mani su una cima ruvida.", "effetti": [{ "ferita": { "nome": "le mani sbucciate", "gravita": "lieve", "ambito": "mano" } }] }
+  "repertoire": [
+    { "id": "doganiere", "zone": "banchina", "text": "Un doganiere ti ferma e vuole sapere che cosa fai sulla banchina. Ti lascia andare dopo un bel po' di domande.", "effects": [{ "time": 1 }] },
+    { "id": "rete", "zone": "banchina", "text": "Una rete di carico si sgancia dalla gru e ti cade a un palmo dai piedi. Mezza banchina si volta a guardarti.", "effects": [{ "trace": "banchina", "amount": 1 }] },
+    { "id": "ragazzo", "zone": "banchina", "text": "Un ragazzo scalzo ti fissa, poi corre via verso il Gallo.", "when": { "trace": "banchina", "atLeast": 1 }, "effects": [{ "trace": "gallo", "amount": 1 }] },
+    { "id": "agguato_banchina", "zone": "banchina", "text": "Fra due file di barili, qualcuno ti sbarra la strada.", "when": { "all": [{ "fact": "teodoro_cerca" }, { "notFact": "teodoro_fuori" }, { "notFact": "teodoro_comprato" }, { "period": ["sera", "notte"] }] }, "effects": [], "goTo": "agguato" },
+    { "id": "prezzo_banchina", "zone": "banchina", "kind": "price", "text": "un facchino ti ha visto, e vuole una moneta per stare zitto.", "effects": [{ "item": "monete", "amount": -1 }] },
+    { "id": "rissa", "zone": "gallo", "text": "Scoppia una rissa a due tavoli dal tuo. Una panca vola, qualcuno sanguina dal naso.", "effects": [{ "strain": "nervi", "amount": 1 }] },
+    { "id": "ubriaco", "zone": "gallo", "text": "Un ubriaco ti si attacca al braccio e vuole offrirti da bere. Ci metti un'ora a liberartene.", "effects": [{ "time": 1 }] },
+    { "id": "agguato_gallo", "zone": "gallo", "text": "Teodoro il Pesce si alza dal suo tavolo e ti fa cenno di seguirlo fuori. Non è un invito.", "when": { "all": [{ "fact": "teodoro_cerca" }, { "notFact": "teodoro_fuori" }, { "notFact": "teodoro_comprato" }] }, "effects": [], "goTo": "agguato" },
+    { "id": "prezzo_gallo", "zone": "gallo", "kind": "price", "text": "per farti coprire devi offrire da bere a mezza taverna.", "effects": [{ "item": "monete", "amount": -1 }] },
+    { "id": "capitano", "zone": "archivio", "text": "Un capitano ti chiede chi sei e per chi lavori. Rispondi, ma lui ti guarda come chi si ricorderà della tua faccia.", "effects": [{ "trace": "archivio", "amount": 1 }] },
+    { "id": "guardia_archivio", "zone": "archivio", "text": "Passa una guardia della capitaneria. Aspetti che se ne vada.", "effects": [{ "time": 1 }] },
+    { "id": "prezzo_archivio", "zone": "archivio", "kind": "price", "text": "un capitano ti trattiene con le sue domande, e perdi un'ora a rispondere.", "effects": [{ "time": 1 }] },
+    { "id": "cane", "zone": "magazzini", "text": "Un cane da guardia si lancia contro un cancello, abbaiando. Ti si stringe lo stomaco.", "effects": [{ "strain": "nervi", "amount": 1 }] },
+    { "id": "guardiano", "zone": "magazzini", "text": "Il guardiano fa il giro con la lanterna. Resti fermo nell'ombra finché non passa.", "effects": [{ "time": 1 }] },
+    { "id": "prezzo_magazzini", "zone": "magazzini", "kind": "price", "text": "ti strappi la mano su un chiodo, uscendo.", "effects": [{ "wound": { "name": "un taglio alla mano", "severity": "light", "domain": "mano" } }] },
+    { "id": "offerta", "zone": "chiesa", "text": "Il sagrestano ti tende la cassetta delle offerte e non si sposta finché non ci metti qualcosa.", "effects": [{ "item": "monete", "amount": -1 }] },
+    { "id": "vedova", "zone": "chiesa", "text": "Una vedova vestita di nero ti chiede se hai notizie di una nave. Non ne hai, e lei torna a pregare.", "effects": [] },
+    { "id": "prezzo_chiesa", "zone": "chiesa", "kind": "price", "text": "il sagrestano ha visto tutto, e la cassetta delle offerte vuole una moneta.", "effects": [{ "item": "monete", "amount": -1 }] },
+    { "id": "marinaio", "zone": "nave", "text": "Un marinaio ti chiede che cosa fai lì. Borbotti qualcosa, e lui ti guarda allontanarti.", "effects": [{ "trace": "nave", "amount": 1 }] },
+    { "id": "scricchiolio", "zone": "nave", "text": "La nave scricchiola, e sopra di te qualcuno si ferma ad ascoltare. Trattieni il fiato finché i passi non si allontanano.", "effects": [{ "time": 1 }] },
+    { "id": "prezzo_nave", "zone": "nave", "kind": "price", "text": "ti sbucci le mani su una cima ruvida.", "effects": [{ "wound": { "name": "le mani sbucciate", "severity": "light", "domain": "mano" } }] }
   ],
-  "crescita": { "tipo": "arco", "tacche": [3, 5, 5] },
-  "sociali": { "fiducia": ["persuadere", "mentire"], "paura": ["minacciare"] },
-  "posti": { "aManiVuote": 4, "ferita": { "ambito": "corpo", "testo": "una ferita grave al corpo ti toglie un posto, e la forza di sollevare le cose pesanti" } },
-  "difesa": ["muoversi", "battersi"],
-  "resistenza": "resistere"
+  "growth": { "kind": "arc", "marks": [3, 5, 5] },
+  "socialSkills": { "trust": ["persuadere", "mentire"], "fear": ["minacciare"] },
+  "slots": { "emptyHanded": 4, "wound": { "domain": "corpo", "text": "una ferita grave al corpo ti toglie un posto, e la forza di sollevare le cose pesanti" } },
+  "defense": ["muoversi", "battersi"],
+  "endurance": "resistere"
 }

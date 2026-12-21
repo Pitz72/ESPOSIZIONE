@@ -75,8 +75,8 @@
   /* ---------- che cosa sa il gioco, detto in breve alla messa in scena ---------- */
   function statoMondo(id) {
     if (partita.mondo[id]) return partita.mondo[id].valore;
-    var s = (gioco.storia.stati || []).filter(function (x) { return x.id === id; })[0];
-    return s ? s.iniziale : undefined;
+    var s = (gioco.storia.states || []).filter(function (x) { return x.id === id; })[0];
+    return s ? s.initial : undefined;
   }
   function contesto(da) {
     return {
@@ -128,8 +128,8 @@
   /* ---------- le bande ---------- */
   function bande() {
     compagni();
-    var st = vista.stato, sc = gioco.storia.scadenze[0];
-    UI.tempo({ momento: MOMENTI[E.momentoDi(gioco, partita).id], nave: { fatte: partita.scadenze[sc.id] || 0, su: sc.caselle, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
+    var st = vista.stato, sc = gioco.storia.deadlines[0];
+    UI.tempo({ momento: MOMENTI[E.momentoDi(gioco, partita).id], nave: { fatte: partita.scadenze[sc.id] || 0, su: sc.boxes, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
     UI.cose(st.cose);
     var acc = (partita.cose.lanterna_accesa || 0) > 0;
     if (lanterna.g) lanterna.g.setAttribute('display', acc ? 'inline' : 'none');
@@ -177,7 +177,7 @@
     guardia_archivio: 'Passa una guardia della capitaneria. Aspetto che se ne vada.'
   };
   var riscritti = [];
-  gioco.amb.repertorio.forEach(function (v) { if (IMPREVISTI[v.id]) riscritti.push([v.testo, IMPREVISTI[v.id]]); });
+  gioco.amb.repertoire.forEach(function (v) { if (IMPREVISTI[v.id]) riscritti.push([v.text, IMPREVISTI[v.id]]); });
   function inPrima(t) { for (var i = 0; i < riscritti.length; i++) if (t.indexOf(riscritti[i][0]) >= 0) return t.replace(riscritti[i][0], riscritti[i][1]); return t; }
 
   /* dopo un'azione: ciò che il motore annota va negli avvisi; ciò che racconta, in didascalia */
@@ -360,7 +360,7 @@
     rigaT = 0;
     return UI.quadro(s, {
       pensiero: typeof pensa === 'function' ? pensa(contesto()) : pensa,
-      nomeDi: function (id) { var chi = id.split(':')[1], pp = gioco.storia.persone.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.nome.split(',')[0] : chi; },
+      nomeDi: function (id) { var chi = id.split(':')[1], pp = gioco.storia.people.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.name.split(',')[0] : chi; },
       tira: function (id) {
         ris = E.agisci(gioco, partita, id); partita = ris.partita;
         var t = ris.eventi.filter(function (e) { return e.tipo === 'tiro' && e.dati; })[0], es = ris.eventi.filter(function (e) { return e.tipo === 'esito' && e.dati; })[0];
@@ -380,7 +380,7 @@
   /* ---------- le cose in mano ---------- */
   function cosaCliccata(id, nome) {
     if (modo !== 'libero') return;
-    var comb = gioco.storia.combinazioni.filter(function (k) { return k.da.indexOf(id) >= 0 && sceglibile(scelta('combina:' + k.id)); })[0];
+    var comb = gioco.storia.combinations.filter(function (k) { return k.from.indexOf(id) >= 0 && sceglibile(scelta('combina:' + k.id)); })[0];
     if (comb) { giro++; avvia(scelta('combina:' + comb.id)); return; }
     di(id === 'lettera' ? '«Se non torno, cerca Lucia alla chiesa dei marinai. Non fidarti di nessuno che lavori per Grimani.»' : nome + '.');
   }

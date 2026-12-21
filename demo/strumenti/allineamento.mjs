@@ -61,7 +61,7 @@ export async function storiaCompleta() {
 /** L'impronta di ogni scena: cambia se cambia qualunque cosa della scena (testo, scelte, prove, effetti). */
 export async function impronte() {
   const out = {};
-  for (const s of (await storiaCompleta()).scene) out[s.id] = createHash("sha256").update(JSON.stringify(s)).digest("hex").slice(0, 16);
+  for (const s of (await storiaCompleta()).scenes) out[s.id] = createHash("sha256").update(JSON.stringify(s)).digest("hex").slice(0, 16);
   return out;
 }
 
@@ -77,7 +77,7 @@ export function messaInScena() {
  * Un id sbagliato non dà errori nel gioco: il punto, semplicemente, non fa niente. Per questo si controlla qui.
  */
 export async function puntiSenzaScelta() {
-  const scene = new Map((await storiaCompleta()).scene.map((s) => [s.id, new Set((s.scelte ?? []).map((x) => x.id))]));
+  const scene = new Map((await storiaCompleta()).scenes.map((s) => [s.id, new Set((s.choices ?? []).map((x) => x.id))]));
   const S = messaInScena(), errori = [];
   // le condizioni della messa in scena chiedono al gioco com'è la partita: qui ogni domanda ha risposta «no»
   const partita = (momento) => new Proxy({ momento, da: "banchina" }, { get: (o, k) => (k in o ? o[k] : () => false) });

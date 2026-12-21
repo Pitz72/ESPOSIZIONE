@@ -1,10 +1,10 @@
 # Il glossario delle chiavi
 
-*Approvato da Simone il 21 dicembre 2026: prima le quattro parole più pesanti, poi tutto il resto. Il 21 dicembre Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave di oggi, il nome inglese che prenderà. Adesso si scrive lo schema dei dati con questi nomi e si passano i dati della Santa Rita (DA-FARE, §4).*
+*Il 21 dicembre 2026 Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave italiana di prima, il nome inglese che ha preso. Simone l'ha approvato lo stesso giorno, prima le quattro parole più pesanti e poi tutto il resto, e lo stesso giorno i dati, il motore e lo schema (`strumento/motore/schema/`) sono passati a questi nomi. Le chiavi della vista, degli eventi e della partita restano per ora in italiano: avranno il loro passaggio con la documentazione dell'interfaccia.*
 
 ## Come si legge
 
-Ogni riga dice la chiave di oggi, poi, dopo la freccia, quella nuova, e quando serve che cosa vuol dire. Le chiavi sono in inglese di tutti i giorni, come le parole del gioco sono in italiano di tutti i giorni: niente sigle, niente gergo da programmatori.
+Ogni riga dice la chiave di prima, poi, dopo la freccia, quella di adesso, e quando serve che cosa vuol dire. Le chiavi sono in inglese di tutti i giorni, come le parole del gioco sono in italiano di tutti i giorni: niente sigle, niente gergo da programmatori.
 
 Valgono sei regole.
 
@@ -12,7 +12,7 @@ Valgono sei regole.
 2. **Singolare per una cosa, plurale per un elenco.** L'italiano ha parole che non cambiano al plurale (capacità, proprietà); l'inglese no. Così `capacita` diventa `skill` dove ce n'è una, `skills` dove sono più d'una. Lo stesso per `proprieta`, `property` o `properties`.
 3. **Le chiavi composte si scrivono attaccate**, con la maiuscola all'inizio di ogni parola dopo la prima: `onceOnly`, `startPeriod`.
 4. **Togliere e negare hanno sempre la stessa forma**: `remove…` per gli effetti che tolgono (`removeFact`), `not…` per le condizioni che negano (`notFact`).
-5. **Le condizioni si chiamano `if`** dovunque oggi si chiamano `se`.
+5. **Le condizioni si chiamano `if`** dovunque prima si chiamavano `se`.
 6. **I testi e i nomi scelti dall'autore non cambiano.** Il motore traduce le chiavi, non le storie. Gli identificativi delle scene, dei luoghi, delle capacità, delle cose (`archivio`, `sottrarre`, `lanterna`) li sceglie chi scrive, nella sua lingua; la Santa Rita resta in italiano.
 
 Le parole più pesanti, quelle che decidono come il gioco si chiama in inglese, sono raccolte in fondo.

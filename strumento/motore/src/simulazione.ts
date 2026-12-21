@@ -41,16 +41,16 @@ export interface Resoconto {
 /** Le scene verso cui una scelta porta se va come chi gioca vuole: niente fallimenti, niente rovesci. */
 function versoVoluto(s: Scena): string[] {
   const d: string[] = [];
-  for (const c of s.scelte ?? []) {
-    if (c.vai) d.push(c.vai);
-    if (c.prova) {
-      d.push(c.prova.riesci.vai);
-      if (c.prova.meta && !("ripiego" in c.prova.meta)) d.push(c.prova.meta.vai);
+  for (const c of s.choices ?? []) {
+    if (c.goTo) d.push(c.goTo);
+    if (c.check) {
+      d.push(c.check.success.goTo);
+      if (c.check.half && !("fallback" in c.check.half)) d.push(c.check.half.goTo);
     }
   }
-  if (s.confronto) {
-    d.push(s.confronto.andarsene.vai, ...s.confronto.fini.map((f) => f.vai));
-    if (s.confronto.parlare) d.push(s.confronto.parlare.riesci.vai);
+  if (s.confrontation) {
+    d.push(s.confrontation.leave.goTo, ...s.confrontation.endings.map((f) => f.goTo));
+    if (s.confrontation.talk) d.push(s.confrontation.talk.success.goTo);
   }
   return d;
 }
@@ -65,17 +65,17 @@ function coseUtili(g: Gioco): Set<string> {
   const utili = new Set<string>();
   const leggi = (c: Condizione | undefined): void => {
     if (!c) return;
-    if ("cosa" in c) utili.add(c.cosa);
-    if ("tutte" in c) c.tutte.forEach(leggi);
-    if ("una" in c) c.una.forEach(leggi);
+    if ("item" in c) utili.add(c.item);
+    if ("all" in c) c.all.forEach(leggi);
+    if ("any" in c) c.any.forEach(leggi);
   };
-  for (const s of g.storia.scene) for (const c of s.scelte ?? []) leggi(c.requisito);
-  for (const v of g.amb.catalogo) {
-    for (const s of v.sposta ?? []) leggi(s.se);
-    v.serve?.una.forEach(leggi);
+  for (const s of g.storia.scenes) for (const c of s.choices ?? []) leggi(c.requires);
+  for (const v of g.amb.catalog) {
+    for (const s of v.shifts ?? []) leggi(s.if);
+    v.needs?.any.forEach(leggi);
   }
-  for (const o of g.storia.cose) if (o.attrezzo) utili.add(o.id);
-  for (const p of g.amb.preparazioni) if (p.cosa) utili.add(p.cosa);
+  for (const o of g.storia.items) if (o.tool) utili.add(o.id);
+  for (const p of g.amb.preparations) if (p.item) utili.add(p.item);
   cacheUtili.set(g, utili);
   return utili;
 }
@@ -85,9 +85,9 @@ export function distanzeDallaVittoria(g: Gioco): Map<string, number> {
   const pronta = cacheDistanze.get(g);
   if (pronta) return pronta;
   const indietro = new Map<string, string[]>();
-  for (const s of g.storia.scene) for (const d of versoVoluto(s)) indietro.set(d, [...(indietro.get(d) ?? []), s.id]);
+  for (const s of g.storia.scenes) for (const d of versoVoluto(s)) indietro.set(d, [...(indietro.get(d) ?? []), s.id]);
   const dist = new Map<string, number>();
-  const coda = g.storia.scene.filter((s) => s.finale?.tipo === "vittoria").map((s) => s.id);
+  const coda = g.storia.scenes.filter((s) => s.ending?.kind === "victory").map((s) => s.id);
   for (const id of coda) dist.set(id, 0);
   while (coda.length) {
     const id = coda.shift()!;
@@ -112,11 +112,11 @@ function sceltaObiettivo(g: Gioco, p: Partita, scelte: VistaScelta[], visite: Ma
   let migliore = scelte[0].id;
   let punti = Infinity;
   for (const v of scelte) {
-    const s = (scena.scelte ?? []).find((x) => x.id === v.id.split("@")[0]);
+    const s = (scena.choices ?? []).find((x) => x.id === v.id.split("@")[0]);
     let dest = doveVa(scena, v.id) ?? scena.id;
-    if (!s && scena.confronto && v.id.startsWith("fine:")) dest = scena.confronto.fini.find((f) => `fine:${f.id}` === v.id)?.vai ?? dest;
-    else if (!s && scena.confronto && v.id === "parlare") dest = scena.confronto.parlare?.riesci.vai ?? dest;
-    else if (!s && scena.confronto && v.id === "andarsene") dest = scena.confronto.andarsene.vai;
+    if (!s && scena.confrontation && v.id.startsWith("fine:")) dest = scena.confrontation.endings.find((f) => `fine:${f.id}` === v.id)?.goTo ?? dest;
+    else if (!s && scena.confrontation && v.id === "parlare") dest = scena.confrontation.talk?.success.goTo ?? dest;
+    else if (!s && scena.confrontation && v.id === "andarsene") dest = scena.confrontation.leave.goTo;
     let x = dist.get(dest) ?? 99;
     x += (visite.get(dest) ?? 0) * 1.5;
     if (v.quadro) {
@@ -128,8 +128,8 @@ function sceltaObiettivo(g: Gioco, p: Partita, scelte: VistaScelta[], visite: Ma
       if (q.grado === 2 && !q.riesci.nonSiTira) x += (e.non / 36) * 8;
       if (q.dopo.posta.includes("vita")) x += 2;
     }
-    const ore = (s?.effetti ?? []).reduce((n, e) => n + ("tempo" in e ? e.tempo : 0), 0);
-    const rumore = (s?.effetti ?? []).reduce((n, e) => n + ("traccia" in e && e.piu > 0 ? e.piu : 0), 0);
+    const ore = (s?.effects ?? []).reduce((n, e) => n + ("time" in e ? e.time : 0), 0);
+    const rumore = (s?.effects ?? []).reduce((n, e) => n + ("trace" in e && e.amount > 0 ? e.amount : 0), 0);
     x += ore * 0.25 + rumore * 1.5;
     if (v.tipo === "deduci" || v.tipo === "ripensa") x = qui - 0.5 + (visite.get(`${v.id}`) ?? 0) * 5;
     if (v.tipo === "combina") x = qui + 3 + (visite.get(v.id) ?? 0) * 5;
@@ -151,17 +151,17 @@ function sceltaObiettivo(g: Gioco, p: Partita, scelte: VistaScelta[], visite: Ma
  * dal repertorio, non si conosce prima, e pesa come un'ora.
  */
 function pesoPrezzo(pr: Prova): number {
-  if (!pr.prezzo) return 1;
+  if (!pr.price) return 1;
   let n = 0;
-  for (const e of pr.prezzo.effetti) {
-    if ("stato" in e) n += 3;
-    else if ("scadenza" in e || "traccia" in e) n += e.piu * 1.5;
-    else if ("ferita" in e) n += e.ferita.gravita === "lieve" ? 0.5 : 4;
-    else if ("logorio" in e) n += e.piu;
-    else if ("rompi" in e) n += 1;
-    else if ("cosa" in e && e.piu < 0) n += -e.piu * 0.5;
-    else if ("persona" in e) n += 0.5;
-    else if ("tempo" in e) n += e.tempo * 0.25;
+  for (const e of pr.price.effects) {
+    if ("state" in e) n += 3;
+    else if ("deadline" in e || "trace" in e) n += e.amount * 1.5;
+    else if ("wound" in e) n += e.wound.severity === "light" ? 0.5 : 4;
+    else if ("strain" in e) n += e.amount;
+    else if ("break" in e) n += 1;
+    else if ("item" in e && e.amount < 0) n += -e.amount * 0.5;
+    else if ("person" in e) n += 0.5;
+    else if ("time" in e) n += e.time * 0.25;
   }
   return n;
 }
@@ -178,15 +178,15 @@ function sceltaQuasiObiettivo(g: Gioco, p: Partita, scelte: VistaScelta[]): stri
   if (!q || q.tipo !== "prova") return q && q.grado < 2 ? c("tutto") ?? c("ferita") : c("meta") ?? c("lascia") ?? c("perdi");
   const dist = distanzeDallaVittoria(g);
   const scena = scenaDi(g, q.scena);
-  const pr = (scena.scelte ?? []).find((x) => x.id === q.scelta)!.prova!;
+  const pr = (scena.choices ?? []).find((x) => x.id === q.scelta)!.check!;
   const d = (id: string | undefined) => (id ? dist.get(id) ?? 99 : 99);
   const segno = q.grado >= 1 ? 1.5 : 0;
   const punti: Array<[string | undefined, number]> = [];
-  punti.push([c("tutto"), q.grado < 2 ? d(pr.riesci.vai) + 1.5 + pesoPrezzo(pr) : d(pr.rovescio?.vai) + 1.5 + 8]);
-  const meta = pr.meta ? ("ripiego" in pr.meta ? (scena.scelte ?? []).find((x) => x.id === (pr.meta as { ripiego: string }).ripiego)?.vai : pr.meta.vai) : undefined;
+  punti.push([c("tutto"), q.grado < 2 ? d(pr.success.goTo) + 1.5 + pesoPrezzo(pr) : d(pr.reversal?.goTo) + 1.5 + 8]);
+  const meta = pr.half ? ("fallback" in pr.half ? (scena.choices ?? []).find((x) => x.id === (pr.half as { fallback: string }).fallback)?.goTo : pr.half.goTo) : undefined;
   if (c("meta")) punti.push([c("meta"), d(meta) + segno + (q.grado === 2 ? pesoPrezzo(pr) : 0)]);
-  const giaSa = !!p.notizie[pr.nonRiesci.notizia];
-  punti.push([c("lascia"), pr.unColpoSolo ? d(scena.id) + 3 + segno : d(pr.riesci.vai) + 1 + 0.25 + (giaSa ? 1.2 : 0.6) + segno]);
+  const giaSa = !!p.notizie[pr.failure.clue];
+  punti.push([c("lascia"), pr.oneShot ? d(scena.id) + 3 + segno : d(pr.success.goTo) + 1 + 0.25 + (giaSa ? 1.2 : 0.6) + segno]);
   const validi = punti.filter((x): x is [string, number] => !!x[0]);
   validi.sort((a, b) => a[1] - b[1]);
   return validi[0]?.[0];
@@ -198,8 +198,8 @@ function sceltaQuasiObiettivo(g: Gioco, p: Partita, scelte: VistaScelta[]): stri
 
 /** La scena verso cui porta una scelta della scena, se va bene: quella della prova riuscita, o quella della via. */
 function doveVa(scena: Scena, id: string): string | undefined {
-  const s = (scena.scelte ?? []).find((x) => x.id === id.split("@")[0]);
-  return s?.prova ? s.prova.riesci.vai : s?.vai;
+  const s = (scena.choices ?? []).find((x) => x.id === id.split("@")[0]);
+  return s?.check ? s.check.success.goTo : s?.goTo;
 }
 
 export interface Bivio {
@@ -216,7 +216,7 @@ export interface Bivio {
  */
 export function bivio(g: Gioco, p: Partita, scelte: VistaScelta[]): Bivio | undefined {
   const scena = scenaDi(g, p.scena);
-  const rumorosa = (id: string) => (scena.scelte ?? []).find((x) => x.id === id)?.effetti?.some((e) => "traccia" in e && e.piu > 0);
+  const rumorosa = (id: string) => (scena.choices ?? []).find((x) => x.id === id)?.effects?.some((e) => "trace" in e && e.amount > 0);
   for (const v of scelte) {
     if (v.tipo !== "prova" || v.quadro?.grado !== 1) continue;
     const verso = doveVa(scena, v.id);
@@ -243,8 +243,8 @@ function sceltaQuasi(g: Gioco, p: Partita, v: Vista, politica: Politica, scelte:
   if (politica === "sempre-meta" || politica === "obiettivo-meta") return c("meta") ?? c("lascia") ?? c("perdi");
   if (politica === "sempre-lascio" || politica === "obiettivo-lascio") return c("lascia") ?? c("perdi");
   // Secondo la situazione: tutto quando la scadenza incalza, lascio quando qui mi hanno già visto, altrimenti la metà.
-  const sc = g.storia.scadenze[0];
-  const incalza = sc && p.scadenze[sc.id] >= sc.caselle - 3;
+  const sc = g.storia.deadlines[0];
+  const incalza = sc && p.scadenze[sc.id] >= sc.boxes - 3;
   if (incalza) return c("tutto") ?? c("ferita");
   if (v.stato.tracciaQui >= 2) return c("lascia") ?? c("perdi");
   return c("meta") ?? c("tutto") ?? c("perdi");
@@ -306,8 +306,8 @@ function disponibiliDi(v: Vista): VistaScelta[] {
 
 /** Quante ore restano prima della prima scadenza, contati gli allarmi che l'hanno avvicinata. */
 function oreCheRestano(g: Gioco, p: Partita): number {
-  const sc = g.storia.scadenze[0];
-  return sc ? (sc.caselle - (p.spinte?.[sc.id] ?? 0)) * sc.ogniOre - p.ora : Infinity;
+  const sc = g.storia.deadlines[0];
+  return sc ? (sc.boxes - (p.spinte?.[sc.id] ?? 0)) * sc.everyHours - p.ora : Infinity;
 }
 
 /** Gioca la partita da qui alla fine con una strategia. `prima`, se c'è, guarda ogni situazione prima della scelta. */
@@ -377,7 +377,7 @@ export interface RigaBivi {
 
 /** Riassume i bivi rigiocati: per ogni bivio, e per quanto tempo restava, quante partite vince ciascuna strada. */
 export function riassumiBivi(g: Gioco, bivi: BivioRigiocato[]): RigaBivi[] {
-  const casella = g.storia.scadenze[0]?.ogniOre ?? Infinity;
+  const casella = g.storia.deadlines[0]?.everyHours ?? Infinity;
   const tempo = (ore: number): RigaBivi["tempo"] => (ore <= 3 * casella ? "poco" : ore <= 5 * casella ? "medio" : "molto");
   const gruppi = new Map<string, BivioRigiocato[]>();
   for (const b of bivi) {
@@ -457,7 +457,7 @@ export function simula(g: Gioco, politica: Politica, partite: number, semeInizia
       r.esiti[fine] = (r.esiti[fine] ?? 0) + 1;
       if (p.finita) r.finali[p.scena] = (r.finali[p.scena] ?? 0) + 1;
       if (colpita || p.finita?.tipo === "morte") r.colpite++;
-      if (p.finita?.tipo === "vittoria" && g.storia.scadenze[0]) {
+      if (p.finita?.tipo === "vittoria" && g.storia.deadlines[0]) {
         vittorie++;
         margine += oreCheRestano(g, p);
       }

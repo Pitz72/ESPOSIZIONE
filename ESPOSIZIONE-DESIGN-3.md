@@ -29,7 +29,7 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 86 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 89 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
 
 I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
@@ -582,7 +582,7 @@ Le **scadenze** sono ciò che succederà comunque: la nave salpa, l'usuraio perd
 
 ### 15.5 Gli snodi
 
-Uno **snodo** è una scelta che non si disfa: tradire qualcuno, lasciare la città, salire sulla nave. Gli snodi li scrive l'autore uno per uno, con testi propri, e il gioco li segnala a chi gioca come scelte senza ritorno: l'app e il gioco grafico scrivono «senza ritorno» accanto alla scelta, il librogame la fa precedere da *Senza ritorno*. Nei dati uno snodo è una scelta come le altre, con `"snodo": true`; anche una delle fini di un confronto può esserlo (§32). Nella Santa Rita sono quattro: accusare Bressan davanti a tutti, lasciare la bolla alla guardia e aspettare, e alzare le mani sulla nave che dà l'allarme, in due scene. Una prova che può fallire, di solito, non è uno snodo: chi non riesce torna indietro e ritenta.
+Uno **snodo** è una scelta che non si disfa: tradire qualcuno, lasciare la città, salire sulla nave. Gli snodi li scrive l'autore uno per uno, con testi propri, e il gioco li segnala a chi gioca come scelte senza ritorno: l'app e il gioco grafico scrivono «senza ritorno» accanto alla scelta, il librogame la fa precedere da *Senza ritorno*. Nei dati uno snodo è una scelta come le altre, con `"noReturn": true`; anche una delle fini di un confronto può esserlo (§32). Nella Santa Rita sono quattro: accusare Bressan davanti a tutti, lasciare la bolla alla guardia e aspettare, e alzare le mani sulla nave che dà l'allarme, in due scene. Una prova che può fallire, di solito, non è uno snodo: chi non riesce torna indietro e ritenta.
 
 > **Le regole governano ciò che si può recuperare. L'autore governa ciò che non si recupera.**
 
@@ -1460,6 +1460,8 @@ Il repertorio si dimensiona dalla parte di chi legge: si decide quante volte, al
 ## 47. I controlli
 
 Una storia è pronta quando passa questi controlli. Nell'app li fa un programma; sulla carta si fanno con una lista. Quelli segnati come *avviso* segnalano una scelta da ripensare, non un errore.
+
+Prima dei controlli c'è lo **schema dei dati**: la forma che un'ambientazione e una storia devono avere perché il motore le legga. Le chiavi dei file sono in inglese, con i nomi del glossario (`GLOSSARIO-CHIAVI.md`), perché i giochi si faranno in italiano e in inglese; i testi restano nella lingua di chi scrive. Lo schema si ricava dai tipi del motore, quindi non può dire cose diverse da quelle che il motore legge, ed è un JSON Schema: un editor che lo conosce completa le chiavi e segna gli errori mentre si scrive. Il programma dei controlli lo legge per primo, e se la forma non va dice soltanto quello, in parole per chi scrive: dove («la scena «archivio», la scelta «sottrarre»»), che cosa manca o non va, e la chiave giusta quando ne è stata scritta una sbagliata o quella di prima, in italiano.
 
 | # | Controllo |
 |---|---|

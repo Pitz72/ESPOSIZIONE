@@ -12,6 +12,7 @@ import { applica, avanza, cambiaStato, reagisci, capienza, doveSta, forzaPer, ha
 import { presenza } from "../src/routine.ts";
 import { agisci, vista } from "../src/motore.ts";
 import { controlla } from "../src/controlli.ts";
+import { validaSchema } from "../src/schema.ts";
 import { bivio, distanzeDallaVittoria, riassumiBivi, rigiocaBivi, simula } from "../src/simulazione.ts";
 import { libro } from "../src/libro.ts";
 import type { Ambientazione, Grado, Storia } from "../src/tipi.ts";
@@ -252,7 +253,7 @@ test("il Quasi al coperto: tutto costa una tacca di Traccia e il prezzo, la met�
   assert.equal(tutto.traccia.archivio, 1);
   // Il prezzo della prova del registro (un capitano ti ha visto, e Bressan lo saprà: rancore +1),
   // più la reazione di Bressan al registro sparito con Traccia nell'archivio (rancore +1).
-  assert.equal(tutto.persone.bressan.dim.rancore, 2);
+  assert.equal(tutto.persone.bressan.dim.grudge, 2);
   // E Bressan avvisa Grimani: sulla Santa Rita lo sanno.
   assert.equal(tutto.mondo.santa_rita?.valore, "avvertita");
   const meta = a(q, "quasi:meta");
@@ -410,7 +411,7 @@ test("un aiuto vale +1 e costa un favore (§30.3)", () => {
   assert.ok(q.riesci.righe.some((r) => r.parte === "aiuto"));
   assert.equal(q.riesci.bonus, 3);
   const r = a(semeCon("gallo", "ascolta_zeno", "riesci"), "ascolta_zeno");
-  assert.equal(r.persone.zeno.dim.debito, 0);
+  assert.equal(r.persone.zeno.dim.debt, 0);
 });
 
 test("una persona che si fida di te abbassa la soglia (§29)", () => {
@@ -438,7 +439,7 @@ test("una luce accesa annulla il buio: niente scatto in più, e niente copertura
 
 function conLucia(scena: string, ora = 6): Partita {
   const p = in_(scena, ora);
-  p.persone.lucia.dim.fiducia = 2;
+  p.persone.lucia.dim.trust = 2;
   p.persone.lucia.livello = 2;
   p.compagni = { lucia: { ferite: [] } };
   return p;
@@ -446,7 +447,7 @@ function conLucia(scena: string, ora = 6): Partita {
 
 test("Lucia viene con te se si fida di te", () => {
   let p = in_("lucia");
-  p.persone.lucia.dim.fiducia = 2;
+  p.persone.lucia.dim.trust = 2;
   p = a(p, "vieni");
   assert.ok(p.compagni.lucia);
   assert.equal(vista(g, p).stato.compagni[0].nome, "Lucia");
@@ -484,7 +485,7 @@ test("se una prova fatta dal compagno va in rovescio, le ferite sono sue e il ra
     if (r.partita.scena !== "sorpreso") continue;
     assert.equal(r.partita.ferite.length, 0, "la caviglia storta non è tua");
     assert.equal(r.partita.compagni.lucia.ferite[0].nome, "una caviglia storta");
-    assert.equal(r.partita.persone.lucia.dim.rancore, 1);
+    assert.equal(r.partita.persone.lucia.dim.grudge, 1);
     return;
   }
   assert.fail("nessun rovescio");
@@ -492,10 +493,10 @@ test("se una prova fatta dal compagno va in rovescio, le ferite sono sue e il ra
 
 test("un compagno con rancore 3 se ne va", () => {
   const p = conLucia("chiesa", 1);
-  p.persone.lucia.dim.rancore = 2;
+  p.persone.lucia.dim.grudge = 2;
   const r = agisci(g, p, "dormi");
   assert.ok(r.partita.compagni.lucia, "rancore 2: resta");
-  r.partita.persone.lucia.dim.rancore = 3;
+  r.partita.persone.lucia.dim.grudge = 3;
   const s = agisci(g, r.partita, "dormi");
   assert.equal(s.partita.compagni.lucia, undefined);
   assert.ok(s.eventi.some((e) => /se ne va/.test(e.testo)));
@@ -580,7 +581,7 @@ test("il moschetto aiuta a convincere l'ufficiale (+1), e si paga in posti e in 
 
 test("la forza: una ferita grave al corpo toglie un posto, e la forza di prendere le cose pesanti (§7.3, §11.4)", () => {
   const s2: Storia = structuredClone(storia);
-  s2.cose.find((o) => o.id === "moschetto")!.pesante = { testo: "serve forza: essere robusto", una: [{ tratto: "robusto" }] };
+  s2.items.find((o) => o.id === "moschetto")!.heavy = { text: "serve forza: essere robusto", any: [{ trait: "robusto" }] };
   const g2 = prepara(amb, s2);
   const p = nuovaPartita(g2, 1);
   p.scena = "dentro";
@@ -589,7 +590,7 @@ test("la forza: una ferita grave al corpo toglie un posto, e la forza di prender
   assert.equal(chiusa.chiusaDa, "forza");
   p.tratti.robusto = "";
   assert.ok(forzaPer(g2, p, "moschetto").ok);
-  p.ferite.push({ nome: "una coltellata al fianco", gravita: "grave", ambito: "corpo", ore: 0 });
+  p.ferite.push({ nome: "una coltellata al fianco", gravita: "serious", ambito: "corpo", ore: 0 });
   assert.match(forzaPer(g2, p, "moschetto").manca!, /coltellata/);
   assert.equal(capienza(g2, p), 6);
 });
@@ -598,7 +599,7 @@ test("chi porta più di quanto può, dopo una ferita, deve lasciare qualcosa; un
   let p = conLucia("banchina");
   p.cose = { borsa: 1, lanterna: 1, olio: 1, casacca: 1, leva: 1, moschetto: 1 };
   assert.equal(vista(g, p).sospeso, undefined, "sette posti su sette");
-  p.ferite.push({ nome: "una coltellata al fianco", gravita: "grave", ambito: "corpo", ore: 0 });
+  p.ferite.push({ nome: "una coltellata al fianco", gravita: "serious", ambito: "corpo", ore: 0 });
   const v = vista(g, p);
   assert.equal(v.sospeso?.tipo, "posto");
   assert.ok(v.scelte.some((s) => s.id === "posto:dai:lucia:moschetto"));
@@ -611,7 +612,7 @@ test("chi porta più di quanto può, dopo una ferita, deve lasciare qualcosa; un
   p.cose.bolla = 1;
   assert.ok(vista(g, p).scelte.find((s) => s.id === "convinci")!.quadro!.riesci.righe.some((r) => /moschetto/.test(r.testo)));
   // Se Lucia se ne va, lascia qui quello che portava.
-  p.persone.lucia.dim.rancore = 3;
+  p.persone.lucia.dim.grudge = 3;
   const r = agisci(g, p, "via");
   assert.equal(r.partita.compagni.lucia, undefined);
   assert.equal(r.partita.posate.banchina.moschetto, 1);
@@ -636,7 +637,7 @@ test("il portone forzato resta forzato: di notte si rientra senza tirare, di gio
 test("il porto in allarme per sei ore: la sorveglianza vale dappertutto, e il quadro dice perché (§11.4)", () => {
   const b = in_("passerella", 6);
   const ev: Evento[] = [];
-  applica(g, b, storia.scene.find((x) => x.id === "sorpreso")!.entrando, ev);
+  applica(g, b, storia.scenes.find((x) => x.id === "sorpreso")!.onEnter, ev);
   assert.equal(b.mondo.porto.valore, "allarme");
   const facchini = vista(g, b).scelte.find((x) => x.id === "facchini")!.quadro!;
   assert.ok(facchini.costo.righe.some((r) => r.testo.startsWith("il porto è in allarme: ")));
@@ -679,8 +680,8 @@ test("di notte, con la nave in allarme, le lanterne restano accese: il buio del 
 
 test("i controlli trovano gli stati del mondo e le cose scritte male", () => {
   const s2: Storia = structuredClone(storia);
-  s2.stati!.push({ id: "vento", nome: "il vento", iniziale: "calmo", valori: [{ id: "forte", nome: "forte", aggiungi: ["tempesta"] }] });
-  s2.scene.find((x) => x.id === "dentro")!.cose!.push({ cosa: "ascia" });
+  s2.states!.push({ id: "vento", name: "il vento", initial: "calmo", values: [{ id: "forte", name: "forte", add: ["tempesta"] }] });
+  s2.scenes.find((x) => x.id === "dentro")!.items!.push({ item: "ascia" });
   const r = controlla(amb, s2).map((x) => x.testo);
   assert.ok(r.some((t) => /valore iniziale/.test(t)));
   assert.ok(r.some((t) => /Proprietà inesistente: tempesta/.test(t)));
@@ -705,7 +706,7 @@ test("il confronto: la finestra si apre allo scoperto e non si tira", () => {
 
 test("nessuna morte senza avviso: senza difese possibili il colpo si subisce, e la posta lo dice", () => {
   const p = in_("stiva_teodoro", 20);
-  p.ferite.push({ nome: "una gamba rotta", gravita: "grave", ambito: "corpo", ore: 0 });
+  p.ferite.push({ nome: "una gamba rotta", gravita: "serious", ambito: "corpo", ore: 0 });
   p.confronto = { scena: "stiva_teodoro", avversario: "teodoro", esposizione: 1, partenza: 0, ultimoGrado: 2, parlato: false, inDifesa: true };
   const v = vista(g, p);
   assert.deepEqual(v.scelte.filter((s) => s.disponibile).map((s) => s.id), ["subisci"]);
@@ -721,7 +722,7 @@ test("il Quasi della difesa: il colpo di striscio declassa la ferita (§38)", ()
     const r = agisci(g, p, "difesa:muoversi");
     if (!r.partita.quasi) continue;
     const dopo = a(r.partita, "quasi:ferita");
-    assert.equal(dopo.ferite[0].gravita, "lieve", "in vista il coltello fa grave: di striscio, lieve");
+    assert.equal(dopo.ferite[0].gravita, "light", "in vista il coltello fa grave: di striscio, lieve");
     return;
   }
   assert.fail("nessun Quasi in difesa");
@@ -751,7 +752,7 @@ test("simulazione: nessuna partita si blocca, nessun errore, nessun ciclo infini
 });
 
 test("il giocatore con un obiettivo: nessuna strada vince sempre, e chi gioca bene vince più di chi gioca a caso (§54.2)", () => {
-  assert.ok(Number.isFinite(distanzeDallaVittoria(g).get(storia.inizio)!));
+  assert.ok(Number.isFinite(distanzeDallaVittoria(g).get(storia.start)!));
   const obiettivo = simula(g, "obiettivo", 200);
   const caso = simula(g, "casuale", 200);
   assert.deepEqual(obiettivo.errori, []);
@@ -785,7 +786,7 @@ test("il pericolo resta: la temeraria subisce un rovescio, una ferita o la morte
 
 test("il librogame numera ogni scena e comincia dal paragrafo 1", () => {
   const md = libro(amb, storia);
-  for (let i = 1; i <= storia.scene.length; i++) assert.ok(md.includes(`### ${i}\n`), `manca il paragrafo ${i}`);
+  for (let i = 1; i <= storia.scenes.length; i++) assert.ok(md.includes(`### ${i}\n`), `manca il paragrafo ${i}`);
   assert.ok(md.indexOf("### 1\n") < md.indexOf("### 2\n"));
   assert.ok(md.includes("Tuo fratello Matteo non torna a casa"));
   assert.ok(md.includes("In pieno"));
@@ -856,8 +857,8 @@ test("la mappa: le uscite non tolgono a un resoconto ciò che dà (§15.6)", () 
 
 test("la mappa: una strada chiusa si vede con ciò che manca, oppure non si vede (§11.5)", () => {
   const a2: Ambientazione = structuredClone(amb);
-  a2.strade![1] = { tra: ["banchina", "gallo"], ore: 2, se: { momento: "notte" }, richiede: "che sia notte" };
-  a2.strade![2] = { ...a2.strade![2], se: { fatto: "mai" } };
+  a2.routes![1] = { between: ["banchina", "gallo"], hours: 2, if: { period: "notte" }, requiresText: "che sia notte" };
+  a2.routes![2] = { ...a2.routes![2], if: { fact: "mai" } };
   const g2 = prepara(a2, storia);
   const p = nuovaPartita(g2, 1);
   p.scena = "banchina";
@@ -874,11 +875,11 @@ test("la mappa: una strada chiusa si vede con ciò che manca, oppure non si vede
 test("i controlli della mappa (§47, controlli 37–39)", () => {
   assert.equal(controlla(amb, storia).filter((x) => ["37", "38", "39"].includes(x.controllo)).length, 0, "la Santa Rita è in regola");
   const a2: Ambientazione = structuredClone(amb);
-  a2.strade!.push({ tra: ["banchina", "faro"], ore: 1 }, { tra: ["gallo", "gallo"], ore: -1 }, { tra: ["archivio", "banchina"], ore: 1 });
+  a2.routes!.push({ between: ["banchina", "faro"], hours: 1 }, { between: ["gallo", "gallo"], hours: -1 }, { between: ["archivio", "banchina"], hours: 1 });
   const s2: Storia = structuredClone(storia);
-  s2.scene.find((s) => s.id === "registro_letto")!.ingresso = true;
-  s2.scene.find((s) => s.id === "agguato")!.uscite = true;
-  s2.scene.find((s) => s.id === "gallo")!.scelte!.push({ id: "esci", testo: "Torno sulla banchina (un'ora)", effetti: [{ tempo: 1 }], vai: "banchina" });
+  s2.scenes.find((s) => s.id === "registro_letto")!.entrance = true;
+  s2.scenes.find((s) => s.id === "agguato")!.exits = true;
+  s2.scenes.find((s) => s.id === "gallo")!.choices!.push({ id: "esci", text: "Torno sulla banchina (un'ora)", effects: [{ time: 1 }], goTo: "banchina" });
   const r = controlla(a2, s2);
   const di = (c: string) => r.filter((x) => x.controllo === c).map((x) => x.testo).join(" | ");
   assert.match(di("37"), /Luogo inesistente: faro/);
@@ -909,10 +910,10 @@ test("le routine: Bressan all'archivio tranne la notte, Zeno sempre al Gallo (§
 
 test("le routine: una prova con una persona chiede che ci sia, e il motore scrive che cosa manca", () => {
   const s2: Storia = structuredClone(storia);
-  const chiedere = s2.scene.find((s) => s.id === "archivio")!.scelte!.find((s) => s.id === "chiedere")!;
-  delete chiedere.nascondiSeChiusa;
+  const chiedere = s2.scenes.find((s) => s.id === "archivio")!.choices!.find((s) => s.id === "chiedere")!;
+  delete chiedere.hideIfClosed;
   const g2 = prepara(amb, s2);
-  assert.deepEqual(g2.scene.get("archivio")!.scelte!.find((s) => s.id === "chiedere")!.requisito, { qui: "bressan" });
+  assert.deepEqual(g2.scene.get("archivio")!.choices!.find((s) => s.id === "chiedere")!.requires, { here: "bressan" });
   const p = nuovaPartita(g2, 1);
   p.scena = "archivio";
   p.ora = 18;
@@ -920,7 +921,7 @@ test("le routine: una prova con una persona chiede che ci sia, e il motore scriv
   assert.equal(v.disponibile, false);
   assert.equal(v.richiede, "che ci sia Bressan (sempre, tranne la notte)");
   // Dove la persona c'è sempre non serve chiederlo: Zeno.
-  assert.equal(g.scene.get("gallo")!.scelte!.find((s) => s.id === "oste")!.requisito, undefined);
+  assert.equal(g.scene.get("gallo")!.choices!.find((s) => s.id === "oste")!.requires, undefined);
 });
 
 test("le routine: un compagno sta con te, e Teodoro resta nella stiva finché non è fuori combattimento", () => {
@@ -939,20 +940,20 @@ test("le routine: un compagno sta con te, e Teodoro resta nella stiva finché no
 });
 
 test("le routine per esteso: la prima voce che vale decide dove sta una persona", () => {
-  assert.deepEqual(presenza(amb, storia, "bressan", "archivio"), { momento: ["alba", "giorno", "sera"] });
+  assert.deepEqual(presenza(amb, storia, "bressan", "archivio"), { period: ["alba", "giorno", "sera"] });
   assert.equal(presenza(amb, storia, "zeno", "gallo"), true);
   assert.equal(presenza(amb, storia, "zeno", "archivio"), false);
   const s2: Storia = structuredClone(storia);
-  s2.persone.find((x) => x.id === "bressan")!.routine = [{ luogo: "gallo", se: { fatto: "registro_preso" } }, { luogo: "archivio" }];
-  assert.deepEqual(presenza(amb, s2, "bressan", "archivio"), { non: { fatto: "registro_preso" } });
-  assert.deepEqual(presenza(amb, s2, "bressan", "gallo"), { fatto: "registro_preso" });
+  s2.people.find((x) => x.id === "bressan")!.routine = [{ place: "gallo", if: { fact: "registro_preso" } }, { place: "archivio" }];
+  assert.deepEqual(presenza(amb, s2, "bressan", "archivio"), { not: { fact: "registro_preso" } });
+  assert.deepEqual(presenza(amb, s2, "bressan", "gallo"), { fact: "registro_preso" });
 });
 
 test("i controlli delle routine (§47, controlli 40 e 41)", () => {
   assert.equal(controlla(amb, storia).filter((x) => ["40", "41"].includes(x.controllo)).length, 0, "la Santa Rita è in regola");
   const s2: Storia = structuredClone(storia);
-  s2.persone.find((x) => x.id === "serra")!.routine = [{ luogo: "nave" }, { scena: "cabina" }, { luogo: "gallo", scena: "gallo" }, { luogo: "chiesa", momenti: ["mezzanotte"] }];
-  s2.scene.find((s) => s.id === "gallo")!.scelte!.push({ id: "bressan", testo: "Saluto Bressan", requisito: { qui: "bressan" }, richiede: "che ci sia Bressan", vai: "gallo" });
+  s2.people.find((x) => x.id === "serra")!.routine = [{ place: "nave" }, { scene: "cabina" }, { place: "gallo", scene: "gallo" }, { place: "chiesa", periods: ["mezzanotte"] }];
+  s2.scenes.find((s) => s.id === "gallo")!.choices!.push({ id: "bressan", text: "Saluto Bressan", requires: { here: "bressan" }, requiresText: "che ci sia Bressan", goTo: "gallo" });
   const r = controlla(amb, s2);
   const di = (c: string) => r.filter((x) => x.controllo === c).map((x) => x.testo).join(" | ");
   assert.match(di("40"), /non ha una scena d'ingresso/);
@@ -1055,7 +1056,7 @@ test("le domande: chi non si fida dice meno; quando si fida, la domanda torna (�
   assert.equal(r.partita.notizie.casse_pesanti, undefined, "la risposta di chi non si fida non dà la notizia");
   p = r.partita;
   assert.deepEqual(domande(p), []);
-  p.persone.bressan.dim.fiducia = 2;
+  p.persone.bressan.dim.trust = 2;
   assert.deepEqual(domande(p), ["Chiedo a Bressan di Grimani"]);
   r = agisci(g, p, "chiedi:bressan:grimani");
   assert.ok(r.partita.notizie.casse_pesanti, "chi si fida dice di più, e la notizia si segna");
@@ -1065,17 +1066,17 @@ test("le bugie: chi ci crede, il quadro che lo dice, la scoperta e il nostromo c
   const p = in_("passerella", 7);
   assert.deepEqual(vista(g, p).scelte.find((s) => s.id === "mentire")!.quadro!.dopo.persone, ["se riesci, il nostromo crederà che ti manda Grimani"]);
   const ev: Evento[] = [];
-  applica(g, p, [{ bugia: "mandato_da_grimani" }], ev);
+  applica(g, p, [{ lie: "mandato_da_grimani" }], ev);
   assert.equal(p.bugie.mandato_da_grimani, "creduta");
   assert.deepEqual(vista(g, p).stato.bugie, ["Il nostromo crede che ti manda Grimani"]);
   // Grimani viene avvertito: il nostromo scopre la bugia, con fiducia −1 e rancore +1.
-  p.persone.nostromo.dim.fiducia = 1;
+  p.persone.nostromo.dim.trust = 1;
   const ev2: Evento[] = [];
-  applica(g, p, [{ stato: "santa_rita", valore: "avvertita" }], ev2);
+  applica(g, p, [{ state: "santa_rita", value: "avvertita" }], ev2);
   reagisci(g, p, ev2);
   assert.equal(p.bugie.mandato_da_grimani, "scoperta");
   assert.ok(ev2.some((e) => e.testo === "Il nostromo ha scoperto che gli hai mentito."));
-  assert.deepEqual(p.persone.nostromo.dim, { fiducia: 0, rancore: 1 });
+  assert.deepEqual(p.persone.nostromo.dim, { trust: 0, grudge: 1 });
   // Quando suona l'allarme, ti riconosce.
   p.scena = "allarme";
   assert.match(vista(g, p).scena.testo, /È quello che diceva di venire da Grimani/);
@@ -1096,13 +1097,45 @@ test("le domande e le bugie sul librogame (§31, §48.1)", () => {
 test("i controlli delle domande e delle bugie: rimandi esistenti", () => {
   assert.equal(controlla(amb, storia).length, 0, "la Santa Rita è in regola");
   const s2: Storia = structuredClone(storia);
-  s2.notizie[0].argomento = "nessuno";
-  s2.persone.find((x) => x.id === "zeno")!.risposte!.push({ argomento: "fantasma", testo: "«Boh.»" });
-  s2.bugie!.push({ id: "orfana", persona: "nessuno", testo: "che piove", scoperta: { bugia: "inesistente" } });
+  s2.clues[0].topic = "nessuno";
+  s2.people.find((x) => x.id === "zeno")!.answers!.push({ topic: "fantasma", text: "«Boh.»" });
+  s2.lies!.push({ id: "orfana", person: "nessuno", text: "che piove", discovery: { lie: "inesistente" } });
   const testi = controlla(amb, s2).map((x) => `${x.dove}: ${x.testo}`).join(" | ");
   assert.match(testi, /Argomento inesistente: nessuno/);
   assert.match(testi, /Argomento inesistente: fantasma/);
   assert.match(testi, /bugia orfana: Persona inesistente: nessuno/);
   assert.match(testi, /Bugia inesistente: inesistente/);
   assert.match(testi, /bugia orfana: Nessuna scena la fa dire/);
+});
+
+// ---------------------------------------------------------------------------
+// Lo schema dei dati, con le chiavi inglesi di GLOSSARIO-CHIAVI.md
+// ---------------------------------------------------------------------------
+
+test("lo schema: il porto e la Santa Rita sono in regola", () => {
+  assert.deepEqual(validaSchema(amb, "ambientazione"), []);
+  assert.deepEqual(validaSchema(storia, "storia"), []);
+});
+
+test("lo schema parla a chi scrive: dove, che cosa, e la chiave giusta", () => {
+  const s2: any = structuredClone(storia);
+  const sottrarre = s2.scenes.find((x: any) => x.id === "archivio").choices.find((x: any) => x.id === "sottrarre");
+  sottrarre.check.soglia = sottrarre.check.threshold;
+  delete sottrarre.check.threshold;
+  sottrarre.check.success.effects.push({ facts: "x" }, { fatto: "x" });
+  s2.clues[0].truth = "vera";
+  s2.deadlines[0].boxes = "otto";
+  delete s2.people[0].name;
+  const testi = validaSchema(s2, "storia").map((x) => `${x.dove} → ${x.testo}`);
+  const c = (t: string) => assert.ok(testi.some((x) => x.includes(t)), `manca: ${t}\n${testi.join("\n")}`);
+  c("scena «archivio», scelta «sottrarre», «check» → «soglia» non è una chiave che il motore conosca qui. «soglia» è il nome di prima, in italiano: adesso si scrive «threshold».");
+  c("scelta «sottrarre», «check» → Manca «threshold»: la voce del catalogo delle difficoltà.");
+  c("{\"facts\":\"x\"} non è un effetto che il motore conosca. Forse volevi «fact»?");
+  c("«fatto» è il nome di prima, in italiano: adesso si scrive «fact».");
+  c("notizia «salpa_alba», «truth» → «vera» è il valore di prima, in italiano: adesso si scrive «true».");
+  c("scadenza «salpa», «boxes» → Deve essere un numero: c'è scritto \"otto\".");
+  c("persona «bressan» → Manca «name».");
+  // Con lo schema che non va, i controlli dicono soltanto quello.
+  const r = controlla(amb, s2);
+  assert.ok(r.length > 0 && r.every((x) => x.controllo === "schema"));
 });

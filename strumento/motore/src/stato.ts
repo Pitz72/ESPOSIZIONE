@@ -45,7 +45,7 @@ export interface DatiEsito {
 
 export interface Ferita {
   nome: string;
-  gravita: Exclude<Gravita, "morte">;
+  gravita: Exclude<Gravita, "death">;
   ambito: string;
   ore: number;
   segno?: string;
@@ -160,7 +160,7 @@ export interface Gioco {
 
 export function prepara(amb: Ambientazione, grezza: Storia): Gioco {
   const storia = completa(amb, grezza);
-  return { amb, storia, scene: new Map(storia.scene.map((s) => [s.id, s])), ingressi: ingressi(storia) };
+  return { amb, storia, scene: new Map(storia.scenes.map((s) => [s.id, s])), ingressi: ingressi(storia) };
 }
 
 /**
@@ -169,12 +169,12 @@ export function prepara(amb: Ambientazione, grezza: Storia): Gioco {
  */
 export function doveSta(g: Gioco, p: Partita, id: string): string | undefined {
   if (p.compagni?.[id]) return p.scena;
-  const def = g.storia.persone.find((x) => x.id === id);
+  const def = g.storia.people.find((x) => x.id === id);
   const mom = momentoDi(g, p).id;
   for (const v of def?.routine ?? []) {
-    if (v.momenti && !v.momenti.includes(mom)) continue;
-    if (v.se && !vale(g, p, v.se)) continue;
-    return v.scena ?? (v.luogo ? g.ingressi.get(v.luogo) : undefined);
+    if (v.periods && !v.periods.includes(mom)) continue;
+    if (v.if && !vale(g, p, v.if)) continue;
+    return v.scene ?? (v.place ? g.ingressi.get(v.place) : undefined);
   }
   return undefined;
 }
@@ -194,19 +194,19 @@ export function scenaDi(g: Gioco, id: string): Scena {
 }
 
 export function luogoDi(g: Gioco, p: Partita) {
-  const id = scenaDi(g, p.scena).luogo;
-  const l = g.amb.luoghi.find((x) => x.id === id);
+  const id = scenaDi(g, p.scena).place;
+  const l = g.amb.places.find((x) => x.id === id);
   if (!l) throw new Error(`Luogo inesistente: ${id}`);
   return l;
 }
 
 export function momentoDi(g: Gioco, p: Partita) {
-  const m = g.amb.momenti;
-  const ciclo = m.reduce((s, x) => s + x.ore, 0);
-  let i = m.findIndex((x) => x.id === g.storia.momentoIniziale);
+  const m = g.amb.periods;
+  const ciclo = m.reduce((s, x) => s + x.hours, 0);
+  let i = m.findIndex((x) => x.id === g.storia.startPeriod);
   let resto = p.ora % ciclo;
-  while (resto >= m[i].ore) {
-    resto -= m[i].ore;
+  while (resto >= m[i].hours) {
+    resto -= m[i].hours;
     i = (i + 1) % m.length;
   }
   return m[i];
@@ -226,7 +226,7 @@ export interface ProprietaAttiva {
 // ---------------------------------------------------------------------------
 
 export function statoMondo(g: Gioco, id: string): StatoMondo {
-  const s = (g.storia.stati ?? []).find((x) => x.id === id);
+  const s = (g.storia.states ?? []).find((x) => x.id === id);
   if (!s) throw new Error(`Stato del mondo inesistente: ${id}`);
   return s;
 }
@@ -234,35 +234,35 @@ export function statoMondo(g: Gioco, id: string): StatoMondo {
 /** Il valore di uno stato del mondo, adesso. */
 export function valoreDi(g: Gioco, p: Partita, id: string): ValoreStato {
   const s = statoMondo(g, id);
-  const v = p.mondo?.[id]?.valore ?? s.iniziale;
-  return s.valori.find((x) => x.id === v) ?? s.valori[0];
+  const v = p.mondo?.[id]?.valore ?? s.initial;
+  return s.values.find((x) => x.id === v) ?? s.values[0];
 }
 
 /** Gli stati del mondo che valgono nel luogo in cui sei, con il loro valore. */
 export function statiQui(g: Gioco, p: Partita): Array<{ stato: StatoMondo; valore: ValoreStato }> {
   const luogo = luogoDi(g, p);
-  return (g.storia.stati ?? [])
-    .filter((s) => !s.dove || (s.dove.luoghi?.includes(luogo.id) ?? false) || (!!s.dove.allAperto && !!luogo.allAperto))
+  return (g.storia.states ?? [])
+    .filter((s) => !s.where || (s.where.places?.includes(luogo.id) ?? false) || (!!s.where.outdoors && !!luogo.outdoors))
     .map((s) => ({ stato: s, valore: valoreDi(g, p, s.id) }));
 }
 
 /** Le righe di costo che gli stati del mondo aggiungono qui: «il portone è forzato». */
 export function righeStati(g: Gioco, p: Partita): RigaPropria[] {
-  return statiQui(g, p).flatMap((x) => x.valore.righe ?? []);
+  return statiQui(g, p).flatMap((x) => x.valore.lines ?? []);
 }
 
 /** Uno stato del mondo prende un valore: dura quanto dichiara, e si porta dietro i suoi effetti. Restituisce le ore spese. */
 export function cambiaStato(g: Gioco, p: Partita, id: string, valore: string, eventi: Evento[]): number {
   const s = statoMondo(g, id);
-  const v = s.valori.find((x) => x.id === valore);
+  const v = s.values.find((x) => x.id === valore);
   if (!v) throw new Error(`Valore inesistente per ${id}: ${valore}`);
   const prima = valoreDi(g, p, id).id;
-  if (valore === s.iniziale && !v.dura) delete p.mondo[id];
-  else p.mondo[id] = { valore, ...(v.dura ? { ore: v.dura } : {}) };
+  if (valore === s.initial && !v.lasts) delete p.mondo[id];
+  else p.mondo[id] = { valore, ...(v.lasts ? { ore: v.lasts } : {}) };
   if (prima === valore) return 0;
-  const nome = s.nome.charAt(0).toUpperCase() + s.nome.slice(1);
-  eventi.push({ tipo: "mondo", testo: `${nome}: ${v.nome}${v.dura ? `, per ${nomeOre(g, v.dura)}` : ""}.` });
-  return applica(g, p, v.entrando, eventi);
+  const nome = s.name.charAt(0).toUpperCase() + s.name.slice(1);
+  eventi.push({ tipo: "mondo", testo: `${nome}: ${v.name}${v.lasts ? `, per ${nomeOre(g, v.lasts)}` : ""}.` });
+  return applica(g, p, v.onEnter, eventi);
 }
 
 /** Le proprietà che valgono adesso, nel luogo e nel momento (§11.1), con quelle degli stati del luogo e del mondo (§11.3, §11.4). Una proprietà vale una volta sola. */
@@ -273,36 +273,36 @@ export function proprietaAttive(g: Gioco, p: Partita): ProprietaAttiva[] {
   const frasi = new Map<string, string>();
   // Ciò che uno stato toglie resta tolto anche se il momento lo porterebbe: le lanterne accese non tornano buie a mezzanotte.
   const tolte = new Set<string>();
-  for (const id of luogo.proprieta) ids.set(id, "luogo");
-  for (const st of luogo.stati ?? []) {
-    if (!vale(g, p, st.se)) continue;
-    for (const id of st.aggiungi ?? []) ids.set(id, "luogo");
-    for (const id of st.togli ?? []) {
+  for (const id of luogo.properties) ids.set(id, "luogo");
+  for (const st of luogo.states ?? []) {
+    if (!vale(g, p, st.if)) continue;
+    for (const id of st.add ?? []) ids.set(id, "luogo");
+    for (const id of st.remove ?? []) {
       ids.delete(id);
       tolte.add(id);
     }
   }
   for (const { valore } of statiQui(g, p)) {
-    for (const id of valore.aggiungi ?? []) {
+    for (const id of valore.add ?? []) {
       if (ids.has(id)) continue;
       ids.set(id, "stato");
-      if (valore.frase) frasi.set(id, valore.frase);
+      if (valore.phrase) frasi.set(id, valore.phrase);
     }
-    for (const id of valore.togli ?? []) {
+    for (const id of valore.remove ?? []) {
       ids.delete(id);
       tolte.add(id);
     }
   }
-  for (const id of mom.proprieta) {
+  for (const id of mom.properties) {
     if (ids.has(id) || tolte.has(id)) continue;
-    if ((luogo.sospende ?? []).some((s) => s.proprieta === id && (!s.momento || s.momento === mom.id))) continue;
+    if ((luogo.suspends ?? []).some((s) => s.property === id && (!s.period || s.period === mom.id))) continue;
     ids.set(id, "momento");
   }
   const out: ProprietaAttiva[] = [];
   for (const [id, da] of ids) {
-    const def = g.amb.proprieta.find((x) => x.id === id);
+    const def = g.amb.properties.find((x) => x.id === id);
     if (!def) throw new Error(`Proprietà inesistente: ${id}`);
-    const annullata = def.annullataDa && vale(g, p, def.annullataDa.se) ? def.annullataDa.testo : undefined;
+    const annullata = def.cancelledBy && vale(g, p, def.cancelledBy.if) ? def.cancelledBy.text : undefined;
     out.push({ def, da, ...(frasi.has(id) ? { frase: frasi.get(id) } : {}), annullata });
   }
   return out;
@@ -326,10 +326,10 @@ export function dim(p: Partita, persona: string, d: Dimensione): number {
 }
 
 export function tradirebbe(g: Gioco, p: Partita, persona: string): boolean {
-  const def = g.storia.persone.find((x) => x.id === persona);
-  if (!def?.puoTradire) return false;
-  const r = dim(p, persona, "rancore");
-  return r >= 3 || (r >= 2 && dim(p, persona, "paura") >= 2);
+  const def = g.storia.people.find((x) => x.id === persona);
+  if (!def?.canBetray) return false;
+  const r = dim(p, persona, "grudge");
+  return r >= 3 || (r >= 2 && dim(p, persona, "fear") >= 2);
 }
 
 /** Quante ne portate, tu e i compagni. */
@@ -350,9 +350,9 @@ export function haCosa(p: Partita, id: string, almeno = 1): boolean {
 
 /** Sai che cos'è: non ha bisogno di essere riconosciuta, l'hai riconosciuta, o hai ciò che serve per farlo. */
 export function riconosciuta(g: Gioco, p: Partita, id: string): boolean {
-  const def = g.storia.cose.find((o) => o.id === id);
-  if (!def?.riconosci || p.riconosciute?.[id]) return true;
-  return def.riconosci.una.some((c) => vale(g, p, c));
+  const def = g.storia.items.find((o) => o.id === id);
+  if (!def?.recognize || p.riconosciute?.[id]) return true;
+  return def.recognize.any.some((c) => vale(g, p, c));
 }
 
 /** La porti e la puoi usare per ciò che è. */
@@ -362,9 +362,9 @@ export function usa(g: Gioco, p: Partita, id: string, almeno = 1): boolean {
 
 /** Il nome con cui la conosci: una cosa che non hai riconosciuto ha un nome generico. */
 export function nomeVisto(g: Gioco, p: Partita, id: string): string {
-  const def = g.storia.cose.find((o) => o.id === id);
+  const def = g.storia.items.find((o) => o.id === id);
   if (!def) return id;
-  return def.riconosci && !riconosciuta(g, p, id) ? def.riconosci.nome : def.nome;
+  return def.recognize && !riconosciuta(g, p, id) ? def.recognize.name : def.name;
 }
 
 /** Il nome dentro una frase: «Prendo la leva di ferro». */
@@ -374,30 +374,30 @@ export function nomeInFrase(g: Gioco, p: Partita, id: string): string {
 
 /** Quanti posti occupa una cosa: nessuno se è piccola, due se è ingombrante, altrimenti uno. I contenitori si portano addosso. */
 export function postiDi(g: Gioco, id: string): number {
-  const def = g.storia.cose.find((o) => o.id === id);
+  const def = g.storia.items.find((o) => o.id === id);
   if (!def) return 1;
-  if (def.posti !== undefined) return def.posti;
-  if (def.contiene || def.proprieta?.includes("piccola")) return 0;
-  return def.proprieta?.includes("ingombrante") ? 2 : 1;
+  if (def.slots !== undefined) return def.slots;
+  if (def.holds || def.properties?.includes("piccola")) return 0;
+  return def.properties?.includes("ingombrante") ? 2 : 1;
 }
 
 /** Una ferita grave, o peggio, nell'ambito che l'ambientazione dichiara (§11.4). */
 function feritaCheToglie(g: Gioco, ferite: Ferita[]): Ferita | undefined {
-  const amb = g.amb.posti?.ferita?.ambito;
-  return amb ? ferite.find((f) => f.ambito === amb && (f.gravita === "grave" || f.gravita === "mortale")) : undefined;
+  const amb = g.amb.slots?.wound?.domain;
+  return amb ? ferite.find((f) => f.ambito === amb && (f.gravita === "serious" || f.gravita === "mortal")) : undefined;
 }
 
 /** I posti di chi porta: il personaggio, oppure un compagno. Infiniti se l'ambientazione non li conta. */
 export function capienza(g: Gioco, p: Partita, chi?: string): number {
-  const posti = g.amb.posti;
+  const posti = g.amb.slots;
   if (!posti) return Infinity;
-  const def = chi ? g.storia.persone.find((x) => x.id === chi)?.compagno : undefined;
+  const def = chi ? g.storia.people.find((x) => x.id === chi)?.companion : undefined;
   const cose = chi ? p.compagni[chi]?.cose ?? {} : p.cose;
   const ferite = chi ? p.compagni[chi]?.ferite ?? [] : p.ferite;
-  let n = def?.posti ?? posti.aManiVuote;
+  let n = def?.slots ?? posti.emptyHanded;
   for (const [id, q] of Object.entries(cose)) {
-    const c = g.storia.cose.find((o) => o.id === id);
-    if (q > 0 && c?.contiene && (p.statoCose[id] ?? 0) < 2) n += c.contiene;
+    const c = g.storia.items.find((o) => o.id === id);
+    if (q > 0 && c?.holds && (p.statoCose[id] ?? 0) < 2) n += c.holds;
   }
   return feritaCheToglie(g, ferite) ? n - 1 : n;
 }
@@ -417,22 +417,22 @@ export function ciSta(g: Gioco, p: Partita, id: string, chi?: string): boolean {
 
 /** Hai la forza di prenderla? Se no, che cosa manca. */
 export function forzaPer(g: Gioco, p: Partita, id: string): { ok: boolean; manca?: string } {
-  const def = g.storia.cose.find((o) => o.id === id);
-  if (!def?.pesante) return { ok: true };
+  const def = g.storia.items.find((o) => o.id === id);
+  if (!def?.heavy) return { ok: true };
   const f = feritaCheToglie(g, p.ferite);
   if (f) return { ok: false, manca: `${f.nome} ti toglie la forza` };
-  return def.pesante.una.some((c) => vale(g, p, c)) ? { ok: true } : { ok: false, manca: def.pesante.testo };
+  return def.heavy.any.some((c) => vale(g, p, c)) ? { ok: true } : { ok: false, manca: def.heavy.text };
 }
 
 /** Le cose che vedi nella scena in cui sei. */
 export function coseQui(g: Gioco, p: Partita): Array<{ cosa: string; quante: number }> {
   const qui = p.posate?.[p.scena] ?? {};
-  const def = scenaDi(g, p.scena).cose ?? [];
+  const def = scenaDi(g, p.scena).items ?? [];
   return Object.entries(qui)
     .filter(([id, n]) => {
       if (n <= 0) return false;
-      const d = def.find((x) => x.cosa === id);
-      return !d?.nascosta || !!p.trovate[`${p.scena}:${id}`] || vale(g, p, d.nascosta.se);
+      const d = def.find((x) => x.item === id);
+      return !d?.hidden || !!p.trovate[`${p.scena}:${id}`] || vale(g, p, d.hidden.if);
     })
     .map(([cosa, n]) => ({ cosa, quante: n }));
 }
@@ -452,6 +452,9 @@ function lasciaCoseDi(g: Gioco, p: Partita, id: string, eventi: Evento[]): void 
 }
 
 /** Riempie i campi che le partite salvate prima del §7.3 e del §11.4 non avevano. */
+const GRAVITA_VECCHIE: Record<string, Gravita> = { lieve: "light", grave: "serious", mortale: "mortal", morte: "death" };
+const DIMENSIONI_VECCHIE: Record<string, Dimensione> = { fiducia: "trust", debito: "debt", paura: "fear", affetto: "affection", rancore: "grudge" };
+
 export function normalizza(p: Partita): Partita {
   p.compagni ??= {};
   p.posate ??= {};
@@ -462,83 +465,94 @@ export function normalizza(p: Partita): Partita {
   p.visitati ??= {};
   p.chiesti ??= {};
   p.bugie ??= {};
+  // Le partite salvate prima delle chiavi inglesi (21 dicembre 2026) hanno la gravità e i legami in italiano.
+  for (const f of [...(p.ferite ?? []), ...Object.values(p.compagni).flatMap((c) => c.ferite)]) f.gravita = (GRAVITA_VECCHIE[f.gravita] ?? f.gravita) as typeof f.gravita;
+  for (const st of Object.values(p.persone ?? {})) {
+    for (const [k, v] of Object.entries(st.dim)) {
+      const nuova = DIMENSIONI_VECCHIE[k];
+      if (nuova) {
+        delete (st.dim as Record<string, number>)[k];
+        st.dim[nuova] = v;
+      }
+    }
+  }
   return p;
 }
 
 export function vale(g: Gioco, p: Partita, c: Condizione, ctx?: ContestoProva): boolean {
-  if ("tutte" in c) return c.tutte.every((x) => vale(g, p, x, ctx));
-  if ("una" in c) return c.una.some((x) => vale(g, p, x, ctx));
-  if ("non" in c) return !vale(g, p, c.non, ctx);
-  if ("fatto" in c) return !!p.fatti[c.fatto];
-  if ("nonFatto" in c) return !p.fatti[c.nonFatto];
-  if ("misura" in c) {
-    const v = p.misure[c.misura] ?? 0;
-    return v >= (c.almeno ?? -Infinity) && v <= (c.alPiu ?? Infinity);
+  if ("all" in c) return c.all.every((x) => vale(g, p, x, ctx));
+  if ("any" in c) return c.any.some((x) => vale(g, p, x, ctx));
+  if ("not" in c) return !vale(g, p, c.not, ctx);
+  if ("fact" in c) return !!p.fatti[c.fact];
+  if ("notFact" in c) return !p.fatti[c.notFact];
+  if ("measure" in c) {
+    const v = p.misure[c.measure] ?? 0;
+    return v >= (c.atLeast ?? -Infinity) && v <= (c.atMost ?? Infinity);
   }
-  if ("cosa" in c) return usa(g, p, c.cosa, c.almeno ?? 1);
-  if ("cosaProprieta" in c) return g.storia.cose.some((o) => o.proprieta?.includes(c.cosaProprieta) && haCosa(p, o.id));
-  if ("qui" in c) return doveSta(g, p, c.qui) === p.scena;
-  if ("notizia" in c) return !!p.notizie[c.notizia] && p.notizie[c.notizia] !== "smentita";
-  if ("nonNotizia" in c) return !p.notizie[c.nonNotizia];
-  if ("tratto" in c) return c.tratto in p.tratti;
-  if ("convinzione" in c) return !!p.convinzioni[c.convinzione];
-  if ("statoAnimo" in c) return p.statiAnimo.some((s) => s.id === c.statoAnimo);
-  if ("persona" in c) {
-    const v = dim(p, c.persona, c.dimensione);
-    return v >= (c.almeno ?? -Infinity) && v <= (c.alPiu ?? Infinity);
+  if ("item" in c) return usa(g, p, c.item, c.atLeast ?? 1);
+  if ("itemProperty" in c) return g.storia.items.some((o) => o.properties?.includes(c.itemProperty) && haCosa(p, o.id));
+  if ("here" in c) return doveSta(g, p, c.here) === p.scena;
+  if ("clue" in c) return !!p.notizie[c.clue] && p.notizie[c.clue] !== "smentita";
+  if ("notClue" in c) return !p.notizie[c.notClue];
+  if ("trait" in c) return c.trait in p.tratti;
+  if ("belief" in c) return !!p.convinzioni[c.belief];
+  if ("mood" in c) return p.statiAnimo.some((s) => s.id === c.mood);
+  if ("person" in c) {
+    const v = dim(p, c.person, c.dimension);
+    return v >= (c.atLeast ?? -Infinity) && v <= (c.atMost ?? Infinity);
   }
-  if ("conosci" in c) return (p.persone[c.conosci]?.livello ?? 0) >= (c.almeno ?? 1);
-  if ("tradisce" in c) return tradirebbe(g, p, c.tradisce);
-  if ("compagno" in c) return !!p.compagni?.[c.compagno];
-  if ("trattoCompagno" in c) return Object.keys(p.compagni ?? {}).some((id) => g.storia.persone.find((x) => x.id === id)?.compagno?.tratti.includes(c.trattoCompagno));
-  if ("traccia" in c) return (p.traccia[c.traccia] ?? 0) >= c.almeno;
-  if ("momento" in c) {
+  if ("know" in c) return (p.persone[c.know]?.livello ?? 0) >= (c.atLeast ?? 1);
+  if ("wouldBetray" in c) return tradirebbe(g, p, c.wouldBetray);
+  if ("companion" in c) return !!p.compagni?.[c.companion];
+  if ("companionTrait" in c) return Object.keys(p.compagni ?? {}).some((id) => g.storia.people.find((x) => x.id === id)?.companion?.traits.includes(c.companionTrait));
+  if ("trace" in c) return (p.traccia[c.trace] ?? 0) >= c.atLeast;
+  if ("period" in c) {
     const m = momentoDi(g, p).id;
-    return Array.isArray(c.momento) ? c.momento.includes(m) : c.momento === m;
+    return Array.isArray(c.period) ? c.period.includes(m) : c.period === m;
   }
-  if ("luogo" in c) {
-    const l = scenaDi(g, p.scena).luogo;
-    return Array.isArray(c.luogo) ? c.luogo.includes(l) : c.luogo === l;
+  if ("place" in c) {
+    const l = scenaDi(g, p.scena).place;
+    return Array.isArray(c.place) ? c.place.includes(l) : c.place === l;
   }
-  if ("logorio" in c) return (p.logorio[c.logorio]?.stadio ?? 1) >= c.almeno;
-  if ("ferita" in c) {
-    const ordine = ["lieve", "grave", "mortale", "morte"];
-    return p.ferite.some((f) => ordine.indexOf(f.gravita) >= ordine.indexOf(c.ferita));
+  if ("strain" in c) return (p.logorio[c.strain]?.stadio ?? 1) >= c.atLeast;
+  if ("wound" in c) {
+    const ordine: Gravita[] = ["light", "serious", "mortal", "death"];
+    return p.ferite.some((f) => ordine.indexOf(f.gravita) >= ordine.indexOf(c.wound));
   }
-  if ("filo" in c) return (p.fili[c.filo] ?? 0) >= c.almeno;
-  if ("scadenza" in c) return (p.scadenze[c.scadenza] ?? 0) >= c.almeno;
-  if ("stato" in c) {
-    const v = valoreDi(g, p, c.stato).id;
-    return Array.isArray(c.valore) ? c.valore.includes(v) : c.valore === v;
+  if ("thread" in c) return (p.fili[c.thread] ?? 0) >= c.atLeast;
+  if ("deadline" in c) return (p.scadenze[c.deadline] ?? 0) >= c.atLeast;
+  if ("state" in c) {
+    const v = valoreDi(g, p, c.state).id;
+    return Array.isArray(c.value) ? c.value.includes(v) : c.value === v;
   }
-  if ("proprieta" in c) return haProprieta(g, p, c.proprieta);
-  if ("bugia" in c) return p.bugie?.[c.bugia] === "creduta";
-  if ("bugiaScoperta" in c) return p.bugie?.[c.bugiaScoperta] === "scoperta";
-  if ("tracciaQui" in c) return (p.traccia[luogoDi(g, p).zona] ?? 0) >= c.tracciaQui;
-  if ("logorioSuAmbito" in c) {
+  if ("property" in c) return haProprieta(g, p, c.property);
+  if ("lie" in c) return p.bugie?.[c.lie] === "creduta";
+  if ("lieFound" in c) return p.bugie?.[c.lieFound] === "scoperta";
+  if ("traceHere" in c) return (p.traccia[luogoDi(g, p).zone] ?? 0) >= c.traceHere;
+  if ("strainOnDomain" in c) {
     if (!ctx) return false;
-    return g.amb.logorii.some((l) => l.ambiti.includes(ctx.ambito) && (p.logorio[l.id]?.stadio ?? 1) >= c.logorioSuAmbito);
+    return g.amb.strains.some((l) => l.domains.includes(ctx.ambito) && (p.logorio[l.id]?.stadio ?? 1) >= c.strainOnDomain);
   }
-  if ("tagScena" in c) return !!ctx && ctx.tag.includes(c.tagScena);
+  if ("sceneTag" in c) return !!ctx && ctx.tag.includes(c.sceneTag);
   return false;
 }
 
 /** La prima convinzione che chiude una condizione, se è una convinzione a chiuderla (§8.4). */
 export function convinzioneCheChiude(g: Gioco, p: Partita, c: Condizione | undefined): string | undefined {
   if (!c) return undefined;
-  if ("tutte" in c) {
-    for (const x of c.tutte) if (!vale(g, p, x)) return convinzioneCheChiude(g, p, x);
+  if ("all" in c) {
+    for (const x of c.all) if (!vale(g, p, x)) return convinzioneCheChiude(g, p, x);
     return undefined;
   }
-  if ("non" in c && "convinzione" in c.non && p.convinzioni[c.non.convinzione]) {
-    return g.storia.convinzioni.find((x) => x.id === (c.non as { convinzione: string }).convinzione)?.testo;
+  if ("not" in c && "belief" in c.not && p.convinzioni[c.not.belief]) {
+    return g.storia.beliefs.find((x) => x.id === (c.not as { belief: string }).belief)?.text;
   }
   return undefined;
 }
 
 export function testoDi(g: Gioco, p: Partita, t: Testo): string {
   if (typeof t === "string") return t;
-  return t.filter((b) => !b.se || vale(g, p, b.se)).map((b) => b.testo).join("\n\n");
+  return t.filter((b) => !b.if || vale(g, p, b.if)).map((b) => b.text).join("\n\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -546,26 +560,26 @@ export function testoDi(g: Gioco, p: Partita, t: Testo): string {
 // ---------------------------------------------------------------------------
 
 export function nuovaPartita(g: Gioco, seme: number): Partita {
-  const pers = g.storia.personaggio;
+  const pers = g.storia.protagonist;
   return {
     seme,
     rng: seme,
-    scena: g.storia.inizio,
+    scena: g.storia.start,
     ora: 0,
-    visitati: { [scenaDi(g, g.storia.inizio).luogo]: true },
+    visitati: { [scenaDi(g, g.storia.start).place]: true },
     fatti: {},
     misure: {},
-    cose: { ...pers.cose },
-    posate: Object.fromEntries(g.storia.scene.filter((s) => s.cose?.length).map((s) => [s.id, Object.fromEntries(s.cose!.map((c) => [c.cosa, c.quante ?? 1]))])),
+    cose: { ...pers.items },
+    posate: Object.fromEntries(g.storia.scenes.filter((s) => s.items?.length).map((s) => [s.id, Object.fromEntries(s.items!.map((c) => [c.item, c.count ?? 1]))])),
     trovate: {},
     riconosciute: {},
     mondo: {},
     logoraOre: {},
     statoCose: {},
     notizie: {},
-    convinzioni: Object.fromEntries(pers.convinzioni.map((id) => [id, "salda" as const])),
-    tratti: Object.fromEntries(pers.tratti.map((id) => [id, ""])),
-    persone: Object.fromEntries(g.storia.persone.map((x) => [x.id, { dim: { ...x.dimensioni }, livello: x.conosciuta ?? 0 }])),
+    convinzioni: Object.fromEntries(pers.beliefs.map((id) => [id, "salda" as const])),
+    tratti: Object.fromEntries(pers.traits.map((id) => [id, ""])),
+    persone: Object.fromEntries(g.storia.people.map((x) => [x.id, { dim: { ...x.bond }, livello: x.known ?? 0 }])),
     compagni: {},
     reazioniFatte: {},
     chiesti: {},
@@ -573,14 +587,14 @@ export function nuovaPartita(g: Gioco, seme: number): Partita {
     statiAnimo: [],
     traccia: {},
     quiete: {},
-    logorio: Object.fromEntries(g.amb.logorii.map((l) => [l.id, { stadio: 1 as const, ore: 0 }])),
+    logorio: Object.fromEntries(g.amb.strains.map((l) => [l.id, { stadio: 1 as const, ore: 0 }])),
     ferite: [],
-    protezioni: Object.fromEntries(pers.protezioni.map((id) => [id, 0 as const])),
-    livelli: Object.fromEntries(g.amb.capacita.map((c) => [c.id, pers.livelli[c.id] ?? 0])),
+    protezioni: Object.fromEntries(pers.protections.map((id) => [id, 0 as const])),
+    livelli: Object.fromEntries(g.amb.skills.map((c) => [c.id, pers.levels[c.id] ?? 0])),
     tacche: {},
     taccheScena: {},
     fili: {},
-    scadenze: Object.fromEntries(g.storia.scadenze.map((s) => [s.id, 0])),
+    scadenze: Object.fromEntries(g.storia.deadlines.map((s) => [s.id, 0])),
     spinte: {},
     preparazioni: [],
     usate: {},
@@ -593,41 +607,43 @@ export function nuovaPartita(g: Gioco, seme: number): Partita {
 // Effetti
 // ---------------------------------------------------------------------------
 
-const DECLASSA: Record<Gravita, Gravita | null> = { morte: "mortale", mortale: "grave", grave: "lieve", lieve: null };
+const DECLASSA: Record<Gravita, Gravita | null> = { death: "mortal", mortal: "serious", serious: "light", light: null };
+/** Come si dice la gravità di una ferita a chi gioca. */
+export const NOMI_GRAVITA: Record<Gravita, string> = { light: "lieve", serious: "grave", mortal: "mortale", death: "morte" };
 export const STATI_COSA = ["intatta", "rovinata", "rotta"] as const;
-export const NOMI_DIMENSIONE: Record<Dimensione, string> = { fiducia: "fiducia", debito: "debito", paura: "paura", affetto: "affetto", rancore: "rancore" };
+export const NOMI_DIMENSIONE: Record<Dimensione, string> = { trust: "fiducia", debt: "debito", fear: "paura", affection: "affetto", grudge: "rancore" };
 
 export function nomeFatto(g: Gioco, id: string): string {
-  return g.storia.fatti.find((f) => f.id === id)?.parola ?? id;
+  return g.storia.facts.find((f) => f.id === id)?.keyword ?? id;
 }
 export function nomeCosa(g: Gioco, id: string): string {
-  return g.storia.cose.find((o) => o.id === id)?.nome ?? id;
+  return g.storia.items.find((o) => o.id === id)?.name ?? id;
 }
 export function nomePersona(g: Gioco, id: string): string {
-  return g.storia.persone.find((x) => x.id === id)?.nome ?? id;
+  return g.storia.people.find((x) => x.id === id)?.name ?? id;
 }
 /** Il nome di una persona dentro una frase: «Bressan», «il capitano Serra» (§31). */
 export function nomePersonaInFrase(g: Gioco, id: string): string {
-  const x = g.storia.persone.find((y) => y.id === id);
+  const x = g.storia.people.find((y) => y.id === id);
   return x ? nomeDiPersonaInFrase(x) : id;
 }
 export function maiuscola(t: string): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 export function nomeTratto(g: Gioco, id: string): string {
-  return g.amb.tratti.find((x) => x.id === id)?.nome ?? id;
+  return g.amb.traits.find((x) => x.id === id)?.name ?? id;
 }
 export function testoNotizia(g: Gioco, id: string): string {
-  return g.storia.notizie.find((x) => x.id === id)?.testo ?? id;
+  return g.storia.clues.find((x) => x.id === id)?.text ?? id;
 }
 
 /** Aggiorna le notizie smentite dopo che se ne è aggiunta una (§8.2). */
 function smentisci(g: Gioco, p: Partita, eventi: Evento[]): void {
-  for (const n of g.storia.notizie) {
+  for (const n of g.storia.clues) {
     if (!p.notizie[n.id] || p.notizie[n.id] === "smentita") continue;
-    if ((n.smentitaDa ?? []).some((id) => p.notizie[id] && p.notizie[id] !== "smentita")) {
+    if ((n.disprovedBy ?? []).some((id) => p.notizie[id] && p.notizie[id] !== "smentita")) {
       p.notizie[n.id] = "smentita";
-      eventi.push({ tipo: "notizia", testo: `Smentita: ${n.testo}` });
+      eventi.push({ tipo: "notizia", testo: `Smentita: ${n.text}` });
     }
   }
 }
@@ -639,8 +655,8 @@ function aggiungiNotizia(g: Gioco, p: Partita, id: string, verificata: boolean, 
   p.notizie[id] = verificata ? "verificata" : "sentita";
   eventi.push({ tipo: "notizia", testo: `${verificata ? (prima ? "Verificata" : "Hai visto") : "Sai che"}: ${testoNotizia(g, id)}` });
   smentisci(g, p, eventi);
-  for (const c of g.storia.convinzioni) {
-    if (p.convinzioni[c.id] === "salda" && c.dubbioDa.includes(id)) eventi.push({ tipo: "convinzione", testo: `Una notizia mette in dubbio ciò che credi: ${c.testo}` });
+  for (const c of g.storia.beliefs) {
+    if (p.convinzioni[c.id] === "salda" && c.doubtedBy.includes(id)) eventi.push({ tipo: "convinzione", testo: `Una notizia mette in dubbio ciò che credi: ${c.text}` });
   }
 }
 
@@ -650,7 +666,7 @@ export function cambiaPersona(g: Gioco, p: Partita, persona: string, cambia: Par
   const parti: string[] = [];
   for (const [d, v] of Object.entries(cambia) as Array<[Dimensione, number]>) {
     if (!v) continue;
-    const min = d === "debito" ? -3 : 0;
+    const min = d === "debt" ? -3 : 0;
     const prima = st.dim[d] ?? 0;
     st.dim[d] = Math.max(min, Math.min(3, prima + v));
     if (st.dim[d] !== prima) parti.push(`${NOMI_DIMENSIONE[d]} ${v > 0 ? "+" : "−"}${Math.abs(v)}`);
@@ -661,112 +677,112 @@ export function cambiaPersona(g: Gioco, p: Partita, persona: string, cambia: Par
 export function applica(g: Gioco, p: Partita, effetti: Effetto[] | undefined, eventi: Evento[]): number {
   let tempo = 0;
   for (const e of effetti ?? []) {
-    if ("fatto" in e) {
-      if (!p.fatti[e.fatto]) eventi.push({ tipo: "memoria", testo: `Parola chiave: ${nomeFatto(g, e.fatto)}` });
-      p.fatti[e.fatto] = true;
-    } else if ("togliFatto" in e) delete p.fatti[e.togliFatto];
-    else if ("misura" in e) {
-      const m = g.storia.misure.find((x) => x.id === e.misura);
-      p.misure[e.misura] = Math.max(0, Math.min(m?.max ?? 99, (p.misure[e.misura] ?? 0) + e.piu));
-      eventi.push({ tipo: "memoria", testo: `${m?.nome ?? e.misura}: ${p.misure[e.misura]}` });
-    } else if ("cosa" in e) {
-      if (e.piu > 0) {
-        if (quante(p, e.cosa) === 0) delete p.statoCose[e.cosa];
+    if ("fact" in e) {
+      if (!p.fatti[e.fact]) eventi.push({ tipo: "memoria", testo: `Parola chiave: ${nomeFatto(g, e.fact)}` });
+      p.fatti[e.fact] = true;
+    } else if ("removeFact" in e) delete p.fatti[e.removeFact];
+    else if ("measure" in e) {
+      const m = g.storia.measures.find((x) => x.id === e.measure);
+      p.misure[e.measure] = Math.max(0, Math.min(m?.max ?? 99, (p.misure[e.measure] ?? 0) + e.amount));
+      eventi.push({ tipo: "memoria", testo: `${m?.name ?? e.measure}: ${p.misure[e.measure]}` });
+    } else if ("item" in e) {
+      if (e.amount > 0) {
+        if (quante(p, e.item) === 0) delete p.statoCose[e.item];
         // Senza posto la cosa resta qui, a terra: la puoi prendere lasciando qualcos'altro (§7.3).
-        if (!ciSta(g, p, e.cosa)) {
-          posa(g, p, e.cosa, e.piu, eventi, "Non hai posto, e resta qui");
+        if (!ciSta(g, p, e.item)) {
+          posa(g, p, e.item, e.amount, eventi, "Non hai posto, e resta qui");
           continue;
         }
-        p.cose[e.cosa] = (p.cose[e.cosa] ?? 0) + e.piu;
+        p.cose[e.item] = (p.cose[e.item] ?? 0) + e.amount;
       } else {
         // Si toglie prima da ciò che porti tu, poi da ciò che portano i compagni.
-        let resto = -e.piu;
+        let resto = -e.amount;
         for (const cose of [p.cose, ...Object.values(p.compagni).map((c) => c.cose ?? {})]) {
-          const tolte = Math.min(cose[e.cosa] ?? 0, resto);
-          if (tolte > 0) cose[e.cosa] -= tolte;
+          const tolte = Math.min(cose[e.item] ?? 0, resto);
+          if (tolte > 0) cose[e.item] -= tolte;
           resto -= tolte;
         }
       }
-      eventi.push({ tipo: "cosa", testo: `${nomeVisto(g, p, e.cosa)}: ${e.piu > 0 ? "+" : ""}${e.piu} (ora ${quante(p, e.cosa)})` });
-    } else if ("rompi" in e) rompi(g, p, e.rompi, eventi);
-    else if ("notizia" in e) aggiungiNotizia(g, p, e.notizia, false, eventi);
-    else if ("verifica" in e) aggiungiNotizia(g, p, e.verifica, true, eventi);
-    else if ("convinzione" in e) {
-      if (!p.convinzioni[e.convinzione]) {
-        p.convinzioni[e.convinzione] = "salda";
-        eventi.push({ tipo: "convinzione", testo: `Adesso credi che: ${g.storia.convinzioni.find((x) => x.id === e.convinzione)?.testo ?? e.convinzione}` });
+      eventi.push({ tipo: "cosa", testo: `${nomeVisto(g, p, e.item)}: ${e.amount > 0 ? "+" : ""}${e.amount} (ora ${quante(p, e.item)})` });
+    } else if ("break" in e) rompi(g, p, e.break, eventi);
+    else if ("clue" in e) aggiungiNotizia(g, p, e.clue, false, eventi);
+    else if ("verify" in e) aggiungiNotizia(g, p, e.verify, true, eventi);
+    else if ("belief" in e) {
+      if (!p.convinzioni[e.belief]) {
+        p.convinzioni[e.belief] = "salda";
+        eventi.push({ tipo: "convinzione", testo: `Adesso credi che: ${g.storia.beliefs.find((x) => x.id === e.belief)?.text ?? e.belief}` });
       }
-    } else if ("togliConvinzione" in e) delete p.convinzioni[e.togliConvinzione];
-    else if ("tratto" in e) {
-      if (!(e.tratto in p.tratti)) {
-        p.tratti[e.tratto] = e.origine ?? "";
-        eventi.push({ tipo: "tratto", testo: `Tratto nuovo: ${nomeTratto(g, e.tratto)}${e.origine ? `, ${e.origine}` : ""}` });
+    } else if ("removeBelief" in e) delete p.convinzioni[e.removeBelief];
+    else if ("trait" in e) {
+      if (!(e.trait in p.tratti)) {
+        p.tratti[e.trait] = e.origin ?? "";
+        eventi.push({ tipo: "tratto", testo: `Tratto nuovo: ${nomeTratto(g, e.trait)}${e.origin ? `, ${e.origin}` : ""}` });
       }
-    } else if ("togliTratto" in e) {
-      if (e.togliTratto in p.tratti) {
-        delete p.tratti[e.togliTratto];
-        eventi.push({ tipo: "tratto", testo: `Non più: ${nomeTratto(g, e.togliTratto)}` });
+    } else if ("removeTrait" in e) {
+      if (e.removeTrait in p.tratti) {
+        delete p.tratti[e.removeTrait];
+        eventi.push({ tipo: "tratto", testo: `Non più: ${nomeTratto(g, e.removeTrait)}` });
       }
-    } else if ("persona" in e) cambiaPersona(g, p, e.persona, e.cambia, eventi);
-    else if ("conosci" in e) {
-      const st = p.persone[e.conosci];
-      if (st && st.livello < e.livello) st.livello = e.livello;
-    } else if ("compagno" in e) {
-      if (!p.compagni[e.compagno] && g.storia.persone.find((x) => x.id === e.compagno)?.compagno) {
-        p.compagni[e.compagno] = { ferite: [] };
-        const st = p.persone[e.compagno];
+    } else if ("person" in e) cambiaPersona(g, p, e.person, e.change, eventi);
+    else if ("know" in e) {
+      const st = p.persone[e.know];
+      if (st && st.livello < e.level) st.livello = e.level;
+    } else if ("companion" in e) {
+      if (!p.compagni[e.companion] && g.storia.people.find((x) => x.id === e.companion)?.companion) {
+        p.compagni[e.companion] = { ferite: [] };
+        const st = p.persone[e.companion];
         if (st && st.livello < 1) st.livello = 1;
-        eventi.push({ tipo: "persona", testo: `${nomePersona(g, e.compagno)} viene con te.` });
+        eventi.push({ tipo: "persona", testo: `${nomePersona(g, e.companion)} viene con te.` });
       }
-    } else if ("congeda" in e) {
-      if (p.compagni[e.congeda]) {
-        lasciaCoseDi(g, p, e.congeda, eventi);
-        delete p.compagni[e.congeda];
-        eventi.push({ tipo: "persona", testo: `${nomePersona(g, e.congeda)} non è più con te.` });
+    } else if ("dismiss" in e) {
+      if (p.compagni[e.dismiss]) {
+        lasciaCoseDi(g, p, e.dismiss, eventi);
+        delete p.compagni[e.dismiss];
+        eventi.push({ tipo: "persona", testo: `${nomePersona(g, e.dismiss)} non è più con te.` });
       }
-    } else if ("statoAnimo" in e) aggiungiStatoAnimo(g, p, e.statoAnimo, eventi);
-    else if ("passaStatoAnimo" in e) passaStatoAnimo(g, p, e.passaStatoAnimo, eventi);
-    else if ("traccia" in e) aggiungiTraccia(g, p, e.traccia === "qui" ? luogoDi(g, p).zona : e.traccia, e.piu, eventi);
-    else if ("logorio" in e) sposta(g, p, e.logorio, e.piu, eventi);
-    else if ("rimedio" in e) {
-      p.logorio[e.rimedio] = { stadio: 1, ore: 0 };
-      const l = g.amb.logorii.find((x) => x.id === e.rimedio);
-      eventi.push({ tipo: "logorio", testo: `${l?.nome ?? e.rimedio}: ${l?.stadi[0] ?? "a posto"}` });
-    } else if ("ferita" in e) ferisci(g, p, e.ferita.nome, e.ferita.gravita, e.ferita.ambito, e.ferita.tipo, eventi, e.ferita.segno);
-    else if ("cura" in e) cura(g, p, eventi);
-    else if ("tempo" in e) tempo += e.tempo;
-    else if ("scadenza" in e) {
-      const def = g.storia.scadenze.find((x) => x.id === e.scadenza);
-      if (!def) throw new Error(`Scadenza inesistente: ${e.scadenza}`);
-      p.spinte = { ...(p.spinte ?? {}), [e.scadenza]: (p.spinte?.[e.scadenza] ?? 0) + e.piu };
-      if (e.testo) eventi.push({ tipo: "scadenza", testo: e.testo });
+    } else if ("mood" in e) aggiungiStatoAnimo(g, p, e.mood, eventi);
+    else if ("endMood" in e) passaStatoAnimo(g, p, e.endMood, eventi);
+    else if ("trace" in e) aggiungiTraccia(g, p, e.trace === "qui" ? luogoDi(g, p).zone : e.trace, e.amount, eventi);
+    else if ("strain" in e) sposta(g, p, e.strain, e.amount, eventi);
+    else if ("remedy" in e) {
+      p.logorio[e.remedy] = { stadio: 1, ore: 0 };
+      const l = g.amb.strains.find((x) => x.id === e.remedy);
+      eventi.push({ tipo: "logorio", testo: `${l?.name ?? e.remedy}: ${l?.stages[0] ?? "a posto"}` });
+    } else if ("wound" in e) ferisci(g, p, e.wound.name, e.wound.severity, e.wound.domain, e.wound.kind, eventi, e.wound.scar);
+    else if ("heal" in e) cura(g, p, eventi);
+    else if ("time" in e) tempo += e.time;
+    else if ("deadline" in e) {
+      const def = g.storia.deadlines.find((x) => x.id === e.deadline);
+      if (!def) throw new Error(`Scadenza inesistente: ${e.deadline}`);
+      p.spinte = { ...(p.spinte ?? {}), [e.deadline]: (p.spinte?.[e.deadline] ?? 0) + e.amount };
+      if (e.text) eventi.push({ tipo: "scadenza", testo: e.text });
       aggiornaScadenze(g, p, eventi);
-    } else if ("filo" in e) {
-      p.fili[e.filo] = (p.fili[e.filo] ?? 0) + e.piu;
-      const f = g.storia.fili.find((x) => x.id === e.filo);
-      eventi.push({ tipo: "memoria", testo: `${f?.nome ?? e.filo}: ${p.fili[e.filo]} su ${f?.tappe ?? "?"}` });
-    } else if ("preparazione" in e) {
-      const def = g.amb.preparazioni.find((x) => x.id === e.preparazione);
+    } else if ("thread" in e) {
+      p.fili[e.thread] = (p.fili[e.thread] ?? 0) + e.amount;
+      const f = g.storia.threads.find((x) => x.id === e.thread);
+      eventi.push({ tipo: "memoria", testo: `${f?.name ?? e.thread}: ${p.fili[e.thread]} su ${f?.milestones ?? "?"}` });
+    } else if ("preparation" in e) {
+      const def = g.amb.preparations.find((x) => x.id === e.preparation);
       if (def && !p.preparazioni.some((x) => x.id === def.id)) {
-        p.preparazioni.push({ id: def.id, luogo: def.durata === "luogo" ? luogoDi(g, p).id : undefined });
-        eventi.push({ tipo: "memoria", testo: `Preparazione: ${def.testo}` });
+        p.preparazioni.push({ id: def.id, luogo: def.duration === "place" ? luogoDi(g, p).id : undefined });
+        eventi.push({ tipo: "memoria", testo: `Preparazione: ${def.text}` });
       }
-    } else if ("tacca" in e) tacca(g, p, e.tacca, eventi, true);
-    else if ("stato" in e) tempo += cambiaStato(g, p, e.stato, e.valore, eventi);
-    else if ("trova" in e) {
-      if (!p.trovate[`${p.scena}:${e.trova}`]) eventi.push({ tipo: "cosa", testo: `Trovi: ${nomeInFrase(g, p, e.trova)}.` });
-      p.trovate[`${p.scena}:${e.trova}`] = true;
-    } else if ("riconosci" in e) {
-      if (!riconosciuta(g, p, e.riconosci)) {
-        p.riconosciute[e.riconosci] = true;
-        eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'è: ${nomeInFrase(g, p, e.riconosci)}.` });
+    } else if ("mark" in e) tacca(g, p, e.mark, eventi, true);
+    else if ("state" in e) tempo += cambiaStato(g, p, e.state, e.value, eventi);
+    else if ("find" in e) {
+      if (!p.trovate[`${p.scena}:${e.find}`]) eventi.push({ tipo: "cosa", testo: `Trovi: ${nomeInFrase(g, p, e.find)}.` });
+      p.trovate[`${p.scena}:${e.find}`] = true;
+    } else if ("recognize" in e) {
+      if (!riconosciuta(g, p, e.recognize)) {
+        p.riconosciute[e.recognize] = true;
+        eventi.push({ tipo: "cosa", testo: `Adesso sai che cos'è: ${nomeInFrase(g, p, e.recognize)}.` });
       }
-      p.riconosciute[e.riconosci] = true;
-    } else if ("bugia" in e) {
-      const b = (g.storia.bugie ?? []).find((x) => x.id === e.bugia);
+      p.riconosciute[e.recognize] = true;
+    } else if ("lie" in e) {
+      const b = (g.storia.lies ?? []).find((x) => x.id === e.lie);
       if (b && !p.bugie[b.id]) {
         p.bugie[b.id] = "creduta";
-        eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} crede ${b.testo}.` });
+        eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.person))} crede ${b.text}.` });
       }
     }
   }
@@ -781,19 +797,19 @@ export function rompi(g: Gioco, p: Partita, id: string, eventi: Evento[]): void 
 }
 
 export function aggiungiStatoAnimo(g: Gioco, p: Partita, id: string, eventi: Evento[]): void {
-  const def = g.amb.statiAnimo.find((x) => x.id === id);
+  const def = g.amb.moods.find((x) => x.id === id);
   if (!def) return;
   p.statiAnimo = p.statiAnimo.filter((s) => s.id !== id);
   p.statiAnimo.push({ id, ore: 0 });
   if (p.statiAnimo.length > 2) p.statiAnimo.shift();
-  eventi.push({ tipo: "statoAnimo", testo: `Adesso sei ${def.nome.toLowerCase()}.` });
+  eventi.push({ tipo: "statoAnimo", testo: `Adesso sei ${def.name.toLowerCase()}.` });
 }
 
 export function passaStatoAnimo(g: Gioco, p: Partita, id: string, eventi: Evento[]): void {
   if (!p.statiAnimo.some((s) => s.id === id)) return;
   p.statiAnimo = p.statiAnimo.filter((s) => s.id !== id);
-  const def = g.amb.statiAnimo.find((x) => x.id === id);
-  eventi.push({ tipo: "statoAnimo", testo: `Non sei più ${def?.nome.toLowerCase() ?? id}.` });
+  const def = g.amb.moods.find((x) => x.id === id);
+  eventi.push({ tipo: "statoAnimo", testo: `Non sei più ${def?.name.toLowerCase() ?? id}.` });
 }
 
 export function aggiungiTraccia(g: Gioco, p: Partita, zona: string, piu: number, eventi: Evento[]): void {
@@ -801,19 +817,19 @@ export function aggiungiTraccia(g: Gioco, p: Partita, zona: string, piu: number,
   p.traccia[zona] = Math.max(0, Math.min(3, prima + piu));
   if (piu > 0) p.quiete[zona] = 0;
   if (p.traccia[zona] !== prima) {
-    const nome = g.amb.luoghi.find((l) => l.zona === zona)?.nome ?? zona;
+    const nome = g.amb.places.find((l) => l.zone === zona)?.name ?? zona;
     eventi.push({ tipo: "traccia", testo: `Traccia (${nome}): ${p.traccia[zona]}` });
   }
 }
 
 function sposta(g: Gioco, p: Partita, id: string, piu: number, eventi: Evento[]): void {
-  const l = g.amb.logorii.find((x) => x.id === id);
+  const l = g.amb.strains.find((x) => x.id === id);
   if (!l) return;
   const s = p.logorio[id];
   const nuovo = Math.max(1, Math.min(3, s.stadio + piu)) as 1 | 2 | 3;
   if (nuovo !== s.stadio) {
     s.stadio = nuovo;
-    eventi.push({ tipo: "logorio", testo: `${l.nome}: ${l.stadi[nuovo - 1]}` });
+    eventi.push({ tipo: "logorio", testo: `${l.name}: ${l.stages[nuovo - 1]}` });
   }
 }
 
@@ -821,11 +837,11 @@ export function ferisci(g: Gioco, p: Partita, nome: string, gravita: Gravita, am
   let gr: Gravita | null = gravita;
   if (tipo) {
     for (const [id, stato] of Object.entries(p.protezioni)) {
-      const prot = g.amb.protezioni.find((x) => x.id === id);
-      if (prot && stato < 2 && prot.contro.includes(tipo) && gr) {
+      const prot = g.amb.protections.find((x) => x.id === id);
+      if (prot && stato < 2 && prot.against.includes(tipo) && gr) {
         p.protezioni[id] = (stato + 1) as 0 | 1 | 2;
         gr = DECLASSA[gr];
-        eventi.push({ tipo: "protezione", testo: `${prot.nome} attutisce il colpo (ora ${STATI_COSA[p.protezioni[id]]}).` });
+        eventi.push({ tipo: "protezione", testo: `${prot.name} attutisce il colpo (ora ${STATI_COSA[p.protezioni[id]]}).` });
         break;
       }
     }
@@ -834,53 +850,53 @@ export function ferisci(g: Gioco, p: Partita, nome: string, gravita: Gravita, am
     eventi.push({ tipo: "ferita", testo: "Il colpo non lascia ferite." });
     return;
   }
-  if (gr === "morte") {
+  if (gr === "death") {
     muori(g, p, eventi, `${nome}: un colpo mortale.`);
     return;
   }
   p.ferite.push({ nome, gravita: gr, ambito, ore: 0, segno });
-  eventi.push({ tipo: "ferita", testo: `Ferita ${gr}: ${nome} (${ambito}).` });
-  for (const l of g.amb.logorii) if (l.saleCon.includes("ferita")) sposta(g, p, l.id, 1, eventi);
+  eventi.push({ tipo: "ferita", testo: `Ferita ${NOMI_GRAVITA[gr]}: ${nome} (${ambito}).` });
+  for (const l of g.amb.strains) if (l.risesWith.includes("wound")) sposta(g, p, l.id, 1, eventi);
 }
 
 function cura(g: Gioco, p: Partita, eventi: Evento[]): void {
   // Prima le tue ferite; se non ne hai, quelle di un compagno.
   const elenchi = [p.ferite, ...Object.values(p.compagni).map((c) => c.ferite)];
   const ferite = elenchi.find((x) => x.length) ?? p.ferite;
-  const ordine = ["mortale", "grave", "lieve"] as const;
+  const ordine = ["mortal", "serious", "light"] as const;
   for (const gr of ordine) {
     const f = ferite.find((x) => x.gravita === gr);
     if (!f) continue;
-    if (gr === "lieve") ferite.splice(ferite.indexOf(f), 1);
+    if (gr === "light") ferite.splice(ferite.indexOf(f), 1);
     else {
-      f.gravita = gr === "mortale" ? "grave" : "lieve";
+      f.gravita = gr === "mortal" ? "serious" : "light";
       f.ore = 0;
     }
-    eventi.push({ tipo: "ferita", testo: `Curata: ${f.nome}, ora ${gr === "lieve" ? "guarita" : f.gravita}.` });
-    if (gr === "grave" && f.segno && ferite === p.ferite) applica(g, p, [{ tratto: f.segno, origine: `da ${f.nome}` }], eventi);
+    eventi.push({ tipo: "ferita", testo: `Curata: ${f.nome}, ora ${gr === "light" ? "guarita" : NOMI_GRAVITA[f.gravita]}.` });
+    if (gr === "serious" && f.segno && ferite === p.ferite) applica(g, p, [{ trait: f.segno, origin: `da ${f.nome}` }], eventi);
     return;
   }
 }
 
 export function muori(g: Gioco, p: Partita, eventi: Evento[], testo: string): void {
   eventi.push({ tipo: "morte", testo });
-  p.deviazione = g.storia.morte;
+  p.deviazione = g.storia.death;
 }
 
 export function tacca(g: Gioco, p: Partita, capacita: string, eventi: Evento[], forzata = false): void {
-  if (g.amb.crescita.tipo === "fissa") return;
+  if (g.amb.growth.kind === "fixed") return;
   if (!forzata && p.taccheScena[capacita]) return;
   p.taccheScena[capacita] = true;
   const livello = p.livelli[capacita] ?? 0;
   if (livello >= 3) return;
   p.tacche[capacita] = (p.tacche[capacita] ?? 0) + 1;
-  const servono = g.amb.crescita.tacche[livello];
-  const c = g.amb.capacita.find((x) => x.id === capacita);
+  const servono = g.amb.growth.marks[livello];
+  const c = g.amb.skills.find((x) => x.id === capacita);
   if (p.tacche[capacita] >= servono) {
     if (livello === 2 && !p.fatti[`maestro:${capacita}`]) return; // Maestro solo con chi insegna
     p.livelli[capacita] = livello + 1;
     p.tacche[capacita] = 0;
-    eventi.push({ tipo: "crescita", testo: `${c?.nome ?? capacita}: ora sei ${NOMI_LIVELLO[livello + 1]}.` });
+    eventi.push({ tipo: "crescita", testo: `${c?.name ?? capacita}: ora sei ${NOMI_LIVELLO[livello + 1]}.` });
   }
 }
 
@@ -889,24 +905,24 @@ export const NOMI_LIVELLO = ["Inesperto", "Pratico", "Esperto", "Maestro"] as co
 /** Le reazioni delle persone (§30.2): ciascuna scatta una volta, quando la sua condizione diventa vera. */
 export function reagisci(g: Gioco, p: Partita, eventi: Evento[]): void {
   // Prima le bugie scoperte (§30.5): cambiano i legami, e i legami possono far scattare una reazione.
-  for (const b of g.storia.bugie ?? []) {
-    if (p.bugie[b.id] !== "creduta" || !vale(g, p, b.scoperta)) continue;
+  for (const b of g.storia.lies ?? []) {
+    if (p.bugie[b.id] !== "creduta" || !vale(g, p, b.discovery)) continue;
     p.bugie[b.id] = "scoperta";
-    const femminile = g.storia.persone.find((x) => x.id === b.persona)?.femminile;
-    eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.persona))} ha scoperto che ${femminile ? "le" : "gli"} hai mentito.` });
-    applica(g, p, b.effetti ?? [{ persona: b.persona, cambia: { fiducia: -1, rancore: 1 } }], eventi);
+    const femminile = g.storia.people.find((x) => x.id === b.person)?.feminine;
+    eventi.push({ tipo: "persona", testo: `${maiuscola(nomePersonaInFrase(g, b.person))} ha scoperto che ${femminile ? "le" : "gli"} hai mentito.` });
+    applica(g, p, b.effects ?? [{ person: b.person, change: { trust: -1, grudge: 1 } }], eventi);
   }
-  for (const pers of g.storia.persone) {
-    for (const r of pers.reazioni ?? []) {
+  for (const pers of g.storia.people) {
+    for (const r of pers.reactions ?? []) {
       const chiave = `${pers.id}:${r.id}`;
-      if (p.reazioniFatte[chiave] || !vale(g, p, r.se)) continue;
+      if (p.reazioniFatte[chiave] || !vale(g, p, r.if)) continue;
       p.reazioniFatte[chiave] = true;
-      cambiaPersona(g, p, pers.id, r.cambia, eventi, r.testo);
+      cambiaPersona(g, p, pers.id, r.change, eventi, r.text);
     }
   }
   // Un compagno a cui porti rancore 3 se ne va (§33).
   for (const id of Object.keys(p.compagni)) {
-    if (dim(p, id, "rancore") >= 3) {
+    if (dim(p, id, "grudge") >= 3) {
       lasciaCoseDi(g, p, id, eventi);
       delete p.compagni[id];
       eventi.push({ tipo: "persona", testo: `${nomePersona(g, id)} ne ha abbastanza di te, e se ne va.` });
@@ -919,14 +935,14 @@ export function ferisciCompagno(g: Gioco, p: Partita, id: string, nome: string, 
   const c = p.compagni[id];
   if (!c) return;
   const chi = nomePersona(g, id);
-  if (gravita === "morte") {
+  if (gravita === "death") {
     lasciaCoseDi(g, p, id, eventi);
     delete p.compagni[id];
     eventi.push({ tipo: "morte", testo: `${chi} muore: ${nome}.` });
     return;
   }
   c.ferite.push({ nome, gravita, ambito, ore: 0 });
-  eventi.push({ tipo: "ferita", testo: `${chi} è ferit${g.storia.persone.find((x) => x.id === id)?.femminile ? "a" : "o"}, ${gravita}: ${nome} (${ambito}).` });
+  eventi.push({ tipo: "ferita", testo: `${chi} è ferit${g.storia.people.find((x) => x.id === id)?.feminine ? "a" : "o"}, ${NOMI_GRAVITA[gravita]}: ${nome} (${ambito}).` });
 }
 
 // ---------------------------------------------------------------------------
@@ -939,13 +955,13 @@ export function nomeOre(g: Gioco, n: number): string {
 
 /** Le scadenze: una casella ogni tante ore, più quelle che ha aggiunto ciò che hai fatto. Quando una è piena succede ciò che dichiara. */
 export function aggiornaScadenze(g: Gioco, p: Partita, eventi: Evento[]): void {
-  for (const s of g.storia.scadenze) {
+  for (const s of g.storia.deadlines) {
     const prima = p.scadenze[s.id];
-    p.scadenze[s.id] = Math.min(s.caselle, Math.floor(p.ora / s.ogniOre) + (p.spinte?.[s.id] ?? 0));
-    if (p.scadenze[s.id] !== prima) eventi.push({ tipo: "scadenza", testo: `${s.nome}: ${p.scadenze[s.id]} su ${s.caselle}` });
-    if (p.scadenze[s.id] >= s.caselle && prima < s.caselle && !(s.salvoSe && vale(g, p, s.salvoSe))) {
-      applica(g, p, s.effetti, eventi);
-      if (s.alScadere && !p.deviazione) p.deviazione = s.alScadere;
+    p.scadenze[s.id] = Math.min(s.boxes, Math.floor(p.ora / s.everyHours) + (p.spinte?.[s.id] ?? 0));
+    if (p.scadenze[s.id] !== prima) eventi.push({ tipo: "scadenza", testo: `${s.name}: ${p.scadenze[s.id]} su ${s.boxes}` });
+    if (p.scadenze[s.id] >= s.boxes && prima < s.boxes && !(s.unless && vale(g, p, s.unless))) {
+      applica(g, p, s.effects, eventi);
+      if (s.onExpiry && !p.deviazione) p.deviazione = s.onExpiry;
     }
   }
 }
@@ -967,47 +983,47 @@ export function avanza(g: Gioco, p: Partita, ore: number, eventi: Evento[]): voi
       st.ore--;
       if (st.ore > 0) continue;
       const def = statoMondo(g, id);
-      cambiaStato(g, p, id, def.valori.find((v) => v.id === st.valore)?.poi ?? def.iniziale, eventi);
+      cambiaStato(g, p, id, def.values.find((v) => v.id === st.valore)?.then ?? def.initial, eventi);
     }
 
     // 1. scadenze
     aggiornaScadenze(g, p, eventi);
 
     // 2. logorio, e l'ambiente che logora (§11.4)
-    for (const l of g.amb.logorii) {
+    for (const l of g.amb.strains) {
       const s = p.logorio[l.id];
       s.ore++;
-      if (l.ogniOre > 0 && s.ore % l.ogniOre === 0) sposta(g, p, l.id, 1, eventi);
+      if (l.everyHours > 0 && s.ore % l.everyHours === 0) sposta(g, p, l.id, 1, eventi);
     }
-    const logorano = proprietaAttive(g, p).filter((x) => x.def.logora && !x.annullata);
+    const logorano = proprietaAttive(g, p).filter((x) => x.def.drains && !x.annullata);
     for (const k of Object.keys(p.logoraOre)) if (!logorano.some((x) => x.def.id === k)) delete p.logoraOre[k];
     for (const { def } of logorano) {
-      const lg = def.logora!;
+      const lg = def.drains!;
       p.logoraOre[def.id] = (p.logoraOre[def.id] ?? 0) + 1;
-      if (p.logoraOre[def.id] < lg.ogniOre) continue;
+      if (p.logoraOre[def.id] < lg.everyHours) continue;
       p.logoraOre[def.id] = 0;
-      eventi.push({ tipo: "logorio", testo: lg.testo });
-      sposta(g, p, lg.logorio, 1, eventi);
+      eventi.push({ tipo: "logorio", testo: lg.text });
+      sposta(g, p, lg.strain, 1, eventi);
     }
 
     // 3. stati d'animo che passano col tempo
     for (const s of [...p.statiAnimo]) {
       s.ore++;
-      const def = g.amb.statiAnimo.find((x) => x.id === s.id);
-      if (def?.passa.ore && s.ore >= def.passa.ore) passaStatoAnimo(g, p, s.id, eventi);
+      const def = g.amb.moods.find((x) => x.id === s.id);
+      if (def?.fades.hours && s.ore >= def.fades.hours) passaStatoAnimo(g, p, s.id, eventi);
     }
 
     // 4. ferite
     for (const f of [...p.ferite]) {
       f.ore++;
-      if (f.gravita === "lieve" && f.ore >= g.amb.ferite.lieveGuarisceIn) {
+      if (f.gravita === "light" && f.ore >= g.amb.wounds.lightHealsIn) {
         p.ferite.splice(p.ferite.indexOf(f), 1);
         eventi.push({ tipo: "ferita", testo: `${f.nome}: guarita.` });
-      } else if (f.gravita === "grave" && f.ore >= g.amb.ferite.graveDiventaMortaleIn) {
-        f.gravita = "mortale";
+      } else if (f.gravita === "serious" && f.ore >= g.amb.wounds.seriousTurnsMortalIn) {
+        f.gravita = "mortal";
         f.ore = 0;
         eventi.push({ tipo: "ferita", testo: `${f.nome}: senza cure, è diventata mortale.` });
-      } else if (f.gravita === "mortale" && f.ore >= g.amb.ferite.mortaleUccideIn) {
+      } else if (f.gravita === "mortal" && f.ore >= g.amb.wounds.mortalKillsIn) {
         muori(g, p, eventi, `${f.nome}: nessuno ti ha curato in tempo.`);
       }
     }
@@ -1016,12 +1032,12 @@ export function avanza(g: Gioco, p: Partita, ore: number, eventi: Evento[]): voi
     for (const [id, c] of Object.entries(p.compagni)) {
       for (const f of [...c.ferite]) {
         f.ore++;
-        if (f.gravita === "lieve" && f.ore >= g.amb.ferite.lieveGuarisceIn) c.ferite.splice(c.ferite.indexOf(f), 1);
-        else if (f.gravita === "grave" && f.ore >= g.amb.ferite.graveDiventaMortaleIn) {
-          f.gravita = "mortale";
+        if (f.gravita === "light" && f.ore >= g.amb.wounds.lightHealsIn) c.ferite.splice(c.ferite.indexOf(f), 1);
+        else if (f.gravita === "serious" && f.ore >= g.amb.wounds.seriousTurnsMortalIn) {
+          f.gravita = "mortal";
           f.ore = 0;
           eventi.push({ tipo: "ferita", testo: `${nomePersona(g, id)}: ${f.nome}, senza cure, è diventata mortale.` });
-        } else if (f.gravita === "mortale" && f.ore >= g.amb.ferite.mortaleUccideIn) {
+        } else if (f.gravita === "mortal" && f.ore >= g.amb.wounds.mortalKillsIn) {
           lasciaCoseDi(g, p, id, eventi);
           delete p.compagni[id];
           eventi.push({ tipo: "morte", testo: `${nomePersona(g, id)} muore: nessuno l'ha curato in tempo.` });
@@ -1034,7 +1050,7 @@ export function avanza(g: Gioco, p: Partita, ore: number, eventi: Evento[]): voi
     for (const zona of Object.keys(p.traccia)) {
       if (p.traccia[zona] <= 0) continue;
       p.quiete[zona] = (p.quiete[zona] ?? 0) + 1;
-      if (p.quiete[zona] >= g.amb.traccia.calaOgniOre) {
+      if (p.quiete[zona] >= g.amb.trace.fadesEveryHours) {
         p.quiete[zona] = 0;
         aggiungiTraccia(g, p, zona, -1, eventi);
       }
@@ -1042,7 +1058,7 @@ export function avanza(g: Gioco, p: Partita, ore: number, eventi: Evento[]): voi
 
     // Alla fine del tempo di questa scelta: la resistenza allo stremo e l'imprevisto, una volta sola.
     if (resto === 0 && !p.deviazione) {
-      eventi.push({ tipo: "tempo", testo: `Passa${passate === 1 ? "" : "no"} ${nomeOre(g, passate)} (${momentoDi(g, p).nome}).` });
+      eventi.push({ tipo: "tempo", testo: `Passa${passate === 1 ? "" : "no"} ${nomeOre(g, passate)} (${momentoDi(g, p).name}).` });
       resto += resistenza(g, p, eventi);
       if (resto === 0) imprevisto(g, p, eventi, (x) => (resto += x));
       if (resto > 0) passate = 0;
@@ -1053,64 +1069,64 @@ export function avanza(g: Gioco, p: Partita, ore: number, eventi: Evento[]): voi
 /** La prova di resistenza allo stremo, con le fasce (§34). Restituisce le ore perse. */
 function resistenza(g: Gioco, p: Partita, eventi: Evento[]): number {
   let ore = 0;
-  for (const l of g.amb.logorii) {
+  for (const l of g.amb.strains) {
     if (p.logorio[l.id].stadio !== 3) continue;
-    const livello = p.livelli[g.amb.resistenza] ?? 0;
+    const livello = p.livelli[g.amb.endurance] ?? 0;
     const t = tiraDueDadi(p.rng);
     p.rng = t.stato;
     const totale = t.totale + livello - 1;
     const f = fasciaDi(totale - 8);
-    eventi.push({ tipo: "tiro", testo: `${l.nome} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} − 1 = ${totale} contro 8: ${NOMI_FASCIA[f]}.` });
+    eventi.push({ tipo: "tiro", testo: `${l.name} allo stremo: prova di resistenza, ${t.dadi[0]} + ${t.dadi[1]} + ${livello} − 1 = ${totale} contro 8: ${NOMI_FASCIA[f]}.` });
     if (f === "quasi") {
       eventi.push({ tipo: "logorio", testo: "Tieni duro, ma devi fermarti un'ora." });
       ore += 1;
     } else if (f === "non") {
-      eventi.push({ tipo: "logorio", testo: l.crollo.testo });
-      ore += applica(g, p, l.crollo.effetti, eventi);
+      eventi.push({ tipo: "logorio", testo: l.collapse.text });
+      ore += applica(g, p, l.collapse.effects, eventi);
     }
   }
   return ore;
 }
 
 function imprevisto(g: Gioco, p: Partita, eventi: Evento[], piuTempo: (n: number) => void): void {
-  const zona = luogoDi(g, p).zona;
+  const zona = luogoDi(g, p).zone;
   const t = tiraDueDadi(p.rng);
   p.rng = t.stato;
-  const limite = g.amb.traccia.imprevistoFinoA[p.traccia[zona] ?? 0];
+  const limite = g.amb.trace.mishapUpTo[p.traccia[zona] ?? 0];
   if (t.totale > limite) return;
-  const voci = g.amb.repertorio.filter((v) => v.zona === zona && v.tipo !== "prezzo" && (!v.quando || vale(g, p, v.quando)));
+  const voci = g.amb.repertoire.filter((v) => v.zone === zona && v.kind !== "price" && (!v.when || vale(g, p, v.when)));
   if (voci.length === 0) return;
   const i = intero(p.rng, 0, voci.length - 1);
   p.rng = i.stato;
   const v = voci[i.valore];
-  eventi.push({ tipo: "imprevisto", testo: v.testo });
-  piuTempo(applica(g, p, v.effetti, eventi));
-  if (v.vai && !p.deviazione && !p.confronto) p.deviazione = v.vai;
+  eventi.push({ tipo: "imprevisto", testo: v.text });
+  piuTempo(applica(g, p, v.effects, eventi));
+  if (v.goTo && !p.deviazione && !p.confronto) p.deviazione = v.goTo;
 }
 
 /** Una complicazione dal repertorio della zona, per il Non riesci in vista (§28.4). */
 export function complicazione(g: Gioco, p: Partita, eventi: Evento[]): number {
-  const zona = luogoDi(g, p).zona;
-  const voci = g.amb.repertorio.filter((v) => v.zona === zona && !v.vai && v.tipo !== "prezzo" && (!v.quando || vale(g, p, v.quando)));
+  const zona = luogoDi(g, p).zone;
+  const voci = g.amb.repertoire.filter((v) => v.zone === zona && !v.goTo && v.kind !== "price" && (!v.when || vale(g, p, v.when)));
   if (voci.length === 0) return 0;
   const i = intero(p.rng, 0, voci.length - 1);
   p.rng = i.stato;
-  eventi.push({ tipo: "imprevisto", testo: voci[i.valore].testo });
-  return applica(g, p, voci[i.valore].effetti, eventi);
+  eventi.push({ tipo: "imprevisto", testo: voci[i.valore].text });
+  return applica(g, p, voci[i.valore].effects, eventi);
 }
 
 /** Il prezzo predefinito: una voce «prezzo» del repertorio della zona, altrimenti un'ora persa (§28.6). */
 export function prezzoPredefinito(g: Gioco, p: Partita, eventi: Evento[]): number {
-  const zona = luogoDi(g, p).zona;
-  const voci = g.amb.repertorio.filter((v) => v.zona === zona && v.tipo === "prezzo" && (!v.quando || vale(g, p, v.quando)));
+  const zona = luogoDi(g, p).zone;
+  const voci = g.amb.repertoire.filter((v) => v.zone === zona && v.kind === "price" && (!v.when || vale(g, p, v.when)));
   if (voci.length === 0) {
     eventi.push({ tipo: "esito", testo: "Il prezzo: ci perdi un'ora." });
     return 1;
   }
   const i = intero(p.rng, 0, voci.length - 1);
   p.rng = i.stato;
-  eventi.push({ tipo: "esito", testo: `Il prezzo: ${voci[i.valore].testo}` });
-  return applica(g, p, voci[i.valore].effetti, eventi);
+  eventi.push({ tipo: "esito", testo: `Il prezzo: ${voci[i.valore].text}` });
+  return applica(g, p, voci[i.valore].effects, eventi);
 }
 
 export function nomeGrado(g: Grado): string {

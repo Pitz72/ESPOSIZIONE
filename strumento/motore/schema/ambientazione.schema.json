@@ -1,0 +1,2215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Pitz72/ESPOSIZIONE/strumento/motore/schema/ambientazione.schema.json",
+  "title": "L'ambientazione di ESPOSIZIONE",
+  "description": "La scheda dell'ambientazione (§43 del documento di design): capacità, tratti, luoghi, momenti, catalogo delle difficoltà, logorii, armi, avversari, repertorio. Generato da src/tipi.ts con schema/costruisci.mjs: non si modifica a mano.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Il percorso di questo schema, per gli editor che lo sanno leggere.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "floorRule": {
+      "type": "string"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Capacita"
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Tratto"
+      }
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Proprieta"
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Luogo"
+      }
+    },
+    "routes": {
+      "description": "La mappa (§11.5): le strade fra i luoghi. Se manca, gli spostamenti li scrive l'autore, scena per scena.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Strada"
+      }
+    },
+    "periods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Momento"
+      }
+    },
+    "aggravators": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Aggravante"
+      }
+    },
+    "preparations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Preparazione"
+      }
+    },
+    "catalog": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VoceCatalogo"
+      }
+    },
+    "time": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "plural": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "plural"
+      ],
+      "additionalProperties": false
+    },
+    "strains": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Logorio"
+      }
+    },
+    "moods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StatoAnimo"
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Arma"
+      }
+    },
+    "wounds": {
+      "type": "object",
+      "properties": {
+        "lightHealsIn": {
+          "type": "number"
+        },
+        "seriousTurnsMortalIn": {
+          "type": "number"
+        },
+        "mortalKillsIn": {
+          "type": "number"
+        },
+        "mortalOnlyDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "canDie": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lightHealsIn",
+        "seriousTurnsMortalIn",
+        "mortalKillsIn",
+        "mortalOnlyDomains",
+        "canDie"
+      ],
+      "additionalProperties": false
+    },
+    "trace": {
+      "type": "object",
+      "properties": {
+        "fadesEveryHours": {
+          "type": "number"
+        },
+        "mishapUpTo": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "fadesEveryHours",
+        "mishapUpTo"
+      ],
+      "additionalProperties": false
+    },
+    "opponents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Avversario"
+      }
+    },
+    "protections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Protezione"
+      }
+    },
+    "repertoire": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VoceRepertorio"
+      }
+    },
+    "growth": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "arc",
+            "fixed"
+          ]
+        },
+        "marks": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "kind",
+        "marks"
+      ],
+      "additionalProperties": false
+    },
+    "socialSkills": {
+      "description": "Le capacità che la fiducia e il rancore rendono più facili o più difficili, e quelle che la paura facilita (§29).",
+      "type": "object",
+      "properties": {
+        "trust": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fear": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "trust",
+        "fear"
+      ],
+      "additionalProperties": false
+    },
+    "slots": {
+      "description": "Quanto porta il personaggio (§7.3): i posti a mani vuote, e l'ambito in cui una ferita grave toglie un posto e la forza di prendere le cose pesanti (§11.4). Se manca, il personaggio porta tutto.",
+      "type": "object",
+      "properties": {
+        "emptyHanded": {
+          "type": "number"
+        },
+        "wound": {
+          "type": "object",
+          "properties": {
+            "domain": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "domain",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "emptyHanded"
+      ],
+      "additionalProperties": false
+    },
+    "defense": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "endurance": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "tagline",
+    "floorRule",
+    "domains",
+    "skills",
+    "traits",
+    "properties",
+    "places",
+    "periods",
+    "aggravators",
+    "preparations",
+    "catalog",
+    "time",
+    "strains",
+    "moods",
+    "weapons",
+    "wounds",
+    "trace",
+    "opponents",
+    "protections",
+    "repertoire",
+    "growth",
+    "socialSkills",
+    "defense",
+    "endurance"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Aggravante": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/Condizione"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "Arma": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "hits": {
+          "description": "L'ambito che la ferita colpisce, e quindi le capacità che impedisce.",
+          "type": "string"
+        },
+        "inSight": {
+          "$ref": "#/$defs/Gravita"
+        },
+        "inTheOpen": {
+          "$ref": "#/$defs/Gravita"
+        },
+        "scar": {
+          "description": "Il tratto che una ferita grave lascia, guarendo (§36).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "hits",
+        "inSight",
+        "inTheOpen"
+      ],
+      "additionalProperties": false
+    },
+    "Avversario": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "person": {
+          "description": "La persona che l'avversario è, se ha un legame (§32).",
+          "type": "string"
+        },
+        "nature": {
+          "enum": [
+            "withdraws",
+            "advances"
+          ]
+        },
+        "cover": {
+          "$ref": "#/$defs/Grado"
+        },
+        "weakPoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PuntoDebole"
+          }
+        },
+        "danger": {
+          "type": "object",
+          "properties": {
+            "weapon": {
+              "type": "string"
+            },
+            "social": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "defenseThreshold": {
+          "type": "string"
+        },
+        "motive": {
+          "type": "object",
+          "properties": {
+            "wants": {
+              "type": "string"
+            },
+            "stopsIf": {
+              "type": "string"
+            },
+            "keepsWord": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "wants",
+            "stopsIf",
+            "keepsWord"
+          ],
+          "additionalProperties": false
+        },
+        "loss": {
+          "description": "Che cosa perdi con il Quasi della difesa, se non scegli la ferita (§38).",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effetto"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "effects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "nature",
+        "cover",
+        "weakPoints",
+        "danger",
+        "motive"
+      ],
+      "additionalProperties": false
+    },
+    "Capacita": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "base": {
+          "$ref": "#/$defs/Grado"
+        },
+        "floor": {
+          "$ref": "#/$defs/Grado"
+        },
+        "reason": {
+          "description": "La frase della partenza: la prima riga del costo nel quadro.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "domain",
+        "base",
+        "floor",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Condizione": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "notFact": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "notFact"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "measure": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            },
+            "atMost": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "measure"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "itemProperty": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "itemProperty"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "clue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "clue"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "notClue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "notClue"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "trait": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "trait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "belief": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "belief"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mood": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mood"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "person": {
+              "type": "string"
+            },
+            "dimension": {
+              "$ref": "#/$defs/Dimensione"
+            },
+            "atLeast": {
+              "type": "number"
+            },
+            "atMost": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "person",
+            "dimension"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "know": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "know"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "wouldBetray": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "wouldBetray"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "companion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "companion"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "here": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "here"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "companionTrait": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "companionTrait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "trace": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "trace",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "period": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "period"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "place": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "place"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strain": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strain",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "wound": {
+              "$ref": "#/$defs/Gravita"
+            }
+          },
+          "required": [
+            "wound"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "thread",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "deadline": {
+              "type": "string"
+            },
+            "atLeast": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "deadline",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lie": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "lie"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lieFound": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "lieFound"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "property": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "property"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condizione"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condizione"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Condizione"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "traceHere": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "traceHere"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strainOnDomain": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strainOnDomain"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sceneTag": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sceneTag"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Dimensione": {
+      "enum": [
+        "trust",
+        "debt",
+        "fear",
+        "affection",
+        "grudge"
+      ]
+    },
+    "Effetto": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "removeFact": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "removeFact"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "measure": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "measure",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "item",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "break": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "break"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "clue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "clue"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "verify": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "verify"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "belief": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "belief"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "removeBelief": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "removeBelief"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "trait": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "trait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "removeTrait": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "removeTrait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "person": {
+              "type": "string"
+            },
+            "change": {
+              "type": "object",
+              "properties": {
+                "trust": {
+                  "type": "number"
+                },
+                "debt": {
+                  "type": "number"
+                },
+                "fear": {
+                  "type": "number"
+                },
+                "affection": {
+                  "type": "number"
+                },
+                "grudge": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "person",
+            "change"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "know": {
+              "type": "string"
+            },
+            "level": {
+              "enum": [
+                1,
+                2
+              ]
+            }
+          },
+          "required": [
+            "know",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "companion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "companion"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "dismiss": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "dismiss"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mood": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mood"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "endMood": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "endMood"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "trace": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "trace",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strain": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strain",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "remedy": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "remedy"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "wound": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "severity": {
+                  "$ref": "#/$defs/Gravita"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "scar": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "severity",
+                "domain"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "wound"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "heal": {
+              "const": true
+            }
+          },
+          "required": [
+            "heal"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "time"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "thread",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "deadline": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "deadline",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "preparation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mark": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mark"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "find": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "find"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "recognize": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "recognize"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lie": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "lie"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Grado": {
+      "description": "Il formato dei dati di ESPOSIZIONE 3.0: l'ambientazione (la scheda del §43 del documento di design) e la storia (scene, scelte, memoria). Nessuna delle due sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta.",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "Gravita": {
+      "enum": [
+        "light",
+        "serious",
+        "mortal",
+        "death"
+      ]
+    },
+    "Logorio": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "everyHours": {
+          "description": "Sale di uno stadio ogni tante ore senza rimedio (0 = non sale col tempo).",
+          "type": "number"
+        },
+        "risesWith": {
+          "description": "Sale anche con questi eventi.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "wound",
+              "reversal"
+            ]
+          }
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remedy": {
+          "type": "string"
+        },
+        "collapse": {
+          "description": "Che cosa succede se la prova di resistenza allo stremo va in Non riesci.",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effetto"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "effects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "stages",
+        "everyHours",
+        "risesWith",
+        "domains",
+        "remedy",
+        "collapse"
+      ],
+      "additionalProperties": false
+    },
+    "Luogo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RigaPropria"
+          }
+        },
+        "suspends": {
+          "description": "Proprietà dei momenti che qui non valgono: «all'alba i magazzini restano vuoti».",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "property",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "states": {
+          "description": "Gli stati del luogo (§11.3): se la condizione vale, aggiunge o toglie proprietà.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "$ref": "#/$defs/Condizione"
+              },
+              "add": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "remove": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phrase": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "if"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "quiet": {
+          "description": "Un posto tranquillo: qui si ripensa e si mettono insieme le notizie (§8.3–8.5).",
+          "type": "boolean"
+        },
+        "outdoors": {
+          "description": "All'aperto: il tempo che fa (§11.4) arriva qui.",
+          "type": "boolean"
+        },
+        "goingThere": {
+          "description": "Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "zone",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    "Momento": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "number"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RigaPropria"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hours",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    "Preparazione": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "string"
+        },
+        "duration": {
+          "description": "\"luogo\": vale finché resti nel luogo; \"prova\": si consuma alla prossima prova; \"cosa\": vale finché hai la cosa.",
+          "enum": [
+            "place",
+            "check",
+            "item"
+          ]
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "cost",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "Proprieta": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Quanto costa, per ambito (−1, 0, +1).",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Valore"
+          }
+        },
+        "reasons": {
+          "description": "La frase del quadro per ogni ambito con valore diverso da zero.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Spostamento"
+          }
+        },
+        "needs": {
+          "description": "Ciò che in questo luogo non si può fare senza una condizione: leggere al buio, nuotare.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "if": {
+                "$ref": "#/$defs/Condizione"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kinds",
+              "if",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cancelledBy": {
+          "description": "Una condizione che annulla la proprietà: una luce accesa annulla il buio.",
+          "type": "object",
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/Condizione"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "if",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "drains": {
+          "description": "L'ambiente che logora (§11.4): un logorio sale di uno stadio ogni tante ore passate qui.",
+          "type": "object",
+          "properties": {
+            "strain": {
+              "type": "string"
+            },
+            "everyHours": {
+              "type": "number"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strain",
+            "everyHours",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "values",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Protezione": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "against": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "against"
+      ],
+      "additionalProperties": false
+    },
+    "PuntoDebole": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "skill": {
+          "type": "string"
+        },
+        "grades": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "threshold": {
+          "type": "string"
+        },
+        "requires": {
+          "$ref": "#/$defs/Condizione"
+        },
+        "requiresText": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "skill",
+        "grades",
+        "threshold"
+      ],
+      "additionalProperties": false
+    },
+    "RigaPropria": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Valore"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "value",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Spostamento": {
+      "description": "Uno spostamento della soglia di uno scatto (§18.1). Vale per le prove di uno dei generi indicati, o di una delle capacità indicate, e se la condizione è vera.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "$ref": "#/$defs/Condizione"
+        },
+        "steps": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "steps",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "StatoAnimo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "effectsText": {
+          "type": "string"
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Spostamento"
+          }
+        },
+        "penalty": {
+          "type": "object",
+          "properties": {
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "fades": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "hours": {
+              "type": "number"
+            },
+            "inQuietPlace": {
+              "type": "boolean"
+            },
+            "onFirstFailure": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "effectsText",
+        "fades"
+      ],
+      "additionalProperties": false
+    },
+    "Strada": {
+      "description": "Una strada della mappa (§11.5): collega due luoghi, nei due sensi, e percorrerla costa tante ore. Può essere chiusa da una condizione: si vede con ciò che manca, se l'autore lo scrive in `requiresText`, altrimenti non si vede.",
+      "type": "object",
+      "properties": {
+        "between": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "hours": {
+          "type": "number"
+        },
+        "if": {
+          "$ref": "#/$defs/Condizione"
+        },
+        "requiresText": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "between",
+        "hours"
+      ],
+      "additionalProperties": false
+    },
+    "Tratto": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "effectsText": {
+          "description": "Gli effetti detti a parole, per la scheda e per il libro.",
+          "type": "string"
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Spostamento"
+          }
+        },
+        "bodily": {
+          "description": "Il tratto del corpo che manca apre una via con un'alternativa (§6.1).",
+          "type": "boolean"
+        },
+        "earned": {
+          "description": "Si ottiene solo con la storia, non si sceglie all'inizio.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "effectsText"
+      ],
+      "additionalProperties": false
+    },
+    "Valore": {
+      "enum": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "VoceCatalogo": {
+      "description": "Una voce del catalogo delle difficoltà (§44).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "threshold": {
+          "enum": [
+            6,
+            8,
+            10,
+            12
+          ]
+        },
+        "kinds": {
+          "description": "I generi della prova: li leggono tratti, proprietà, stati d'animo e attrezzi.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "$ref": "#/$defs/Condizione"
+              },
+              "steps": {
+                "enum": [
+                  -1,
+                  1
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "if",
+              "steps",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "needs": {
+          "description": "Ciò che serve per tentare: una delle condizioni (per esempio la forza).",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condizione"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "any"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "item",
+        "threshold"
+      ],
+      "additionalProperties": false
+    },
+    "VoceRepertorio": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "\"prezzo\": si usa solo come prezzo di un successo allo scoperto (§28.6).",
+          "const": "price"
+        },
+        "when": {
+          "$ref": "#/$defs/Condizione"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effetto"
+          }
+        },
+        "goTo": {
+          "description": "Un imprevisto che apre una scena (un agguato, per esempio).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "zone",
+        "text",
+        "effects"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

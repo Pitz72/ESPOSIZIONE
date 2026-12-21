@@ -1,7 +1,7 @@
 {
   "name": "@esposizione/motore",
   "version": "3.0.0-alpha.2",
-  "description": "ESPOSIZIONE Studio, il motore 3.0: formato dati, regole, controlli, librogame, app e simulazione. Per giocare non serve niente; esbuild e TypeScript servono soltanto a costruire l'app e a controllare i tipi.",
+  "description": "ESPOSIZIONE Studio, il motore 3.0: formato dati, regole, controlli, librogame, app e simulazione. Per giocare non serve niente; esbuild e TypeScript servono soltanto a costruire l'app, a controllare i tipi e a generare lo schema dei dati.",
   "type": "module",
   "license": "CC-BY-SA-4.0",
   "engines": {
@@ -20,7 +20,8 @@
     "libro": "node src/cli.ts libro",
     "simula": "node src/cli.ts simula",
     "app": "node web/costruisci.mjs",
-    "tipi": "tsc -p tsconfig.json"
+    "tipi": "tsc -p tsconfig.json",
+    "schema": "node schema/costruisci.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.1",

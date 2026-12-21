@@ -158,7 +158,7 @@ switch (comando) {
     const r = controlla(amb, storia);
     for (const x of r) console.log(`${x.grave ? "ERRORE" : "avviso"}  [${x.controllo}] ${x.dove}: ${x.testo}`);
     const errori = r.filter((x) => x.grave).length;
-    console.log(`${A_CAPO}${storia.scene.length} scene, ${errori} errori, ${r.length - errori} avvisi.`);
+    console.log(`${A_CAPO}${storia.scenes.length} scene, ${errori} errori, ${r.length - errori} avvisi.`);
     process.exitCode = errori ? 1 : 0;
     break;
   }
@@ -185,13 +185,13 @@ switch (comando) {
       if (r.bloccate.length) console.log(`             BLOCCATE: ${r.bloccate.slice(0, 5).join("; ")}`);
       if (r.errori.length) console.log(`             ERRORI: ${r.errori.slice(0, 5).join("; ")}`);
     }
-    const mai = storia.scene.filter((s) => !tutte.has(s.id)).map((s) => s.id);
+    const mai = storia.scenes.filter((s) => !tutte.has(s.id)).map((s) => s.id);
     console.log(`${A_CAPO}Scene mai raggiunte: ${mai.length ? mai.join(", ") : "nessuna"}`);
 
     // Il criterio 4: i bivi incontrati dai cinque giocatori semplici, rigiocati una volta in vista e una al coperto.
     const semplici = ["casuale", "prudente", "temeraria", "scrupolosa", "opportunista"] as const;
     const righe = riassumiBivi(g, semplici.flatMap((pol) => rigiocaBivi(g, pol, partite)));
-    const c = storia.scadenze[0]?.ogniOre ?? 0;
+    const c = storia.deadlines[0]?.everyHours ?? 0;
     const ore = (t: string) => ({ molto: `più di ${5 * c} ore`, medio: `da ${3 * c + 1} a ${5 * c} ore`, poco: `${3 * c} ore o meno` })[t];
     console.log(`${A_CAPO}I bivi fra una prova in vista e una strada al coperto (criterio 4), vittorie su 100 di chi poi gioca bene:`);
     for (const b of righe.filter((x) => x.volte >= 20)) {
