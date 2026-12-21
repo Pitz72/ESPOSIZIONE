@@ -346,8 +346,10 @@
     });
   }
   function agisci(id) {
-    var da = corrente.id, r = E.act(gioco, partita, id);
+    var da = corrente.id, sosp = vista.pending, ms = corrente.ms, r = E.act(gioco, partita, id);
     tieni(r.game);
+    /* chi nel «quasi» prende tutto ci è riuscito: la scena lo mostra come dopo un tiro riuscito. Fuori da un confronto, allo scoperto, arriva invece il rovescio */
+    if (id === 'almost:all' && sosp.check && ms && ms.reagisce && (vista.confrontation || sosp.check.grade < 2)) ms.reagisce(R, 'success', sosp.check.grade, sosp.check.choice);
     var tiro = r.events.filter(function (e) { return e.kind === 'roll'; })[0];
     if (tiro && tiro.data) { UI.avviso(tiro.text, 'roll'); gesto(function (t, tm) { return SRPose.reazione(tiro.data.band, t, tm); }, 1.7); }
     return entra(da, annota(r.events));
@@ -407,7 +409,7 @@
     magazzini: function (o) { var s = K.palchi.magazzini.scena = K.palchi.magazzini.scena || {}; for (var k in o) s[k] = o[k]; },
     /* sulla Santa Rita: { serraParla, prende: x, allarme, guardiaVoltata } sul ponte; { teodoro: 'in piedi' | 'dorme' | 'pagato', matteo: 'guarda' } in stiva */
     ponte: function (o) { var s = K.palchi.ponte.scena = K.palchi.ponte.scena || {}; for (var k in o) s[k] = o[k]; },
-    stiva: function (o) { var s = K.palchi.stiva.scena = K.palchi.stiva.scena || {}; for (var k in o) s[k] = o[k]; },
+    stiva: function (o) { var s = K.palchi.stiva.scena = K.palchi.stiva.scena || {}; for (var k in o) s[k] = o[k]; if (o.teodoro === 'pagato') K.palchi.stiva.pagato = true; },
     /* sulla banchina: { teodoro: 'agguato' | 'a terra' | 'scappa' | 'conta' | 'via', teodoroX, teodoroDir, salpa }; nella torre: { alzato } */
     banchina: function (o) { var s = K.palchi.banchina.scena = K.palchi.banchina.scena || {}; for (var k in o) s[k] = o[k]; },
     torre: function (o) { var s = K.palchi.torre.scena = K.palchi.torre.scena || {}; for (var k in o) s[k] = o[k]; },
@@ -546,6 +548,8 @@
     step: function (dt, n) { for (var i = 0; i < (n || 1); i++) { aggiorna(dt); disegna(dt); } },
     avanti: function () { return avanti(true); },
     punto: punto, scegli: function (id) { return avvia(scelta(id)); }, ore: prova6, tutte: tutteLeScelte,
+    /* da dove si raggiunge ogni scelta: i punti della scena, e «Altro da fare» */
+    raggiungibili: function () { var c = contesto(), p = {}; Object.keys(mappa(c)).forEach(function (pid) { p[pid] = idsDi(pid, c); }); return { punti: p, altre: altreScelte().map(function (s) { return s.id; }) }; },
     /* solo per le prove: porta la partita in una scena senza passare dalle regole (gli effetti d'ingresso non si applicano) */
     salta: function (id, fatti) { tieni(E.jumpTo(gioco, partita, id, fatti)); return entra(corrente.id); }
   };

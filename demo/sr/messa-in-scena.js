@@ -343,7 +343,7 @@ window.MessaInScena = (function () {
           { io: 'Sul tavolo, fra le carte, c\'è la bolla di carico della *Santa Rita*, firmata da Grimani e dal capitano Serra. Accanto, un biglietto.' },
           { nota: '«Il mozzo resta in stiva fino a Tunisi.»' });
       }
-      r.push({ io: c.vale({ proprieta: 'buio' }) ? 'Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c\'è, fra i barili.' : 'Alla luce della lanterna vedo anche il resto: barili, cime arrotolate, attrezzi appesi al muro.' });
+      r.push({ io: c.vale({ property: 'buio' }) ? 'Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c\'è, fra i barili.' : 'Alla luce della lanterna vedo anche il resto: barili, cime arrotolate, attrezzi appesi al muro.' });
       return r;
     },
     punti: { porta: [AL_PORTO], casse: ['take:moschetto'], tavolo: ['take:bolla'], barili: ['take:leva'] },
@@ -351,9 +351,9 @@ window.MessaInScena = (function () {
     guarda: {
       casse: 'Lana grezza sopra, moschetti sotto. *Tessuti*, dice la scritta.',
       tavolo: 'Carte di carico, conti, una penna secca.',
-      attrezzi: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Al buio non vedo che sagome appese.' : 'Seghe, uncini, un martello. Attrezzi da scaricatore.'; },
-      cime: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Qualcosa di arrotolato, per terra.' : 'Cime arrotolate. Sanno di sale.'; },
-      barili: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Al buio non vedo che sagome. Ci vorrebbe una luce.' : 'Barili di pece. Puzzano di catrame.'; }
+      attrezzi: function (c) { return c.vale({ property: 'buio' }) ? 'Al buio non vedo che sagome appese.' : 'Seghe, uncini, un martello. Attrezzi da scaricatore.'; },
+      cime: function (c) { return c.vale({ property: 'buio' }) ? 'Qualcosa di arrotolato, per terra.' : 'Cime arrotolate. Sanno di sale.'; },
+      barili: function (c) { return c.vale({ property: 'buio' }) ? 'Al buio non vedo che sagome. Ci vorrebbe una luce.' : 'Barili di pece. Puzzano di catrame.'; }
     },
     prima: {
       'take:bolla': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 82], 60); }, 1.0); },
@@ -398,7 +398,7 @@ window.MessaInScena = (function () {
         { fai: function (R) { R.stiva({ matteo: 'guarda' }); } },
         { io: 'È Matteo. Ha i polsi legati a una catena e la faccia gonfia di lividi. Quando mi vede apre la bocca, e non dice niente.' }
       ];
-      if (c.vale({ tratto: 'soffre_mare' })) r.push({ io: 'Anche ferma all\'ormeggio, la nave ondeggia. Mi si rivolta lo stomaco.' });
+      if (c.vale({ trait: 'soffre_mare' })) r.push({ io: 'Anche ferma all\'ormeggio, la nave ondeggia. Mi si rivolta lo stomaco.' });
       if (c.fatto('serra_complice')) r.push({ io: 'Sopra di me, il capitano Serra ha mandato il nostromo a controllare le cime di prua.' });
       if (c.fatto('teodoro_fuori')) r.push({ io: 'Nessuno fa la guardia.' });
       else r.push({ io: 'Seduto su una cassa, con un coltello da pesce sulle ginocchia, c\'è Teodoro il Pesce.' });
@@ -435,7 +435,7 @@ window.MessaInScena = (function () {
     },
     punti: { teodoro: '*' }, apriScelte: true,
     /* se lo pago, si fa da parte; se lo metto a terra, resta a terra */
-    reagisce: function (R, fascia, grado, scelta) { if (/parla/.test(scelta || '') && (fascia === 'success' || fascia === 'full')) R.stiva({ teodoro: 'pagato' }); }
+    reagisce: function (R, fascia, grado, scelta) { if (scelta === 'talk' && (fascia === 'success' || fascia === 'full')) R.stiva({ teodoro: 'pagato' }); }
   };
   S.liberare = {
     palco: 'stiva', arrivo: 'scala', sempre: true,

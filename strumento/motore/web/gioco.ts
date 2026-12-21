@@ -31,6 +31,7 @@ import {
 import { CIELI, disegna as disegnaPanorama } from "./panorama.ts";
 import * as suono from "./suono.ts";
 import { leggiConservata, mettiDaParte } from "./custodia.ts";
+import { chiFa, CHIUSA, CLASSE_EVENTO, NOTIZIA, SOSPESO } from "./nomi.ts";
 
 const amb = ambJson as unknown as Setting;
 const storia = storiaJson as unknown as Story;
@@ -215,7 +216,7 @@ function eventiHtml(ev: Event[]): string {
       const d = e.data as OutcomeData;
       out.push(`<li class="ev esito" data-g="${d.grade}" data-f="${d.band}">${esc(e.text)}</li>`);
     } else {
-      out.push(`<li class="ev ${e.kind}">${esc(e.text)}</li>`);
+      out.push(`<li class="ev ${CLASSE_EVENTO[e.kind]}">${esc(e.text)}</li>`);
     }
   }
   return out.length ? `<ul class="eventi">${out.join("")}</ul>` : "";
@@ -274,13 +275,13 @@ function disegnaScelte(v: View): void {
         ${v.confrontation.defending ? '<p class="allarme">Ti attacca. Difenditi.</p>' : v.confrontation.window ? '<p class="allarme finestra">La finestra è aperta: decidi tu come finisce.</p>' : ""}
       </div>`
     : "";
-  const sospeso = v.pending ? `<p class="sospeso" data-t="${v.pending.kind}">${esc(v.pending.text)}</p>` : "";
+  const sospeso = v.pending ? `<p class="sospeso" data-t="${SOSPESO[v.pending.kind]}">${esc(v.pending.text)}</p>` : "";
   // Prima le scelte che puoi fare, poi, raccolte in fondo, quelle chiuse con ciò che manca.
   const aperte = v.choices.filter(sceglibile);
   const chiuse = v.choices.filter((s) => !sceglibile(s));
   numerate = aperte.map((s) => s.id);
   const chiuseHtml = chiuse
-    .map((s) => `<li><div class="risposta chiusa" data-da="${s.closedBy ?? ""}"><span class="num">·</span><span class="t">${esc(s.text)}<small>${s.closedBy === "belief" ? "" : "Richiede: "}${esc(s.requiresText ?? "non disponibile")}</small></span></div></li>`)
+    .map((s) => `<li><div class="risposta chiusa" data-da="${s.closedBy ? CHIUSA[s.closedBy].classe : ""}"><span class="num">·</span><span class="t">${esc(s.text)}<small>${s.closedBy && !CHIUSA[s.closedBy].richiede ? "" : "Richiede: "}${esc(s.requiresText ?? "non disponibile")}</small></span></div></li>`)
     .join("");
   const voci = aperte
     .map((s) => {
@@ -351,8 +352,6 @@ function pip(n: number, pieni: number, cls = ""): string {
   return `<span class="pips ${cls}">${Array.from({ length: n }, (_, i) => `<i class="${i < pieni ? "on" : ""}"></i>`).join("")}</span>`;
 }
 
-const STATO_NOTIZIA: Record<string, string> = { sentita: "sentita dire", verificata: "verificata", smentita: "smentita" };
-
 function disegnaScheda(v: View): void {
   const m = v.memory;
   // A che ora della giornata siamo, contando i momenti nell'ordine dell'ambientazione: quelli prima di adesso, più le ore di questo.
@@ -403,7 +402,7 @@ function disegnaScheda(v: View): void {
     : '<li class="vuoto">Nessuna</li>';
   const persone = v.status.people.length ? v.status.people.map((p) => `<li><b class="nome-t">${esc(p.name)}</b><small>${esc(p.words)}</small></li>`).join("") : '<li class="vuoto">Non conosci ancora nessuno.</li>';
   const taccuino = v.status.clues.length
-    ? v.status.clues.map((n) => `<li data-s="${n.status}">${esc(n.text)}<small>${STATO_NOTIZIA[n.status]}${n.conflictsWith.length ? " · non può essere vera insieme a un'altra" : ""}</small></li>`).join("")
+    ? v.status.clues.map((n) => `<li data-s="${NOTIZIA[n.status].classe}">${esc(n.text)}<small>${NOTIZIA[n.status].parola}${n.conflictsWith.length ? " · non può essere vera insieme a un'altra" : ""}</small></li>`).join("")
     : '<li class="vuoto">Non sai ancora niente di preciso.</li>';
   // Lasciare una cosa si può quando non c'è altro da decidere (§7.3): fuori dai confronti e dalle scelte sospese.
   const puoiLasciare = !v.pending && !v.confrontation && !v.ending;
@@ -530,7 +529,7 @@ function apriFoglio(s: ChoiceView): void {
     <div class="timbri" id="timbri" hidden></div>`;
   const modi = base ? [base, ...(base.variants ?? [])] : [s];
   $("#chi").innerHTML = modi.length > 1
-    ? modi.map((m) => `<button type="button" class="chi-b${m.id === s.id ? " attivo" : ""}" data-chi="${esc(m.id)}" ${m.available ? "" : "disabled"}>${m.id === base!.id ? "Da solo" : m.id.includes("@aiuto:") ? `Con ${esc(nomeDi(m.id))}` : `${esc(nomeDi(m.id))} al posto tuo`}</button>`).join("")
+    ? modi.map((m) => `<button type="button" class="chi-b${m.id === s.id ? " attivo" : ""}" data-chi="${esc(m.id)}" ${m.available ? "" : "disabled"}>${m.id === base!.id ? "Da solo" : chiFa(m.id).come === "aiuto" ? `Con ${esc(nomeDi(m.id))}` : `${esc(nomeDi(m.id))} al posto tuo`}</button>`).join("")
     : "";
   $("#chi").hidden = modi.length <= 1;
   $("#vassoio").innerHTML = dado("d1") + dado("d2");

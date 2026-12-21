@@ -534,7 +534,8 @@ export function holds(g: Engine, p: Game, c: Condition, ctx?: ContestoProva): bo
     return g.amb.strains.some((l) => l.domains.includes(ctx.ambito) && (p.logorio[l.id]?.stadio ?? 1) >= c.strainOnDomain);
   }
   if ("sceneTag" in c) return !!ctx && ctx.tag.includes(c.sceneTag);
-  return false;
+  // Una condizione che il motore non conosce non è falsa: è scritta male. Dirlo subito, invece di chiudere una via in silenzio.
+  throw new Error(`Condizione che il motore non conosce: ${JSON.stringify(c)}.`);
 }
 
 /** La prima convinzione che chiude una condizione, se è una convinzione a chiuderla (§8.4). */

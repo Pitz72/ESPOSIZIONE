@@ -506,7 +506,7 @@ var Esposizione = (() => {
       return g.amb.strains.some((l) => l.domains.includes(ctx.ambito) && (p.logorio[l.id]?.stadio ?? 1) >= c.strainOnDomain);
     }
     if ("sceneTag" in c) return !!ctx && ctx.tag.includes(c.sceneTag);
-    return false;
+    throw new Error(`Condizione che il motore non conosce: ${JSON.stringify(c)}.`);
   }
   function convinzioneCheChiude(g, p, c) {
     if (!c) return void 0;
