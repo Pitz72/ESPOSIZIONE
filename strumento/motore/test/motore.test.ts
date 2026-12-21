@@ -13,6 +13,7 @@ import { presenza } from "../src/routine.ts";
 import { agisci, vista } from "../src/motore.ts";
 import { controlla } from "../src/controlli.ts";
 import { validaSchema } from "../src/schema.ts";
+import { apri, FORMATO, salva as salvaPartita } from "../src/salvataggi.ts";
 import { bivio, distanzeDallaVittoria, riassumiBivi, rigiocaBivi, simula } from "../src/simulazione.ts";
 import { libro } from "../src/libro.ts";
 import type { Ambientazione, Grado, Storia } from "../src/tipi.ts";
@@ -1138,4 +1139,62 @@ test("lo schema parla a chi scrive: dove, che cosa, e la chiave giusta", () => {
   // Con lo schema che non va, i controlli dicono soltanto quello.
   const r = controlla(amb, s2);
   assert.ok(r.length > 0 && r.every((x) => x.controllo === "schema"));
+});
+
+// ---------------------------------------------------------------------------
+// I salvataggi con una versione (DA-FARE, §4)
+// ---------------------------------------------------------------------------
+
+test("i salvataggi: una partita salvata si riapre uguale", () => {
+  let p = a(in_("banchina", 0), "facchini");
+  const s = salvaPartita(g, p);
+  assert.equal(s.formato, FORMATO);
+  assert.equal(s.storia.id, "santa-rita");
+  const r = apri(g, JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(r.avvisi, []);
+  assert.deepEqual(r.partita, p);
+});
+
+test("i salvataggi: una partita del formato 1, nuda e con i nomi italiani, si apre", () => {
+  const vecchia: any = structuredClone(in_("archivio", 7));
+  delete vecchia.chiesti; delete vecchia.bugie; delete vecchia.visitati;
+  vecchia.persone.bressan = { dim: { fiducia: 1, rancore: 2 }, livello: 1 };
+  vecchia.ferite = [{ nome: "un taglio", gravita: "lieve", ambito: "mano", ore: 0 }];
+  const r = apri(g, vecchia);
+  assert.deepEqual(r.avvisi, [], "la storia è quella: niente da dire");
+  assert.deepEqual(r.partita.persone.bressan.dim, { trust: 1, grudge: 2 });
+  assert.equal(r.partita.ferite[0].gravita, "light");
+  assert.deepEqual(r.partita.chiesti, {});
+  assert.ok(vista(g, r.partita).scelte.length > 0);
+});
+
+test("i salvataggi: un'altra storia, o un gioco più nuovo, non si aprono, e si dice perché", () => {
+  const s = salvaPartita(g, in_("banchina"));
+  assert.throws(() => apri(g, { ...s, storia: { id: "villa-sul-lago", impronta: "x" } }), /un'altra storia \(«villa-sul-lago»\): qui si gioca «Il registro della Santa Rita»/);
+  assert.throws(() => apri(g, { ...s, formato: FORMATO + 1 }), /versione più nuova del gioco/);
+  assert.throws(() => apri(g, { a: 1 }), /Non è un salvataggio di ESPOSIZIONE/);
+});
+
+test("i salvataggi: dopo una correzione della storia la partita si ripara, e lo dice", () => {
+  const p = in_("oste", 13);
+  p.fatti.teodoro_cerca = true;
+  p.fatti.registro_preso = true;
+  const s = salvaPartita(g, p);
+  // La storia corretta: la scena «oste» non c'è più, la parola chiave TAGLIA nemmeno, e c'è una persona nuova.
+  const s2: Storia = structuredClone(storia);
+  s2.scenes = s2.scenes.filter((x) => x.id !== "oste");
+  s2.facts = s2.facts.filter((f) => f.id !== "teodoro_cerca");
+  s2.people.push({ id: "mozzo", name: "Il mozzo", bond: { trust: 1 } });
+  const g2 = prepara(amb, s2);
+  const r = apri(g2, s);
+  assert.equal(r.partita.scena, "gallo", "riparti dall'ingresso del luogo in cui eri");
+  assert.equal(r.partita.fatti.teodoro_cerca, undefined);
+  assert.equal(r.partita.fatti.registro_preso, true, "ciò che c'è ancora resta");
+  assert.deepEqual(r.partita.persone.mozzo.dim, { trust: 1 });
+  assert.match(r.avvisi.join(" | "), /La scena in cui avevi salvato non c'è più: riparti da «La taverna del Gallo»/);
+  assert.match(r.avvisi.join(" | "), /è uscito ciò che non c'è più \(teodoro_cerca\)/);
+  // Corretta, ma senza niente da riparare: lo dice lo stesso, una volta.
+  const s3: Storia = structuredClone(storia);
+  s3.clues[0].text += " ";
+  assert.deepEqual(apri(prepara(amb, s3), salvaPartita(g, in_("banchina"))).avvisi, ["La storia è stata corretta da quando hai salvato: la partita continua da dove eri."]);
 });

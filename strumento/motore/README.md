@@ -39,6 +39,7 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 | `src/tipi.ts` | il formato dei dati: l'ambientazione (la scheda del §43) e la storia. Le chiavi sono in inglese, con i nomi di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md); i testi restano nella lingua di chi scrive |
 | `schema/` | lo schema dei dati, in JSON Schema 2020-12: `ambientazione.schema.json` e `storia.schema.json`, ricavati dai tipi con `costruisci.mjs` (`npm run schema`); le descrizioni sono i commenti dei tipi. I file dei dati lo nominano con `$schema`, così un editor completa le chiavi e segna gli errori |
 | `src/schema.ts` | lo schema letto per chi scrive: dice dove e che cosa non va, in italiano, e suggerisce la chiave giusta, anche a chi scrive quella di prima, in italiano |
+| `src/salvataggi.ts` | i salvataggi con una versione: `salva` mette la partita in un involucro con il formato, la storia e la sua impronta, e il luogo; `apri` migra i formati vecchi, rifiuta le partite di un'altra storia o di un gioco più nuovo, e ripara una partita salvata prima di una correzione della storia, con gli avvisi per chi gioca. L'app lo usa per il salvataggio nel browser |
 | `src/condizioni.ts` | le condizioni, anche quelle annidate dentro «all», «any» e «not», per chi le deve leggere tutte |
 | `src/dadi.ts` | due dadi a sei facce, con un generatore riproducibile, e le quattro fasce |
 | `src/quadro.ts` | le sezioni del quadro: la riuscita, con uno scatto al massimo per parte, e il costo, con le righe che non contano (§18, §21) |

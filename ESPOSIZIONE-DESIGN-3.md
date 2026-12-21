@@ -29,7 +29,7 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 89 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 93 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
 
 I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
@@ -1547,7 +1547,7 @@ Il programma fa tutti i conti. Deve:
 5. mostrare le scadenze e la Traccia delle zone conosciute;
 6. tenere un taccuino con le notizie e il loro stato, le convinzioni, e le persone con i legami detti a parole;
 7. mostrare la crescita: i tentativi risparmiati, le fasce migliorate, la scheda finale accanto a quella iniziale;
-8. salvare in modo che la stessa partita, con lo stesso seme dei dadi, si possa rigiocare identica;
+8. salvare in modo che la stessa partita, con lo stesso seme dei dadi, si possa rigiocare identica, e che si riapra anche dopo una correzione della storia: il salvataggio porta il numero del suo formato e l'impronta della storia, e se la storia è cambiata la partita si ripara (ciò che non c'è più esce dalla scheda, le persone nuove entrano con il loro legame di partenza, e se la scena non c'è più si riparte dall'ingresso del luogo), dicendolo a chi gioca;
 9. coprire del tutto il diario con le schermate che ci vanno sopra, come quella finale: un titolo che si legge sopra il testo di sotto confonde proprio quando chi gioca vuole capire com'è andata;
 10. non generare testo durante il gioco.
 

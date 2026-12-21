@@ -7,7 +7,8 @@
 import ambJson from "../dati/porto.ambientazione.json" with { type: "json" };
 import storiaJson from "../dati/santa-rita.storia.json" with { type: "json" };
 import type { Ambientazione, Fascia, Storia } from "../src/tipi.ts";
-import { prepara, normalizza, nuovaPartita, NOMI_GRAVITA, type DatiEsito, type DatiTiro, type Evento, type Partita } from "../src/stato.ts";
+import { apri, salva as salvaPartita } from "../src/salvataggi.ts";
+import { prepara, nuovaPartita, NOMI_GRAVITA, type DatiEsito, type DatiTiro, type Evento, type Partita } from "../src/stato.ts";
 import { agisci, vista, type Quadro, type Vista, type VistaScelta } from "../src/motore.ts";
 import { numerazione } from "../src/libro.ts";
 import { CIELI, disegna as disegnaPanorama } from "./panorama.ts";
@@ -64,9 +65,13 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 // Salvataggio
 // ---------------------------------------------------------------------------
 
+/** Gli avvisi dell'apertura di una partita salvata: la storia corretta, ciò che non c'è più. */
+let avvisiApertura: string[] = [];
+
 function salva(): void {
   try {
-    localStorage.setItem(CHIAVE, JSON.stringify({ partita, diario: diario.slice(-40), quadri, misure, suono: suono.eAcceso() }));
+    // La partita va nel salvataggio con la sua versione (src/salvataggi.ts): si riapre anche dopo una correzione della storia.
+    localStorage.setItem(CHIAVE, JSON.stringify({ salvataggio: salvaPartita(g, partita), diario: diario.slice(-40), quadri, misure, suono: suono.eAcceso() }));
   } catch {
     /* il browser non conserva: si gioca lo stesso */
   }
@@ -77,7 +82,10 @@ function carica(): { partita: Partita; diario: VoceDiario[]; quadri: number; mis
     const s = localStorage.getItem(CHIAVE);
     if (!s) return null;
     const d = JSON.parse(s);
-    normalizza(d.partita);
+    // Le partite salvate prima del 21 dicembre 2026 sono nude, senza involucro: sono il formato 1.
+    const a = apri(g, d.salvataggio ?? d.partita);
+    d.partita = a.partita;
+    avvisiApertura = a.avvisi;
     vista(g, d.partita);
     return d;
   } catch {
@@ -868,7 +876,7 @@ function sovrapposto(id: string, apri: boolean): void {
 }
 
 function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number; misure?: Misure }): void {
-  const salvata = dati.partita ? { partita: normalizza(dati.partita), diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure } : carica();
+  const salvata = dati.partita ? { partita: apri(g, dati.partita).partita, diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure } : carica();
   if (salvata) {
     partita = salvata.partita;
     diario = salvata.diario.length ? salvata.diario : [voceDi(partita)];
@@ -885,6 +893,7 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
   ridimensiona();
   requestAnimationFrame(anima);
   disegnaTutto();
+  for (const t of avvisiApertura) avviso("ambra", "La partita salvata", t);
 
   document.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest("button");
