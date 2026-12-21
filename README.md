@@ -38,6 +38,7 @@ ESPOSIZIONE-DESIGN-3.md  il documento di design 3.0: il personaggio, il mondo, l
                          le gradazioni, le persone, la scrittura, tre generi, la verifica
 ROADMAP.md               le sei fasi per arrivare a un sistema compiuto, per ogni genere
 DA-FARE.md               che cosa resta da fare, da dove riparte la prossima sessione
+GLOSSARIO-CHIAVI.md      i nomi inglesi delle chiavi dei file di dati, per lo schema della 3.1
 pdf/                     il documento e il librogame di prova, impaginati
 typst/                   la catena che produce i PDF, font compresi
 strumento/motore/        ESPOSIZIONE Studio 3.0: il motore, i dati del porto, la storia di prova,
