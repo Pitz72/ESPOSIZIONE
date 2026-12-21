@@ -46,7 +46,7 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 ## 1. Subito: la prossima sessione
 
-Il 16 dicembre Simone ha scelto la 3.1, e sono fatte la mappa dei luoghi e le routine delle persone. Il 21 dicembre ha chiuso le questioni che restavano aperte (§2 e §4), e lo stesso giorno sono entrati nel motore gli snodi, il ricordo nel quadro, le domande per argomento e le bugie. Sempre il 21 dicembre Simone ha approvato il glossario delle chiavi inglesi, e i dati, il motore e lo schema sono passati a quei nomi. Lo stesso giorno sono arrivati i salvataggi con una versione. Si continua con **i testi separati dalle regole** (§4, punto 1). Resta a lui l'approvazione delle parole nuove dei dialoghi e delle bugie (§2).
+Il 16 dicembre Simone ha scelto la 3.1, e sono fatte la mappa dei luoghi e le routine delle persone. Il 21 dicembre ha chiuso le questioni che restavano aperte (§2 e §4), e lo stesso giorno sono entrati nel motore gli snodi, il ricordo nel quadro, le domande per argomento e le bugie. Sempre il 21 dicembre Simone ha approvato il glossario delle chiavi inglesi, e i dati, il motore e lo schema sono passati a quei nomi. Lo stesso giorno sono arrivati i salvataggi con una versione. Poi Simone ha voluto fare **la prova esterna**: Gemini di Google, che non ha partecipato allo sviluppo, scrive con la sola documentazione una storia sua, la gioca, le costruisce sopra un gioco con un aspetto suo e tiene un registro delle difficoltà. Le istruzioni e il prompt di avvio sono in [`prova-esterna/`](prova-esterna/ISTRUZIONI.md); il lavoro di Gemini starà sul ramo `prova-gemini`, in `prova-esterna/gemini/`. Alla ripresa si comincia da lì: leggere il registro e la nota, e trasformare ogni difficoltà in una correzione della documentazione, dei messaggi o del motore. Poi si continua con **i testi separati dalle regole** (§4, punto 1). Resta a lui l'approvazione delle parole nuove dei dialoghi e delle bugie (§2).
 
 Le parole della mappa e delle routine Simone le ha approvate il 16 dicembre: strada, scena d'ingresso, uscite, «routine», «qui», «chi c'è». La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
@@ -73,7 +73,7 @@ Le parole della mappa e delle routine Simone le ha approvate il 16 dicembre: str
 2. **La documentazione dell'interfaccia** del motore (`vista`, `agisci`, gli eventi con i loro dati), per chi costruisce giochi grafici. Le loro chiavi sono ancora in italiano, come quelle della partita e i nomi delle fasce: con la documentazione si decide se passano all'inglese anche loro, come i dati.
 3. **La modalità racconto**: niente morte e scadenze lunghe il doppio, per chi vuole la storia senza la tensione. Si dichiara all'inizio della partita.
 
-**Uscita:** la 3.1 con i test verdi, lo schema pubblicato, e una storia scritta da una persona che non ha partecipato allo sviluppo, con la sola documentazione.
+**Uscita:** la 3.1 con i test verdi, lo schema pubblicato, e una storia scritta da una persona che non ha partecipato allo sviluppo, con la sola documentazione. La prima prova di questo genere è preparata in [`prova-esterna/`](prova-esterna/ISTRUZIONI.md), con Gemini come autore esterno.
 
 ---
 
