@@ -23,9 +23,11 @@ window.UI = (function () {
   }
   function tempo(o) {
     momentoOra = o.momento;
-    var caselle = '';
+    var caselle = '', pct = o.nave.su ? Math.min(100, Math.max(4, (o.nave.fatte / o.nave.su) * 100)) : 0;
     for (var i = 0; i < o.nave.su; i++) caselle += '<i class="' + (i < o.nave.fatte ? 'piena' : '') + '"></i>';
-    $('tempo').innerHTML = '<span class="momento">' + esc(o.momento) + '</span><span class="nave" title="' + esc(o.nave.testo) + '">Santa Rita <span class="caselle">' + caselle + '</span></span>' +
+    var naveSvg = '<svg class="veliero" style="left:' + pct.toFixed(1) + '%" viewBox="0 0 18 16" aria-hidden="true"><path d="M2 11h14l-2.2 3H4.2Z" fill="currentColor"/><path d="M9 2v9M9 3l5 5H9ZM8 4.5 4.2 8.5H8Z" fill="currentColor" stroke="currentColor" stroke-width=".7" stroke-linejoin="round"/></svg>';
+    $('tempo').innerHTML = '<span class="momento">' + esc(o.momento) + '</span>' +
+      '<span class="nave" title="' + esc(o.nave.testo) + '">Santa Rita <span class="rotta"><span class="rotta-linea">' + naveSvg + '</span><span class="caselle" role="img" aria-label="' + esc(o.nave.testo) + '">' + caselle + '</span></span></span>' +
       (o.stati.length ? '<span class="stati">' + o.stati.map(esc).join(' · ') + '</span>' : '');
   }
 
@@ -278,7 +280,7 @@ window.UI = (function () {
    * Ogni avviso del motore finisce nel diario, riscritto in prima persona; intanto dal diario esce un
    * bigliettino che lo dice, e poi rientra. Solo l'esito di una prova non esce: l'ha già detto il timbro. */
   var momentoOra = '', note = [];
-  var PRIMA = [[/\bAdesso sei\b/g, 'Adesso sono'], [/\bsei\b/g, 'sono'], [/\bhai\b/g, 'ho'], [/\bsai\b/g, 'so'], [/\bpuoi\b/g, 'posso'], [/\bdevi\b/g, 'devo'],
+  var PRIMA = [[/\bAdesso sei\b/g, 'Adesso sono'], [/(?<!\b(?:magazzino|numero|alle|le)\s)\bsei\b(?!\s+(?:ore|ora|giorni|monete|casse|volte|passi|minuti|uomini|navi|barili|dadi|scudi|punti|su|mesi|anni|tacche|caselle)\b)/g, 'sono'], [/\bhai\b/g, 'ho'], [/\bsai\b/g, 'so'], [/\bpuoi\b/g, 'posso'], [/\bdevi\b/g, 'devo'],
     [/\bcredi\b/g, 'credo'], [/\bTrovi\b/g, 'Trovo'], [/\bPrendi\b/g, 'Prendo'], [/\bporti\b/g, 'porto'], [/\bti\b/g, 'mi'], [/\bte\b/g, 'me'],
     [/\bTi\b/g, 'Mi'], [/\b([Ss])cegli tu\b/g, '$1celgo io'], [/\btuo\b/g, 'mio'], [/\btua\b/g, 'mia'], [/\btuoi\b/g, 'miei'], [/\btue\b/g, 'mie']];
   function inPrima(t) { t = String(t == null ? '' : t); PRIMA.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
@@ -314,17 +316,17 @@ window.UI = (function () {
 
   /* ---------- le cose che porti ---------- */
   var ICONE = {
-    monete: '<circle cx="14" cy="22" r="8" fill="#D9B56A"/><circle cx="24" cy="16" r="8" fill="#E6C67E"/><circle cx="24" cy="16" r="5" fill="none" stroke="#B08A4A" stroke-width="1.4"/>',
-    lettera: '<polygon points="6,10 34,7 35,29 8,33" fill="#EDE6D2"/><path d="M11 15L29 13M11 20L30 18M12 25L24 24" stroke="#6A6256" stroke-width="1.4"/>',
-    borsa: '<path d="M12 14Q20 2 28 14" stroke="#5E4530" stroke-width="3" fill="none"/><polygon points="6,14 34,14 36,34 4,34" fill="#8E6E4A"/><polygon points="6,14 34,14 33,20 7,20" fill="#6E5236"/>',
-    lanterna: '<path d="M14 9Q20 1 26 9" stroke="#3E3A36" stroke-width="2.4" fill="none"/><polygon points="12,10 28,10 26,14 14,14" fill="#3E3A36"/><rect x="14" y="14" width="12" height="16" fill="#59606A"/><rect x="19" y="14" width="2" height="16" fill="#3E3A36"/><polygon points="12,30 28,30 30,35 10,35" fill="#3E3A36"/>',
-    lanterna_accesa: '<circle cx="20" cy="22" r="17" fill="#FFD99A" opacity=".35"/><path d="M14 9Q20 1 26 9" stroke="#3E3A36" stroke-width="2.4" fill="none"/><polygon points="12,10 28,10 26,14 14,14" fill="#3E3A36"/><rect x="14" y="14" width="12" height="16" fill="#FFE2A0"/><polygon points="20,17 23,24 20,28 17,24" fill="#FFF6DA"/><polygon points="12,30 28,30 30,35 10,35" fill="#3E3A36"/>',
-    olio: '<rect x="17" y="5" width="6" height="7" fill="#8C8270"/><polygon points="14,12 26,12 30,20 30,34 10,34 10,20" fill="#6E7A52"/><polygon points="10,24 30,24 30,34 10,34" fill="#A8935E"/>',
-    casacca: '<polygon points="12,6 28,6 36,14 31,19 28,16 28,35 12,35 12,16 9,19 4,14" fill="#6B4B33"/><polygon points="17,6 23,6 20,13" fill="#CFC7B2"/>',
-    leva: '<path d="M7 33L30 8Q34 4 35 9" stroke="#57524C" stroke-width="4.4" fill="none" stroke-linecap="round"/>',
-    bolla: '<polygon points="8,6 32,6 32,34 8,34" fill="#EDE6D2"/><path d="M12 12H28M12 17H28M12 22H22" stroke="#6A6256" stroke-width="1.4"/><circle cx="26" cy="27" r="4.4" fill="#8E3B2E"/>',
-    moschetto: '<path d="M4 30L30 11" stroke="#5E4530" stroke-width="5" stroke-linecap="round"/><path d="M16 21L37 6" stroke="#57524C" stroke-width="2.6" stroke-linecap="round"/>',
-    registro: '<polygon points="8,6 30,6 30,34 8,34" fill="#6B2E24"/><polygon points="30,7 33,9 33,35 30,34" fill="#EDE6D2"/><rect x="12" y="11" width="14" height="6" fill="#D9B56A"/>'
+    monete: '<circle cx="13" cy="24" r="7.5" fill="#B58E46"/><circle cx="13" cy="24" r="5" fill="none" stroke="#88662B" stroke-width="1"/><circle cx="24" cy="18" r="8" fill="#DFBE74"/><circle cx="24" cy="18" r="5.5" fill="none" stroke="#A6823D" stroke-width="1.2"/><circle cx="18" cy="13" r="6.5" fill="#EBD08E"/><circle cx="18" cy="13" r="4.2" fill="none" stroke="#B08A4A" stroke-width="1"/>',
+    lettera: '<polygon points="5,11 34,7 36,28 8,33" fill="#E6DEC6"/><polygon points="7,13 33,9.5 34.5,27 9,31" fill="#F2EAD4"/><path d="M11 16L29 13.5M11.5 20.5L30 18M12 25L24 23.5" stroke="#6E6252" stroke-width="1.3"/><circle cx="28" cy="26.5" r="3.4" fill="#92362B"/>',
+    borsa: '<path d="M12 14Q20 2 28 14" stroke="#4E3826" stroke-width="2.8" fill="none"/><polygon points="6,14 34,14 36,34 4,34" fill="#846442"/><polygon points="6,14 34,14 33,21 7,21" fill="#684D32"/><rect x="17" y="19" width="6" height="4" rx=".8" fill="#C9A85E"/><path d="M10 22V32M30 22V32" stroke="#5A422B" stroke-width="1.2"/>',
+    lanterna: '<path d="M14 9Q20 1 26 9" stroke="#36322E" stroke-width="2.2" fill="none"/><polygon points="11,10 29,10 26,14 14,14" fill="#3E3A36"/><rect x="13.5" y="14" width="13" height="16" fill="#4D5762"/><path d="M17.5 14V30M22.5 14V30M13.5 22H26.5" stroke="#2D2926" stroke-width="1.2"/><polygon points="12,30 28,30 30,35 10,35" fill="#36322E"/>',
+    lanterna_accesa: '<circle cx="20" cy="22" r="17" fill="#FFD99A" opacity=".32"/><path d="M14 9Q20 1 26 9" stroke="#36322E" stroke-width="2.2" fill="none"/><polygon points="11,10 29,10 26,14 14,14" fill="#3E3A36"/><rect x="13.5" y="14" width="13" height="16" fill="#FFE09A"/><polygon points="20,16.5 23,23.5 20,27.5 17,23.5" fill="#FFF8E2"/><path d="M17.5 14V30M22.5 14V30M13.5 22H26.5" stroke="#2D2926" stroke-width="1.1"/><polygon points="12,30 28,30 30,35 10,35" fill="#36322E"/>',
+    olio: '<rect x="17" y="4.5" width="6" height="4" fill="#6E5236"/><rect x="16" y="8.5" width="8" height="4" fill="#8C8270"/><polygon points="13,12.5 27,12.5 31,20 31,34 9,34 9,20" fill="#6A764E"/><polygon points="9.5,23 30.5,23 30.5,33.5 9.5,33.5" fill="#B59B56"/><path d="M13 17V31" stroke="#DCE4CC" stroke-width="1.2" opacity=".45"/>',
+    casacca: '<polygon points="12,6 28,6 36,14 31,20 28,17 28,35 12,35 12,17 9,20 4,14" fill="#6E4E34"/><polygon points="14,7 26,7 20,16" fill="#D4CCB6"/><path d="M20 16V35" stroke="#483220" stroke-width="1.4"/><rect x="12" y="25" width="16" height="3.2" fill="#8E3B2E"/>',
+    leva: '<path d="M7 33L29 9Q34 4 35 10" stroke="#68707A" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M8 32L28 10" stroke="#ABB3BD" stroke-width="1.2" fill="none" stroke-linecap="round"/><polygon points="5,31 9,35 4,36" fill="#464C54"/>',
+    bolla: '<polygon points="7,6 32,6 32,34 7,34" fill="#E6DEC6"/><polygon points="9,8 30,8 30,32 9,32" fill="#F2EAD4"/><path d="M12 13H27M12 18H27M12 23H21" stroke="#6E6252" stroke-width="1.3"/><circle cx="25.5" cy="27" r="4.2" fill="#92362B"/><circle cx="25.5" cy="27" r="2.2" fill="none" stroke="#C96B5C" stroke-width=".8"/>',
+    moschetto: '<path d="M4 31L29 12" stroke="#5E4530" stroke-width="5.2" stroke-linecap="round"/><path d="M15 22L36.5 6.5" stroke="#6E7580" stroke-width="2.5" stroke-linecap="round"/><path d="M16 21.5L35 7.5" stroke="#BAC2CC" stroke-width=".8" fill="none"/><path d="M11 26Q14 29 17 26" stroke="#3E3A36" stroke-width="1.4" fill="none"/>',
+    registro: '<polygon points="7,5.5 30,5.5 30,34.5 7,34.5" fill="#6B2E24"/><rect x="7" y="5.5" width="4" height="29" fill="#4A1E17"/><polygon points="30,6.5 33.5,8.5 33.5,35.5 30,34.5" fill="#EDE6D2"/><rect x="13" y="10.5" width="13.5" height="6" fill="#D9B56A"/><rect x="11" y="8" width="17" height="24" fill="none" stroke="#B8934A" stroke-width=".7" opacity=".7"/>'
   };
   function cose(lista) {
     $('cose').innerHTML = lista.map(function (c) {
@@ -390,7 +392,7 @@ window.UI = (function () {
   }
   function disegnaDiario(gira) {
     var e = $('diario'), p = pagineDi(vistaDiario.stato);
-    e.innerHTML = '<div class="libro"><div class="pagina sx">' + p[0] + '</div><div class="pagina dx">' + p[1] + '</div>' + (gira ? '<div class="gira g-' + gira + '"></div>' : '') + '</div>' +
+    e.innerHTML = '<div class="libro"><div class="pagina sx">' + p[0] + '</div><div class="pagina dx">' + p[1] + '</div><span class="cucitura" aria-hidden="true"></span><span class="nastro" aria-hidden="true"></span>' + (gira ? '<div class="gira g-' + gira + '"></div>' : '') + '</div>' +
       '<nav class="segni">' + PAGINE.map(function (x) { return '<button type="button" data-pagina="' + x[0] + '" class="' + (x[0] === pagina ? 'qui' : '') + '">' + x[1] + '</button>'; }).join('') + '</nav>' +
       '<button type="button" id="chiudi-diario" class="chiudi">Chiudi</button>';
   }
@@ -419,7 +421,7 @@ window.UI = (function () {
     var e = $('cartello');
     if (!o) { e.classList.remove('su'); e.hidden = true; return Promise.resolve(); }
     return new Promise(function (fatto) {
-      e.innerHTML = '<div>' + (o.titolo ? '<h2>' + esc(o.titolo) + '</h2>' : '') + (o.testo ? '<div class="testo">' + prosa(o.testo) + '</div>' : '') + (o.pulsante ? '<button type="button" id="cartello-ok">' + esc(o.pulsante) + '</button>' : '') + '</div>';
+      e.innerHTML = '<div>' + (o.titolo ? '<span class="fregio" aria-hidden="true"></span><h2>' + esc(o.titolo) + '</h2><span class="fregio" aria-hidden="true"></span>' : '') + (o.testo ? '<div class="testo">' + prosa(o.testo) + '</div>' : '') + (o.pulsante ? '<button type="button" id="cartello-ok">' + esc(o.pulsante) + '</button>' : '') + '</div>';
       e.hidden = false; void e.offsetWidth; e.classList.add('su');
       if (o.pulsante) { $('cartello-ok').focus(); $('cartello-ok').addEventListener('click', function () { fatto(); }); }
       else attendi(o.secondi || 2.2).then(function () { fatto(); });

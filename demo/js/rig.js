@@ -485,10 +485,10 @@
     }
     function tolta(p) { return p.t && senza.indexOf(p.t) >= 0; }
     BODY.forEach(function (p) {
-      if ((body.testa && p.bone === 'head') || (body.collo && p.bone === 'neck') || tolta(p)) return;
+      if ((body.testa && p.bone === 'head') || (body.collo && p.bone === 'neck') || (body.busto && p.bone === 'chest') || (body.bacino && p.bone === 'pelvis') || tolta(p)) return;
       add(p, bodyPal);
     });
-    (body.collo || []).concat(body.testa || []).forEach(function (p) { if (!tolta(p)) add(p, bodyPal); });
+    (body.bacino || []).concat(body.busto || [], body.collo || [], body.testa || []).forEach(function (p) { if (!tolta(p)) add(p, bodyPal); });
     SLOTS.forEach(function (s) { var g = GARMENTS[s] && GARMENTS[s][outfit[s]]; if (g) g.parts.forEach(function (p) { add(p, g.pal); }); });
     list.sort(function (a, b) { return a.layer - b.layer || a.seq - b.seq; });
     return (buildCache[key] = list);

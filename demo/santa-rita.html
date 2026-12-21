@@ -16,140 +16,179 @@
 
   /* il riquadro: 16:9, tutto il testo è in proporzione alla sua larghezza */
   .riquadro { position: relative; width: min(100%, calc((100vh - 64px) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; overflow: hidden;
-    container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .85), 0 0 0 1px rgba(201, 164, 90, .18); }
+  .riquadro::before, .riquadro::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; z-index: 4; pointer-events: none;
+    background: linear-gradient(to right, transparent, rgba(201, 164, 90, .42) 15%, rgba(201, 164, 90, .42) 85%, transparent); }
+  .riquadro::before { top: 13.33%; }
+  .riquadro::after { bottom: 20%; }
   .riquadro > * { font-size: 1.36cqw; }
   #scena { display: block; width: 100%; height: 100%; cursor: crosshair; font-size: initial; }
   .punto { fill: transparent; cursor: pointer; pointer-events: all; }
   .cond { font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; }
 
   /* banda in alto: 84 su 630 */
-  #su { position: absolute; left: 0; right: 0; top: 0; height: 13.33%; padding: .55em 1.1em .5em; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 1em; pointer-events: none; }
-  #nome { font: 600 1em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .04em; color: var(--ink); min-height: 1.3em; }
-  #tempo { display: flex; gap: 1em; align-items: center; font: 500 .84em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  #tempo .momento { color: #F3E7CF; }
-  #tempo .caselle { display: inline-flex; gap: .18em; margin-left: .4em; vertical-align: middle; }
-  #tempo .caselle i { width: .5em; height: .8em; border: 1px solid #5A6678; }
-  #tempo .caselle i.piena { background: var(--accent); border-color: var(--accent); }
-  #tempo .stati { color: var(--g1); text-transform: none; letter-spacing: .02em; }
-  .riga { grid-column: 1 / -1; align-self: end; margin: 0; max-width: 78%; font-weight: 500; font-size: 1.06em; line-height: 1.28; color: #F3F1EA; opacity: 0; transition: opacity .3s; }
+  #su { position: absolute; left: 0; right: 0; top: 0; height: 13.33%; padding: .55em 1.25em .45em; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 1em; pointer-events: none;
+    background: linear-gradient(to bottom, #090807, #050504); }
+  #nome { font: 400 1.12em 'IM Fell English SC', Georgia, serif; letter-spacing: .04em; color: #EEDFC2; min-height: 1.3em; }
+  #tempo { display: flex; gap: 1.1em; align-items: center; font: 400 .95em 'IM Fell English SC', Georgia, serif; letter-spacing: .06em; color: #A69A86; }
+  #tempo .momento { color: #F5E8CE; }
+  #tempo .nave { display: inline-flex; align-items: center; gap: .55em; }
+  #tempo .rotta { display: inline-flex; flex-direction: column; gap: .18em; }
+  #tempo .rotta-linea { position: relative; height: .75em; }
+  #tempo .veliero { position: absolute; top: -.15em; width: 1em; height: .9em; transform: translateX(-50%); color: #E8C580; transition: left .4s ease-out; }
+  #tempo .caselle { display: inline-flex; gap: .22em; align-items: center; }
+  #tempo .caselle i { width: .52em; height: .62em; border: 1px solid #6E6250; border-radius: .08em; background: rgba(201, 164, 90, .06); }
+  #tempo .caselle i.piena { background: linear-gradient(to bottom, #E09866, #C46F44); border-color: #E0A878; }
+  #tempo .stati { color: #E0AF54; font: italic .92em 'IM Fell English', Georgia, serif; letter-spacing: .01em; }
+  .riga { grid-column: 1 / -1; align-self: end; margin: 0; max-width: 82%; font-weight: 500; font-size: 1.06em; line-height: 1.28; color: #F6F2E8; opacity: 0; transition: opacity .3s; }
   .riga.su { opacity: 1; }
-  .riga.did { font-style: italic; font-weight: 400; color: #B9C2CE; }
-  .riga.pensa { font: italic 1.22em/1.25 'IM Fell English', Georgia, serif; color: #F3EEE2; }
-  .riga.nota { font-family: Georgia, 'Times New Roman', serif; color: #F3E7CF; }
+  .riga.did { font-style: italic; font-weight: 400; color: #C4CCDA; }
+  .riga.pensa { font: italic 1.24em/1.25 'IM Fell English', Georgia, serif; color: #F5EFE2; }
+  .riga.nota { font-family: 'IM Fell English', Georgia, serif; color: #F3E7CF; }
 
-  /* il dialogo: dentro la scena, in alto */
-  .dialogo { position: absolute; left: 7%; top: 16.5%; width: 60%; display: flex; align-items: stretch; gap: .9em; background: rgba(0, 0, 0, .9); padding: .7em .9em .7em .7em; }
+  /* il dialogo: scheda chiaroscuro con cornice oro-bronzo e ritratto ampio */
+  .dialogo { position: absolute; left: 5.5%; top: 15.5%; width: 65%; display: flex; align-items: stretch; gap: 1.05em;
+    background: linear-gradient(180deg, rgba(20, 14, 10, .96), rgba(9, 7, 5, .97));
+    border: 1px solid rgba(212, 174, 98, .58); border-radius: .22em;
+    box-shadow: 0 .6em 2em rgba(0, 0, 0, .86), inset 0 0 0 1px rgba(240, 214, 160, .14), inset 0 1px 0 rgba(255, 228, 170, .2);
+    padding: .75em 1em .75em .8em; }
   .dialogo[hidden] { display: none; }
-  .dialogo .ritratto { flex: 0 0 5.6em; height: 5.6em; overflow: hidden; }
-  .dialogo .ritratto svg { width: 100%; height: 100%; display: block; }
+  .dialogo .ritratto { flex: 0 0 7.4em; height: 7.4em; position: relative; overflow: hidden; border: 1.5px solid rgba(212, 174, 98, .78); border-radius: .14em;
+    box-shadow: 0 .22em .8em rgba(0, 0, 0, .72), 0 0 0 3px rgba(18, 13, 9, .9), 0 0 0 4px rgba(186, 146, 74, .35); }
+  .dialogo .ritratto::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 1em rgba(6, 4, 2, .62); }
+  .dialogo .ritratto svg, .dialogo .ritratto img { width: 100%; height: 100%; display: block; }
+  .dialogo .ritratto img { object-fit: cover; object-position: center 20%; }
   .dialogo .voce { width: 100%; height: 100%; display: grid; place-items: center; background: #1B2130; color: var(--muted); font-size: .8em; letter-spacing: .1em; text-transform: uppercase; }
   .dialogo .battuta { flex: 1; align-self: center; }
-  .dialogo .battuta b { display: block; font: 600 .82em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: .15em; }
-  .dialogo .battuta p { margin: 0; font-weight: 500; font-size: 1.06em; line-height: 1.3; }
-  .dialogo .avanti { align-self: center; width: 2em; height: 2em; border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 1.1em; opacity: .85; }
+  .dialogo .battuta b { display: block; font: 400 1.02em 'IM Fell English SC', Georgia, serif; letter-spacing: .08em; color: #D9A06C; margin-bottom: .15em; }
+  .dialogo .battuta p { margin: 0; font: 400 1.12em/1.32 'IM Fell English', Georgia, serif; color: #F5EFE2; }
+  .dialogo .avanti { align-self: center; width: 2em; height: 2em; border: 1.5px solid rgba(233, 223, 198, .65); color: #E9DFC6; border-radius: 50%; display: grid; place-items: center; font-size: 1.1em; opacity: .9; }
 
-  /* i gesti: tondi attorno al punto cliccato, e sopra il cartiglio che dice l'azione */
-  #gesti { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
+  /* i gesti: medaglioni in bronzo brunito e cartiglio in pergamena */
+  #gesti { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; z-index: 6; }
   #gesti[hidden] { display: none; }
   .g-fondo { position: absolute; inset: 0; }
   .g-gruppo { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: .55em; }
-  .cartiglio { margin: 0; max-width: 26em; padding: .4em 1em .45em; background: #E9DFC6; color: #2E2620; text-align: center; border-radius: .12em; box-shadow: 0 .3em .9em rgba(0, 0, 0, .55); line-height: 1.25; animation: esce .25s ease-out both; }
-  .cartiglio b { font-weight: 400; font-size: 1.08em; }
-  .cartiglio em { margin-left: .5em; font: .78em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
-  .cartiglio small { display: block; font-style: italic; font-size: .85em; color: #7A6E58; }
-  .rischio-testo { display: inline-flex; align-items: center; gap: .3em; margin-left: .6em; font: .85em 'IM Fell English SC', Georgia, serif; vertical-align: middle; }
+  .cartiglio { margin: 0; max-width: 26em; padding: .45em 1.05em .5em;
+    background: linear-gradient(to bottom, #EFE6CF, #E3D7BA); color: #2B231C; text-align: center;
+    border: 1px solid #B5A078; border-radius: .16em;
+    box-shadow: 0 .35em 1em rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(255, 250, 236, .45);
+    line-height: 1.25; animation: esce .25s ease-out both; }
+  .cartiglio b { font-weight: 400; font-size: 1.1em; }
+  .cartiglio em { margin-left: .5em; font: .78em 'IM Fell English SC', Georgia, serif; color: #7A6950; white-space: nowrap; }
+  .cartiglio small { display: block; font-style: italic; font-size: .86em; color: #705F48; }
+  .rischio-testo { display: inline-flex; align-items: center; gap: .3em; margin-left: .6em; font: .85em 'IM Fell English SC', Georgia, serif; vertical-align: middle; white-space: nowrap; }
   .rischio-testo .occhio { width: 1.7em; height: 1.05em; }
-  .rischio-testo.o0, .s-fila .rischio.o0 { color: #4A7655; } .rischio-testo.o1, .s-fila .rischio.o1 { color: #93661A; } .rischio-testo.o2, .s-fila .rischio.o2 { color: #9E3E2D; }
-  .g-tondi { display: flex; gap: .55em; }
-  .tondo { position: relative; width: 3.1em; height: 3.1em; padding: .6em; border-radius: 50%; background: rgba(14, 10, 7, .84); border: .1em solid rgba(233, 223, 198, .6); color: #E9DFC6; cursor: pointer; box-shadow: 0 .2em .6em rgba(0, 0, 0, .5); animation: tondo .3s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .rischio-testo.o0, .s-fila .rischio.o0 { color: #3E6B4A; } .rischio-testo.o1, .s-fila .rischio.o1 { color: #8C6016; } .rischio-testo.o2, .s-fila .rischio.o2 { color: #963626; }
+  .g-tondi { display: flex; gap: .6em; }
+  .tondo { position: relative; width: 3.15em; height: 3.15em; padding: .62em; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #261E18, #100C09);
+    border: .11em solid rgba(212, 186, 130, .75); color: #EFE5CC; cursor: pointer;
+    box-shadow: 0 .25em .75em rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 244, 214, .12);
+    transition: transform .15s ease, background .15s ease; animation: tondo .3s cubic-bezier(.2, 1.5, .4, 1) both; }
   .tondo svg { width: 100%; height: 100%; display: block; }
-  .tondo:hover, .tondo:focus-visible { background: #E9DFC6; color: #2E2620; border-color: #E9DFC6; outline: none; }
+  .tondo:hover, .tondo:focus-visible { background: #EFE6CF; color: #2B231C; border-color: #FFF4D6; transform: scale(1.06); outline: none; }
   .tondo.chiusa { opacity: .45; }
   @keyframes tondo { from { opacity: 0; transform: translateY(.8em) scale(.5); } to { opacity: 1; transform: none; } }
   .tondo .rischio { position: absolute; right: -.3em; bottom: -.25em; }
   .tondo .rischio .occhio { display: none; }
   .tondo .rischio.o0 { color: #8FC0A0; } .tondo .rischio.o1 { color: #E8C06A; } .tondo .rischio.o2 { color: #EE8E80; }
   .dadino { display: block; width: 1em; height: 1em; border-radius: .22em; background: #F2EBD8 radial-gradient(circle, #2B2622 0 20%, transparent 23%); box-shadow: 0 0 0 .12em currentColor; }
-  /* le scelte in fila sopra la scena: cartigli, uno per scelta */
-  #scelte { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; }
+
+  /* le scelte in fila sopra la scena */
+  #scelte { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; z-index: 6; }
   #scelte[hidden] { display: none; }
-  .s-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: rgba(0, 0, 0, .55); }
+  .s-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: rgba(4, 5, 8, .58); }
   #scelte.a-destra .s-velo { display: none; }
-  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .4em; padding: .3em; scrollbar-width: thin; scrollbar-color: rgba(233, 223, 198, .35) transparent; }
+  .s-fila { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: 52%; max-height: 62%; overflow: hidden auto; display: grid; gap: .42em; padding: .3em; scrollbar-width: thin; scrollbar-color: rgba(233, 223, 198, .35) transparent; }
   #scelte.a-destra .s-fila { left: auto; right: 3%; transform: none; width: 46%; }
-  .s-fila .capo { margin: 0; text-align: center; font: 1.2em 'IM Fell English SC', Georgia, serif; color: #E9DFC6; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
-  .s-fila ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
-  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .45em .85em; background: #E9DFC6; color: #2E2620; border: 0; border-radius: .12em; box-shadow: 0 .25em .7em rgba(0, 0, 0, .5); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: appare .3s ease-out both; }
+  .s-fila .capo { margin: 0; text-align: center; font: 1.24em 'IM Fell English SC', Georgia, serif; color: #EFE5CC; text-shadow: 0 0 .45em #000, 0 0 .18em #000; }
+  .s-fila ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .42em; }
+  .s-fila li button, .s-fila li.chiusa { width: 100%; display: flex; align-items: center; gap: .75em; text-align: left; padding: .48em .88em;
+    background: linear-gradient(to bottom, #EFE6CF, #E4D8BB); color: #2C231C; border: 1px solid #B5A078; border-radius: .16em;
+    box-shadow: 0 .28em .75em rgba(0, 0, 0, .55); cursor: pointer; font: 1.05em/1.25 'IM Fell English', Georgia, serif; animation: appare .3s ease-out both; }
   @keyframes appare { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
-  .s-fila li:nth-child(odd) button { rotate: -.35deg; } .s-fila li:nth-child(even) button { rotate: .3deg; }
-  .s-fila li button:hover, .s-fila li button:focus-visible { background: #FFF6E0; outline: none; box-shadow: 0 0 0 .12em #8E3B2E, 0 .25em .7em rgba(0, 0, 0, .5); }
-  .s-fila li.chiusa { opacity: .6; cursor: default; }
+  .s-fila li:nth-child(odd) button { rotate: -.3deg; } .s-fila li:nth-child(even) button { rotate: .25deg; }
+  .s-fila li button:hover, .s-fila li button:focus-visible { background: #FFF8E6; outline: none; box-shadow: 0 0 0 .12em #8E3B2E, 0 .28em .75em rgba(0, 0, 0, .55); }
+  .s-fila li.chiusa { opacity: .62; cursor: default; }
   .g-icona { flex: none; width: 1.6em; height: 1.6em; color: #5A4E40; }
   .g-icona svg { width: 100%; height: 100%; display: block; }
   .s-fila .t { flex: 1; }
-  .s-fila .t em { margin-left: .5em; font: .75em 'IM Fell English SC', Georgia, serif; color: #7A6E58; }
-  .s-fila .t small { display: block; font-style: italic; font-size: .82em; color: #7A6E58; }
+  .s-fila .t em { margin-left: .5em; font: .76em 'IM Fell English SC', Georgia, serif; color: #7A6950; white-space: nowrap; }
+  .s-fila .t small { display: block; font-style: italic; font-size: .84em; color: #705F48; }
   .s-fila .rischio { flex: none; display: inline-flex; align-items: center; gap: .35em; }
   .s-fila .rischio .occhio { width: 1.8em; height: 1.1em; }
-  .s-fila .via { justify-self: center; margin-top: .2em; background: rgba(14, 10, 7, .75); border: 1px solid rgba(233, 223, 198, .45); color: #E9DFC6; padding: .3em 1.1em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .12em; }
-  .s-fila .via:hover, .s-fila .via:focus-visible { border-color: #E9DFC6; outline: none; }
-  .confronto { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; padding: .5em .85em; background: rgba(14, 10, 7, .82); color: #E9DFC6; border-radius: .12em; }
+  .s-fila .via { justify-self: center; margin-top: .25em; background: rgba(16, 12, 9, .85); border: 1px solid rgba(201, 164, 90, .55); color: #EFE5CC; padding: .34em 1.2em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .15em; }
+  .s-fila .via:hover, .s-fila .via:focus-visible { border-color: #EFE5CC; background: rgba(34, 24, 18, .92); outline: none; }
+  .confronto { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; padding: .52em .88em; background: rgba(14, 10, 7, .88); border: 1px solid rgba(201, 164, 90, .38); color: #E9DFC6; border-radius: .16em; }
   .confronto > b { font: 400 1.1em 'IM Fell English SC', Georgia, serif; }
   .confronto > span { font-style: italic; color: #CBBB95; }
   .confronto .vista { margin: 0 0 0 auto; }
   .allarme { flex-basis: 100%; margin: 0; font-style: italic; color: #F2B8AC; }
+
   /* la lettura: una scena senza luogo */
-  #lettura { position: absolute; left: 3%; top: 15.5%; width: 40%; max-height: 62%; overflow: auto; background: rgba(6, 8, 13, .86); padding: .8em 1.1em; }
+  #lettura { position: absolute; left: 3%; top: 15.5%; width: 41%; max-height: 62%; overflow: auto;
+    background: rgba(8, 10, 14, .9); border: 1px solid rgba(201, 164, 90, .32); border-radius: .18em; padding: .9em 1.2em; }
   #lettura[hidden] { display: none; }
-  #lettura .sopra { margin: 0; font: 500 .76em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-  #lettura h2 { margin: .1em 0 .4em; font: 600 1.3em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; }
-  #lettura p { margin: 0 0 .6em; line-height: 1.42; }
-  #lettura .avvertenza { font-size: .8em; color: var(--muted); border-top: 1px solid rgba(229, 233, 239, .16); padding-top: .4em; }
+  #lettura .sopra { margin: 0; font: 400 .88em 'IM Fell English SC', Georgia, serif; letter-spacing: .1em; color: #A69A86; }
+  #lettura h2 { margin: .15em 0 .45em; font: 400 1.45em 'IM Fell English SC', Georgia, serif; letter-spacing: .03em; color: #F5E8CE; }
+  #lettura p { margin: 0 0 .6em; line-height: 1.44; }
+  #lettura .avvertenza { font-size: .82em; color: var(--muted); border-top: 1px solid rgba(201, 164, 90, .2); padding-top: .45em; }
 
   /* il velo copre solo la scena */
-  #velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 3; }
   #velo.su { opacity: 1; }
 
   /* banda in basso: 126 su 630 */
-  #giu { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 1.2em; padding: 0 1.1em; }
-  #cose { display: flex; gap: .5em; align-items: center; }
-  .cosa { position: relative; width: 4.2em; height: 4.2em; padding: .25em; background: none; border: 1px solid transparent; cursor: pointer; }
-  .cosa:hover, .cosa:focus-visible { border-color: rgba(229, 233, 239, .4); outline: none; }
+  #giu { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 1.1em; padding: 0 1.25em;
+    background: linear-gradient(to top, #090807, #050504); }
+  #cose { display: flex; gap: .52em; align-items: center; }
+  .cosa { position: relative; width: 4.35em; height: 4.35em; padding: .28em;
+    background: radial-gradient(circle at 50% 45%, rgba(36, 29, 22, .65), rgba(14, 11, 8, .75));
+    border: 1px solid rgba(201, 164, 90, .22); border-radius: .24em; cursor: pointer;
+    transition: border-color .15s, transform .15s; }
+  .cosa:hover, .cosa:focus-visible { border-color: rgba(233, 200, 130, .75); transform: translateY(-.12em); outline: none; }
   .cosa svg { width: 100%; height: 100%; display: block; }
-  .cosa b { position: absolute; right: .1em; bottom: 0; font: 600 .8em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; color: #F3E7CF; }
+  .cosa b { position: absolute; right: .18em; bottom: .12em; padding: 0 .28em; border-radius: .16em;
+    background: rgba(16, 12, 9, .88); border: 1px solid rgba(201, 164, 90, .45);
+    font: 400 .78em/1.25 'IM Fell English SC', Georgia, serif; color: #F5E8CE; }
   @keyframes entra { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
   #tasti { display: flex; flex-direction: column; gap: .35em; }
   #tasti button[hidden] { display: none; }
-  #tasti button { font: 1.05em 'IM Fell English SC', Georgia, serif !important; letter-spacing: 0 !important; text-transform: none !important; }
-  #tasti button, .secondo { background: none; border: 1px solid rgba(229, 233, 239, .28); padding: .32em .9em; cursor: pointer;
-    font: 500 .82em 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-  #tasti button:hover, #tasti button:focus-visible, .secondo:hover { border-color: var(--accent); color: var(--accent); outline: none; }
+  #tasti button { font: 1.08em 'IM Fell English SC', Georgia, serif !important; letter-spacing: .02em !important; text-transform: none !important;
+    background: rgba(24, 19, 14, .85); border: 1px solid rgba(201, 164, 90, .45); border-radius: .15em; padding: .35em 1.05em; color: #EFE5CC; }
+  #tasti button, .secondo { cursor: pointer; }
+  #tasti button:hover, #tasti button:focus-visible, .secondo:hover { border-color: #E8C580; color: #FFF4D6; outline: none; }
 
-  /* la prova: sopra la scena, che si abbassa ma resta visibile; i pulsanti stanno nella banda in basso */
-  #prova { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; color: #EDE3CC; pointer-events: none; }
+  /* la prova: sopra la scena, che si abbassa ma resta visibile */
+  #prova { position: absolute; inset: 0; font-family: 'IM Fell English', Georgia, serif; color: #EDE3CC; pointer-events: none; z-index: 8; }
   #prova[hidden], #prova [hidden] { display: none; }
   #prova button { pointer-events: auto; }
-  .p-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .58) 55%, rgba(0, 0, 0, .42)); transition: opacity .6s; }
-  #prova.tiro .p-velo { opacity: .9; }
-  #prova.esito .p-velo { opacity: .85; }
+  .p-velo { position: absolute; left: 0; right: 0; top: 13.33%; height: 66.67%; background: linear-gradient(rgba(4, 3, 2, .74), rgba(4, 3, 2, .62) 55%, rgba(4, 3, 2, .46)); transition: opacity .6s; }
+  #prova.tiro .p-velo { opacity: .92; }
+  #prova.esito .p-velo { opacity: .88; }
   .in-prova #lettura { visibility: hidden; }
-  .p-dubbio { position: absolute; inset: 0; text-shadow: 0 0 .5em #000, 0 0 .15em #000; }
+  .p-dubbio { position: absolute; inset: 0; text-shadow: 0 0 .5em #000, 0 0 .18em #000; }
   .p-azione, .p-col, .p-poste { transition: opacity .35s; }
   #prova.tiro .p-azione, #prova.tiro .p-col, #prova.tiro .p-poste { opacity: 0; }
-  .p-azione { position: absolute; left: 28%; right: 28%; top: 15.6%; margin: 0; text-align: center; font: 1.3em/1.2 'IM Fell English SC', Georgia, serif; }
-  .p-meta { position: absolute; left: 50%; top: 23%; transform: translateX(-50%); text-align: center; }
-  .p-meta span { display: block; margin-top: .2em; font-style: italic; font-size: .92em; color: #CBBB95; }
+  .p-azione { position: absolute; left: 18%; right: 18%; top: 14.4%; margin: 0; text-align: center; font: 1.18em/1.18 'IM Fell English SC', Georgia, serif; color: #F5E8CE; }
+  .p-meta { position: absolute; left: 50%; top: 25.5%; transform: translateX(-50%); text-align: center; }
+  .p-meta span { display: block; margin-top: .22em; font-style: italic; font-size: .92em; color: #CBBB95; }
   #prova.esito .p-meta span { visibility: hidden; }
-  .anello { width: 5em; height: 5em; margin: 0 auto; border: .14em solid #EDE3CC; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .4); transition: background .4s, border-color .4s, color .4s; }
-  .anello b { font: 2.8em/1 'IM Fell English', Georgia, serif; font-weight: 400; }
+  .anello { width: 5em; height: 5em; margin: 0 auto; border: .15em solid #D9C8A2; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle, rgba(20, 16, 12, .72), rgba(6, 5, 4, .85));
+    box-shadow: 0 0 0 .2em rgba(201, 164, 90, .2), inset 0 0 0 .15em rgba(201, 164, 90, .22), 0 .4em 1.2em rgba(0, 0, 0, .6);
+    transition: background .4s, border-color .4s, color .4s, box-shadow .4s; }
+  .anello b { font: 2.75em/1 'IM Fell English', Georgia, serif; font-weight: 400; }
   .anello.sicuro b { font-size: 2.2em; }
-  .anello.f-pieno, .anello.f-riesci { border-color: #A9D49A; color: #C9E8BC; background: rgba(40, 70, 40, .55); }
-  .anello.f-quasi { border-color: #EAC46E; color: #F3DA9E; background: rgba(80, 60, 20, .55); }
-  .anello.f-non { border-color: #EE8E80; color: #F5B7AC; background: rgba(80, 30, 25, .55); }
-  .p-col { position: absolute; top: 23%; width: 29%; }
-  .p-col.sx { left: 3.5%; } .p-col.dx { right: 3.5%; text-align: right; }
-  .p-col h4 { margin: 0 0 .15em; font: 1em 'IM Fell English SC', Georgia, serif; color: #CBBB95; }
-  .p-col ul { list-style: none; margin: 0 0 .7em; padding: 0; display: grid; gap: .2em; }
+  .anello.f-pieno, .anello.f-riesci { border-color: #A9D49A; color: #C9E8BC; background: rgba(40, 70, 40, .65); box-shadow: 0 0 1.2em rgba(110, 156, 98, .45); }
+  .anello.f-quasi { border-color: #EAC46E; color: #F3DA9E; background: rgba(80, 60, 20, .65); box-shadow: 0 0 1.2em rgba(201, 151, 58, .45); }
+  .anello.f-non { border-color: #EE8E80; color: #F5B7AC; background: rgba(80, 30, 25, .65); box-shadow: 0 0 1.2em rgba(168, 72, 60, .45); }
+  .p-col { position: absolute; top: 24.5%; width: 28%; }
+  .p-col.sx { left: 4%; } .p-col.dx { right: 4%; text-align: right; }
+  .p-col h4 { margin: 0 0 .18em; font: 1em 'IM Fell English SC', Georgia, serif; color: #D2B888; }
+  .p-col ul { list-style: none; margin: 0 0 .7em; padding: 0; display: grid; gap: .22em; }
   .p-col li { line-height: 1.25; }
   .p-col small { font-style: italic; color: #CBBB95; font-size: .88em; }
   .p-col p { margin: 0; font-size: .88em; font-style: italic; color: #CBBB95; }
@@ -161,59 +200,73 @@
   .occhio { width: 2.9em; height: 1.8em; overflow: visible; }
   .vista b { font: 1.15em 'IM Fell English SC', Georgia, serif; font-weight: 400; }
   .vista.o0 { color: #9CCBA9; } .vista.o1 { color: #E8C06A; } .vista.o2 { color: #EE8E80; }
-  .p-poste { position: absolute; left: 27%; right: 27%; top: 60%; text-align: center; }
+  .p-poste { position: absolute; left: 26%; right: 26%; top: 61%; text-align: center; }
   .p-poste p { margin: 0 0 .25em; line-height: 1.3; }
   .p-poste p > span { font: .88em 'IM Fell English SC', Georgia, serif; color: #CBBB95; margin-right: .5em; }
   .p-poste em { font-style: italic; }
   .p-poste .male { color: #F2B8AC; }
   .p-poste .avverti { font-style: italic; font-size: .9em; color: #CBBB95; }
-  .fasce { display: flex; height: 2.3em; margin: 0 0 .5em; border-radius: .2em; overflow: hidden; text-shadow: none; }
+  .fasce { display: flex; height: 2.3em; margin: 0 0 .5em; border-radius: .2em; overflow: hidden; text-shadow: none; border: 1px solid rgba(233, 223, 198, .25); }
   .fasce span { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; }
   .fasce b { font: 600 .9em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; }
   .fasce i { font-style: normal; font: 500 .56em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
   .fasce .f-pieno { background: var(--pieno); } .fasce .f-riesci { background: var(--riesci); } .fasce .f-quasi { background: var(--quasi); } .fasce .f-non { background: var(--non); }
-  /* i dadi: veri cubi, in prospettiva, sul pavimento della scena */
+
+  /* i dadi: cubi d'osso invecchiato in prospettiva */
   .tavolo { position: absolute; left: 50%; top: 66%; width: 0; height: 0; perspective: 38em; }
   .dado3 { position: absolute; left: -2em; top: -2em; width: 4em; height: 4em; transform-style: preserve-3d; }
   .cubo { position: absolute; inset: 0; transform-style: preserve-3d; }
-  .faccia { position: absolute; inset: 0; background: #F2EBD8; border-radius: .6em; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: .6em; gap: .15em; backface-visibility: hidden;
-    box-shadow: inset 0 0 0 .09em #CDBF9C, inset 0 -.3em .5em rgba(110, 90, 50, .28); }
+  .faccia { position: absolute; inset: 0; background: radial-gradient(circle at 32% 28%, #FAF4E3, #E6D8B8); border-radius: .6em; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: .6em; gap: .15em; backface-visibility: hidden;
+    box-shadow: inset 0 0 0 .09em #C5B288, inset 0 -.32em .55em rgba(96, 74, 38, .34); }
   .faccia i { border-radius: 50%; }
-  .faccia i.p { background: #2B2622; }
-  .ombra { position: absolute; left: -2.3em; top: 1.5em; width: 4.6em; height: 1.1em; border-radius: 50%; background: rgba(0, 0, 0, .6); filter: blur(.28em); }
-  .somma { position: absolute; left: 25%; right: 25%; top: 72.5%; margin: 0; text-align: center; font: 600 1.15em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; letter-spacing: .05em; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
+  .faccia i.p { background: radial-gradient(circle at 40% 35%, #3C322A, #1B1612); box-shadow: inset 0 .06em .12em rgba(0, 0, 0, .65); }
+  .ombra { position: absolute; left: -2.3em; top: 1.5em; width: 4.6em; height: 1.1em; border-radius: 50%; background: rgba(0, 0, 0, .62); filter: blur(.28em); }
+  .somma { position: absolute; left: 25%; right: 25%; top: 72.5%; margin: 0; text-align: center; font: 400 1.2em 'IM Fell English SC', Georgia, serif; letter-spacing: .04em; text-shadow: 0 0 .4em #000, 0 0 .15em #000; }
   .somma b { font-size: 1.3em; }
-  /* l'esito: un timbro grande, e sotto quanto ti hanno visto */
   .p-esito { position: absolute; left: 25%; right: 25%; top: 40.5%; display: grid; justify-items: center; gap: .35em; text-shadow: 0 0 .5em #000; }
-  .timbro { font: 3.1em/1 'IM Fell English SC', Georgia, serif; padding: .1em .45em .14em; border: .07em solid currentColor; background: rgba(8, 6, 4, .6); transform: rotate(-4deg); text-shadow: none; animation: timbra .32s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .timbro { font: 3.1em/1 'IM Fell English SC', Georgia, serif; padding: .12em .48em .16em; border: .07em double currentColor; background: rgba(8, 6, 4, .78); transform: rotate(-4deg); text-shadow: none; box-shadow: 0 .35em 1em rgba(0, 0, 0, .6); animation: timbra .32s cubic-bezier(.2, 1.6, .4, 1) both; }
   .timbro.f-pieno { color: #9ED8B0; } .timbro.f-riesci { color: #BEDCA2; } .timbro.f-quasi { color: #EAC46E; } .timbro.f-non { color: #EE8E80; }
   .p-esito .vista { animation: entra .4s .3s both; }
   @keyframes timbra { from { opacity: 0; transform: rotate(-4deg) scale(2.3); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
-  /* i pulsanti, nella banda in basso: coprono l'inventario finché la prova è aperta */
-  .p-azioni { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: #000; display: flex; gap: .6em; align-items: center; justify-content: center; padding: 0 1.1em; }
-  #tira { padding: .42em 1.5em; background: #EDE3CC; color: #2B2622; border: 0; border-radius: .15em; font: 1.15em 'IM Fell English SC', Georgia, serif; cursor: pointer; }
-  #tira:hover, #tira:focus-visible { background: #FFF8E6; outline: none; box-shadow: 0 0 0 .15em rgba(237, 227, 204, .35); }
-  #prova .secondo { font: 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: 0; text-transform: none; color: #EDE3CC; border: 1px solid rgba(237, 227, 204, .35); border-radius: .15em; padding: .35em 1em; background: none; cursor: pointer; }
+  .p-azioni { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(to top, #090807, #050504); display: flex; gap: .65em; align-items: center; justify-content: center; padding: 0 1.25em; }
+  #tira { padding: .42em 1.55em; background: linear-gradient(to bottom, #F4ECD6, #DDD0B0); color: #2B231C; border: 1px solid #C9A45A; border-radius: .16em; font: 1.15em 'IM Fell English SC', Georgia, serif; cursor: pointer; box-shadow: 0 .2em .7em rgba(0, 0, 0, .5); }
+  #tira:hover, #tira:focus-visible { background: #FFF8E6; outline: none; box-shadow: 0 0 0 .16em rgba(233, 200, 130, .4); }
+  #prova .secondo { font: 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: 0; text-transform: none; color: #EDE3CC; border: 1px solid rgba(201, 164, 90, .42); border-radius: .15em; padding: .35em 1em; background: rgba(24, 18, 13, .6); cursor: pointer; }
   #prova .secondo:hover, #prova .secondo:focus-visible { border-color: #EDE3CC; outline: none; }
-  #prova .secondo.piccolo { position: absolute; right: 1.1em; font-size: .9em; color: #CBBB95; }
+  #prova .secondo.piccolo { position: absolute; right: 1.25em; font-size: .9em; color: #CBBB95; }
   .chi { display: flex; gap: .3em; margin-right: 1.2em; }
-  .chi button { background: none; border: 1px solid rgba(237, 227, 204, .35); color: #EDE3CC; padding: .35em .8em; font: .98em 'IM Fell English', Georgia, serif; cursor: pointer; }
+  .chi button { background: rgba(20, 15, 11, .7); border: 1px solid rgba(201, 164, 90, .4); color: #EDE3CC; padding: .35em .8em; font: .98em 'IM Fell English', Georgia, serif; cursor: pointer; }
   .chi button.attivo { background: #EDE3CC; color: #2B2622; }
   .chi button:disabled { opacity: .4; cursor: default; }
 
-  /* il diario: un libro aperto sopra tutto, scritto a mano dal protagonista */
-  #diario { position: absolute; inset: 0; background: rgba(14, 10, 7, .94); font-family: 'IM Fell English', Georgia, serif; color: #2E2620; }
+  /* il diario: vero registro seicentesco rilegato in pelle con angolari e cucitura */
+  #diario { position: absolute; inset: 0; background: rgba(8, 6, 4, .97); font-family: 'IM Fell English', Georgia, serif; color: #2E2620; z-index: 20; }
   #diario[hidden] { display: none; }
-  .libro { position: absolute; left: 7%; right: 12%; top: 8%; bottom: 7%; display: grid; grid-template-columns: 1fr 1fr; perspective: 140em; animation: apre .35s ease-out both; }
+  .libro { position: absolute; left: 7%; right: 12%; top: 8%; bottom: 7%; display: grid; grid-template-columns: 1fr 1fr; perspective: 140em;
+    padding: .55em .65em; background: linear-gradient(135deg, #3D2415, #29170D);
+    border: .12em solid #5A3B26; border-radius: .5em;
+    box-shadow: 0 .8em 2.4em rgba(0, 0, 0, .85), inset 0 0 0 1px rgba(201, 164, 90, .35);
+    animation: apre .35s ease-out both; }
+  .libro::before, .libro::after { content: ''; position: absolute; width: 1.6em; height: 1.6em; pointer-events: none; z-index: 3; }
+  .libro::before { left: -.05em; top: -.05em; border-top: .22em solid #B8934A; border-left: .22em solid #B8934A; border-top-left-radius: .45em; }
+  .libro::after { right: -.05em; bottom: -.05em; border-bottom: .22em solid #B8934A; border-right: .22em solid #B8934A; border-bottom-right-radius: .45em; }
   @keyframes apre { from { opacity: 0; transform: translateY(1.5em) scale(.97); } to { opacity: 1; transform: none; } }
-  .pagina { overflow: hidden auto; padding: 1.7em 2.1em 1.5em; scrollbar-width: thin; scrollbar-color: #B9AA86 transparent; }
-  .pagina.sx { border-radius: .4em 0 0 .4em; background: linear-gradient(to left, #C9BA96, #E9DFC6 8%); box-shadow: -.4em .6em 1.4em rgba(0, 0, 0, .55); }
-  .pagina.dx { border-radius: 0 .4em .4em 0; background: linear-gradient(to right, #C9BA96, #E9DFC6 8%); box-shadow: .4em .6em 1.4em rgba(0, 0, 0, .55); }
-  .pagina h4 { margin: 0 0 .45em; font: 400 1.3em 'IM Fell English SC', Georgia, serif; color: #8E3B2E; }
-  .pagina * + h4 { margin-top: 1.1em; }
-  .pagina ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
-  .pagina li, .pagina p { margin: 0; font-style: italic; font-size: 1.1em; line-height: 1.3; }
-  .pagina p + p { margin-top: .3em; }
+  .pagina { overflow: hidden auto; padding: 1.7em 2.1em 1.5em; scrollbar-width: thin; scrollbar-color: #B9AA86 transparent; position: relative; }
+  .pagina.sx { border-radius: .32em 0 0 .32em;
+    background: linear-gradient(to left, #C2B088, #E6DABC 5%, #EFE6CD 35%, #EAE0C4 92%, #D4C39C);
+    box-shadow: -.35em .35em .9em rgba(0, 0, 0, .45), -.22em 0 0 #D8C8A4, -.38em 0 0 #C3B18A; }
+  .pagina.dx { border-radius: 0 .32em .32em 0;
+    background: linear-gradient(to right, #C2B088, #E6DABC 5%, #EFE6CD 35%, #EAE0C4 92%, #D4C39C);
+    box-shadow: .35em .35em .9em rgba(0, 0, 0, .45), .22em 0 0 #D8C8A4, .38em 0 0 #C3B18A; }
+  .cucitura { position: absolute; left: 50%; top: .55em; bottom: .55em; width: 2px; transform: translateX(-50%); pointer-events: none; z-index: 2;
+    background: repeating-linear-gradient(to bottom, #6B5038 0 .45em, transparent .45em .9em); opacity: .5; }
+  .nastro { position: absolute; left: 49.4%; bottom: -2.2em; width: .75em; height: 3.1em; background: linear-gradient(to bottom, #7A2A22, #98362C);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); box-shadow: 0 .2em .5em rgba(0, 0, 0, .55); pointer-events: none; }
+  .pagina h4 { margin: 0 0 .5em; padding-bottom: .16em; border-bottom: 1.5px double rgba(142, 59, 46, .42); font: 400 1.32em 'IM Fell English SC', Georgia, serif; color: #8E3B2E; }
+  .pagina * + h4 { margin-top: 1.15em; }
+  .pagina ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .52em; }
+  .pagina li, .pagina p { margin: 0; font-style: italic; font-size: 1.1em; line-height: 1.32; }
+  .pagina p + p { margin-top: .32em; }
   .pagina small { font-size: .76em; color: #7A6E58; }
   .notizie .n-verificata { text-decoration: underline; text-decoration-color: #4F6E4A; text-decoration-thickness: .08em; text-underline-offset: .2em; }
   .notizie .n-smentita { color: #A39780; text-decoration: line-through; text-decoration-color: #A0523F; }
@@ -221,9 +274,10 @@
   .notizie small, li.dubbio small { white-space: nowrap; }
   li.dubbio { color: #6E624F; }
   .pagina .parole { font: 400 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: .12em; }
-  .gente li { display: flex; gap: .8em; align-items: center; }
-  .volto { flex: none; width: 4.4em; height: 4.4em; border-radius: 50%; overflow: hidden; border: .1em solid #7A6E58; filter: sepia(.5) contrast(.95); }
-  .volto svg { width: 100%; height: 100%; display: block; }
+  .gente li { display: flex; gap: .85em; align-items: center; }
+  .volto { flex: none; width: 4.5em; height: 4.5em; border-radius: 50%; overflow: hidden; border: .14em solid #8B6E4A; box-shadow: 0 0 0 .08em #D6C39A, 0 .18em .45em rgba(0, 0, 0, .28); filter: sepia(.42) contrast(.98); }
+  .volto svg, .volto img { width: 100%; height: 100%; display: block; }
+  .volto img { object-fit: cover; object-position: center 20%; }
   .vuoto-volto { background: #D8CBA8; }
   .gente b, .tratti b { display: block; font: 400 1em 'IM Fell English SC', Georgia, serif; color: #3E3228; }
   .tratti b { display: inline; }
@@ -234,39 +288,47 @@
   .pagina .note li { font-size: 1em; }
   .note small { display: inline-block; min-width: 3.6em; font: 400 .8em 'IM Fell English SC', Georgia, serif; }
   .pagina .vuoto { color: #8A7E68; }
-  .segni { position: absolute; left: 88%; top: 13%; display: grid; gap: .35em; justify-items: start; }
-  .segni button { padding: .45em 1em .45em .8em; border: 0; border-radius: 0 .25em .25em 0; background: #5A4E40; color: #E9DFC6; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; box-shadow: .2em .2em .5em rgba(0, 0, 0, .4); }
-  .segni button.qui { background: #8E3B2E; padding-right: 1.4em; }
-  .segni button:hover, .segni button:focus-visible { background: #74372A; outline: none; }
-  #diario .chiudi { position: absolute; right: 2.2%; top: 2.4%; background: none; border: 1px solid rgba(233, 223, 198, .4); color: #E9DFC6; padding: .3em .9em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .15em; }
-  #diario .chiudi:hover, #diario .chiudi:focus-visible { border-color: #E9DFC6; outline: none; }
-  .gira { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; background: linear-gradient(to right, #C9BA96, #E9DFC6 25%); border-radius: 0 .4em .4em 0; backface-visibility: hidden; pointer-events: none; animation: gira .45s ease-in both; }
-  .gira.g-indietro { left: 0; transform-origin: right center; background: linear-gradient(to left, #C9BA96, #E9DFC6 25%); border-radius: .4em 0 0 .4em; animation-name: giraIndietro; }
+  .segni { position: absolute; left: 88%; top: 13%; display: grid; gap: .4em; justify-items: start; z-index: 2; }
+  .segni button { padding: .48em 1.35em .48em .85em; border: 0; background: #5A4A3A; color: #EFE5CC; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); box-shadow: .25em .25em .6em rgba(0, 0, 0, .5); transition: padding-right .15s, background .15s; }
+  .segni button.qui { background: #8E3B2E; padding-right: 1.85em; }
+  .segni button:hover, .segni button:focus-visible { background: #74372A; padding-right: 1.75em; outline: none; }
+  #diario .chiudi { position: absolute; right: 2.2%; top: 2.4%; background: rgba(24, 18, 13, .88); border: 1px solid rgba(201, 164, 90, .5); color: #EFE5CC; padding: .34em 1.05em; font: 1em 'IM Fell English SC', Georgia, serif; cursor: pointer; border-radius: .15em; }
+  #diario .chiudi:hover, #diario .chiudi:focus-visible { border-color: #EFE5CC; outline: none; }
+  .gira { position: absolute; top: .55em; bottom: .55em; left: 50%; width: calc(50% - .65em); transform-origin: left center; background: linear-gradient(to right, #C9BA96, #EFE6CD 25%); border-radius: 0 .32em .32em 0; backface-visibility: hidden; pointer-events: none; animation: gira .45s ease-in both; z-index: 4; }
+  .gira.g-indietro { left: .65em; transform-origin: right center; background: linear-gradient(to left, #C9BA96, #EFE6CD 25%); border-radius: .32em 0 0 .32em; animation-name: giraIndietro; }
   @keyframes gira { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
   @keyframes giraIndietro { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+
   /* il diario nella banda in basso, e i bigliettini che ne escono */
-  .diario-icona { width: 4.4em; height: 4.4em; padding: .2em; background: none; border: 1px solid transparent; cursor: pointer; }
+  .diario-icona { width: 4.55em; height: 4.55em; padding: .22em;
+    background: radial-gradient(circle at 50% 45%, rgba(42, 30, 20, .72), rgba(14, 11, 8, .8));
+    border: 1px solid rgba(201, 164, 90, .32); border-radius: .24em; cursor: pointer; transition: border-color .15s, transform .15s; }
   .diario-icona svg { width: 100%; height: 100%; display: block; }
-  .diario-icona:hover, .diario-icona:focus-visible { border-color: rgba(229, 233, 239, .4); outline: none; }
+  .diario-icona:hover, .diario-icona:focus-visible { border-color: #E8C580; transform: translateY(-.12em); outline: none; }
   .diario-icona.scrive { animation: scrive .5s ease-out; }
   @keyframes scrive { 30% { transform: translateY(-.35em) rotate(-6deg); } 65% { transform: translateY(0) rotate(3deg); } }
-  #biglietti { position: absolute; left: 1.3em; bottom: 19%; width: 46%; display: flex; flex-direction: column; align-items: flex-start; gap: .35em; pointer-events: none; }
-  .biglietto { margin: 0; max-width: 100%; padding: .35em .85em .4em; background: #E9DFC6; color: #2E2620; font: italic 1.02em/1.25 'IM Fell English', Georgia, serif; border-radius: .12em; box-shadow: 0 .3em .8em rgba(0, 0, 0, .5); transform-origin: left bottom; animation: esce .4s cubic-bezier(.2, 1.3, .4, 1) both; }
-  .biglietto:nth-child(odd) { rotate: -1.2deg; } .biglietto:nth-child(even) { rotate: .8deg; }
-  .biglietto.ferita, .biglietto.scadenza, .biglietto.traccia, .biglietto.mondo { border-left: .25em solid #8E3B2E; }
-  .biglietto.notizia { border-left: .25em solid #4F6E4A; }
+  #biglietti { position: absolute; left: 1.3em; bottom: 21%; width: 46%; display: flex; flex-direction: column; align-items: flex-start; gap: .38em; pointer-events: none; z-index: 5; }
+  .biglietto { margin: 0; max-width: 100%; padding: .38em .9em .42em;
+    background: linear-gradient(to bottom, #EFE6CF, #E3D7BA); color: #2E241C; font: italic 1.02em/1.25 'IM Fell English', Georgia, serif;
+    border: 1px solid #B5A078; border-radius: .14em; box-shadow: 0 .3em .85em rgba(0, 0, 0, .58); transform-origin: left bottom; animation: esce .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+  .biglietto:nth-child(odd) { rotate: -1.1deg; } .biglietto:nth-child(even) { rotate: .75deg; }
+  .biglietto.ferita, .biglietto.scadenza, .biglietto.traccia, .biglietto.mondo { border-left: .28em solid #8E3B2E; }
+  .biglietto.notizia { border-left: .28em solid #4F6E4A; }
   .biglietto.via { animation: rientra .45s ease-in both; }
   @keyframes esce { from { opacity: 0; transform: translateY(2.5em) scale(.4); } to { opacity: 1; transform: none; } }
   @keyframes rientra { to { opacity: 0; transform: translateY(3em) scale(.3); } }
 
   /* i cartelli: titoli e finali */
-  #cartello { position: absolute; inset: 0; background: #000; display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity .7s; padding: 6%; overflow: auto; }
+  #cartello { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, #14100C, #030303 78%); display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity .7s; padding: 6%; overflow: auto; z-index: 25; }
   #cartello[hidden] { display: none; }
   #cartello.su { opacity: 1; }
-  #cartello h2 { margin: 0 0 .4em; font: 400 2.8em 'IM Fell English SC', Georgia, serif; color: #F3E7CF; }
-  #cartello .testo { max-width: 40em; margin: 0 auto; color: #D8D0BE; font: italic 1.2em/1.45 'IM Fell English', Georgia, serif; }
+  #cartello h2 { margin: .25em 0 .4em; font: 400 2.9em 'IM Fell English SC', Georgia, serif; color: #F5E8CE; text-shadow: 0 .06em .25em rgba(0, 0, 0, .8); }
+  #cartello .fregio { display: block; width: 14em; height: 1px; margin: 0 auto; background: linear-gradient(to right, transparent, rgba(201, 164, 90, .75), transparent); }
+  #cartello .testo { max-width: 40em; margin: .8em auto 0; color: #DCD3BE; font: italic 1.22em/1.48 'IM Fell English', Georgia, serif; }
   #cartello .testo p { margin: 0 0 .6em; }
-  #cartello button { margin-top: 1.2em; background: #EDE3CC; color: #2B2622; border: 0; border-radius: .15em; padding: .45em 1.5em; cursor: pointer; font: 1.15em 'IM Fell English SC', Georgia, serif; }
+  #cartello button { margin-top: 1.3em; background: linear-gradient(to bottom, #F4ECD6, #DDD0B0); color: #2B231C; border: 1px solid #C9A45A; border-radius: .16em; padding: .48em 1.65em; cursor: pointer; font: 1.15em 'IM Fell English SC', Georgia, serif; }
+  #cartello button:hover, #cartello button:focus-visible { background: #FFF8E6; outline: none; }
 
   .strumenti { margin: 0; display: flex; gap: .8em; align-items: center; color: var(--muted); font-size: 13px; }
   .strumenti button { background: none; border: 1px solid rgba(229, 233, 239, .25); padding: 2px 10px; cursor: pointer; color: var(--ink); font-size: 13px; }
@@ -282,12 +344,128 @@
     <defs>
       <clipPath id="banda"><rect x="0" y="84" width="1120" height="420"/></clipPath>
       <filter id="fNero" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
-      <radialGradient id="gBuco"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#000" stop-opacity=".72"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gCaldo"><stop offset="0" stop-color="#FFD99A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD99A" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gFreddo"><stop offset="0" stop-color="#C9DAFF" stop-opacity=".6"/><stop offset="1" stop-color="#C9DAFF" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gFuoco"><stop offset="0" stop-color="#FF9A4A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A4A" stop-opacity="0"/></radialGradient>
+      <filter id="fBloom" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="3.6" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="fRiflesso" x="-15%" y="-25%" width="130%" height="150%">
+        <feGaussianBlur stdDeviation="2.8 0.65"/>
+      </filter>
+      <filter id="fRim" x="-15%" y="-10%" width="130%" height="120%">
+        <feOffset in="SourceAlpha" dx="-1.4" dy="1.0" result="off"/>
+        <feComposite in="SourceAlpha" in2="off" operator="out" result="edge"/>
+        <feFlood flood-color="#FFE6B5" flood-opacity="0.44" result="col"/>
+        <feComposite in="col" in2="edge" operator="in" result="rim"/>
+        <feGaussianBlur in="rim" stdDeviation="0.45" result="rimSoft"/>
+        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rimSoft"/></feMerge>
+      </filter>
+      <radialGradient id="gSpillCaldo">
+        <stop offset="0" stop-color="#FFB85E" stop-opacity=".55"/><stop offset=".45" stop-color="#E88B38" stop-opacity=".22"/><stop offset="1" stop-color="#D97024" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gBuco">
+        <stop offset="0" stop-color="#000"/><stop offset=".18" stop-color="#000" stop-opacity=".82"/><stop offset=".38" stop-color="#000" stop-opacity=".5"/>
+        <stop offset=".58" stop-color="#000" stop-opacity=".24"/><stop offset=".76" stop-color="#000" stop-opacity=".09"/><stop offset=".9" stop-color="#000" stop-opacity=".02"/>
+        <stop offset="1" stop-color="#000" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gBucoForte">
+        <stop offset="0" stop-color="#000"/><stop offset=".25" stop-color="#000" stop-opacity=".88"/><stop offset=".5" stop-color="#000" stop-opacity=".48"/>
+        <stop offset=".74" stop-color="#000" stop-opacity=".16"/><stop offset=".9" stop-color="#000" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gCaldo">
+        <stop offset="0" stop-color="#FFE6AF" stop-opacity=".85"/><stop offset=".28" stop-color="#FFD48A" stop-opacity=".52"/><stop offset=".58" stop-color="#FFA952" stop-opacity=".18"/><stop offset=".85" stop-color="#FF8832" stop-opacity=".04"/><stop offset="1" stop-color="#FF8832" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gCaldoCore">
+        <stop offset="0" stop-color="#FFF9E6" stop-opacity=".95"/><stop offset=".4" stop-color="#FFE1A0" stop-opacity=".5"/><stop offset=".75" stop-color="#FFBA66" stop-opacity=".12"/><stop offset="1" stop-color="#FFBA66" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gCaldoSoft">
+        <stop offset="0" stop-color="#FFDF9A" stop-opacity=".55"/><stop offset=".45" stop-color="#F6B86C" stop-opacity=".2"/><stop offset="1" stop-color="#F6B86C" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gCaldoTinta">
+        <stop offset="0" stop-color="#FFBE64" stop-opacity=".82"/><stop offset=".4" stop-color="#EAA04B" stop-opacity=".45"/><stop offset=".75" stop-color="#C87A34" stop-opacity=".14"/><stop offset="1" stop-color="#C87A34" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gFuoco">
+        <stop offset="0" stop-color="#FFB458" stop-opacity=".88"/><stop offset=".32" stop-color="#FF7D34" stop-opacity=".5"/><stop offset=".68" stop-color="#D94A1E" stop-opacity=".15"/><stop offset="1" stop-color="#D94A1E" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gFreddo">
+        <stop offset="0" stop-color="#DCE8FF" stop-opacity=".72"/><stop offset=".38" stop-color="#A8C4F5" stop-opacity=".35"/><stop offset=".75" stop-color="#769AE0" stop-opacity=".08"/><stop offset="1" stop-color="#769AE0" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gLuna">
+        <stop offset="0" stop-color="#F4EED4" stop-opacity=".55"/><stop offset=".32" stop-color="#CFD9F2" stop-opacity=".24"/><stop offset=".7" stop-color="#8FA8DC" stop-opacity=".06"/><stop offset="1" stop-color="#8FA8DC" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gRubino">
+        <stop offset="0" stop-color="#FF8C72" stop-opacity=".85"/><stop offset=".38" stop-color="#C94434" stop-opacity=".4"/><stop offset=".78" stop-color="#8A2018" stop-opacity=".08"/><stop offset="1" stop-color="#8A2018" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gOmbra">
+        <stop offset="0" stop-color="#05070C" stop-opacity=".72"/><stop offset=".26" stop-color="#05070C" stop-opacity=".5"/><stop offset=".58" stop-color="#05070C" stop-opacity=".18"/><stop offset="1" stop-color="#05070C" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="gNebbiaBand" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#C4CDD8" stop-opacity="0"/><stop offset=".45" stop-color="#C4CDD8" stop-opacity=".26"/><stop offset=".78" stop-color="#B4BEC9" stop-opacity=".3"/><stop offset="1" stop-color="#B4BEC9" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="gNebbiaPuff">
+        <stop offset="0" stop-color="#D4DCE5" stop-opacity=".3"/><stop offset=".5" stop-color="#C6D0DA" stop-opacity=".14"/><stop offset="1" stop-color="#C6D0DA" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gFumo">
+        <stop offset="0" stop-color="#D6CEC4" stop-opacity=".38"/><stop offset=".55" stop-color="#C0B6AA" stop-opacity=".16"/><stop offset="1" stop-color="#C0B6AA" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gVignetta" cx=".5" cy=".5" r=".72">
+        <stop offset=".56" stop-color="#050608" stop-opacity="0"/><stop offset=".84" stop-color="#050608" stop-opacity=".28"/><stop offset="1" stop-color="#050608" stop-opacity=".58"/>
+      </radialGradient>
+      <linearGradient id="gFascioCaldo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFE4B0" stop-opacity=".55"/><stop offset=".55" stop-color="#FFD48E" stop-opacity=".24"/><stop offset="1" stop-color="#FFD48E" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gFascioGiorno" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFF7E2" stop-opacity=".5"/><stop offset=".55" stop-color="#FFF2D4" stop-opacity=".22"/><stop offset="1" stop-color="#FFF2D4" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gFascioSera" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFB476" stop-opacity=".48"/><stop offset=".55" stop-color="#F2965A" stop-opacity=".18"/><stop offset="1" stop-color="#F2965A" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gFascioNotte" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#CFE0FF" stop-opacity=".42"/><stop offset=".55" stop-color="#A6C2F5" stop-opacity=".16"/><stop offset="1" stop-color="#A6C2F5" stop-opacity="0"/>
+      </linearGradient>
+      <pattern id="patIntonaco" width="24" height="24" patternUnits="userSpaceOnUse">
+        <rect width="24" height="24" fill="none"/>
+        <circle cx="4" cy="6" r="1.4" fill="#1C140C" opacity=".13"/><circle cx="17" cy="4" r="1.8" fill="#FFF8E8" opacity=".12"/>
+        <circle cx="11" cy="15" r="2.2" fill="#1C140C" opacity=".1"/><circle cx="21" cy="19" r="1.1" fill="#FFF8E8" opacity=".1"/>
+        <path d="M2 12q5-2 10 1M13 21q4-1 9 1" stroke="#1C140C" stroke-width=".6" fill="none" opacity=".14"/>
+      </pattern>
+      <pattern id="patPietra" width="44" height="26" patternUnits="userSpaceOnUse">
+        <path d="M0 13H44M0 26H44M22 0V13M44 13V26M11 13V26" stroke="#1E1812" stroke-width="1" opacity=".38"/>
+        <rect x="2" y="2" width="18" height="9" fill="#FFF8EA" opacity=".14"/><rect x="24" y="15" width="18" height="9" fill="#16110C" opacity=".16"/>
+        <rect x="24" y="2" width="18" height="9" fill="#16110C" opacity=".09"/><rect x="2" y="15" width="8" height="9" fill="#FFF8EA" opacity=".1"/>
+      </pattern>
+      <pattern id="patLegnoH" width="48" height="16" patternUnits="userSpaceOnUse">
+        <path d="M0 4h48M0 12h48" stroke="#1A1008" stroke-width=".95" opacity=".4"/>
+        <path d="M4 2.5q14 1.2 28 0M10 8q12-1 26 .5M2 14.2q18-.9 38 .3" stroke="#1A1008" stroke-width=".65" fill="none" opacity=".34"/>
+        <path d="M0 5h48M0 13h48" stroke="#FFF4DE" stroke-width=".55" opacity=".14"/>
+      </pattern>
+      <pattern id="patLegnoV" width="18" height="48" patternUnits="userSpaceOnUse">
+        <path d="M5 0v48M14 0v48" stroke="#1A1008" stroke-width=".95" opacity=".38"/>
+        <path d="M2.5 4q1.1 16-.2 34M9.5 8q-1 14 .4 30" stroke="#1A1008" stroke-width=".6" fill="none" opacity=".32"/>
+        <path d="M6 0v48M15 0v48" stroke="#FFF4DE" stroke-width=".5" opacity=".14"/>
+      </pattern>
+      <pattern id="patCoppi" width="18" height="12" patternUnits="userSpaceOnUse">
+        <path d="M0 11q4.5-4.5 9 0q4.5-4.5 9 0" stroke="#2D140C" stroke-width="1.15" fill="none" opacity=".52"/>
+        <path d="M0 5q4.5-4.5 9 0q4.5-4.5 9 0" stroke="#F8CFA8" stroke-width=".75" fill="none" opacity=".26"/>
+        <path d="M9 0v12M0 0v12" stroke="#2D140C" stroke-width=".7" opacity=".32"/>
+      </pattern>
+      <pattern id="patVetro" width="14" height="14" patternUnits="userSpaceOnUse">
+        <path d="M0 7L7 0L14 7L7 14Z" fill="none" stroke="#1B1612" stroke-width=".9" opacity=".48"/>
+        <path d="M3 4L5 2" stroke="#FFFDF6" stroke-width=".75" opacity=".28"/>
+      </pattern>
+      <pattern id="patSelciato" width="32" height="18" patternUnits="userSpaceOnUse">
+        <ellipse cx="8" cy="5" rx="6.2" ry="3" fill="#FFF8EA" opacity=".18"/>
+        <ellipse cx="23" cy="6" rx="5.8" ry="2.8" fill="#18130E" opacity=".2"/>
+        <ellipse cx="15" cy="13" rx="6.5" ry="2.9" fill="#18130E" opacity=".18"/>
+        <ellipse cx="29" cy="14" rx="5" ry="2.5" fill="#FFF8EA" opacity=".16"/>
+      </pattern>
+      <pattern id="patMattoni" width="22" height="12" patternUnits="userSpaceOnUse">
+        <rect width="22" height="12" fill="#8C4834"/>
+        <rect x="1" y="1" width="9" height="4.2" fill="#9E563F"/><rect x="12" y="1" width="9" height="4.2" fill="#7C3C2A"/>
+        <rect x="-4" y="7" width="9" height="4.2" fill="#7E3F2D"/><rect x="7" y="7" width="9" height="4.2" fill="#9A513B"/><rect x="18" y="7" width="8" height="4.2" fill="#844230"/>
+        <path d="M0 6H22M0 12H22M11 0V6M6 6V12M17 6V12" stroke="#C6B79E" stroke-width=".9" opacity=".55"/>
+      </pattern>
     </defs>
-    <g clip-path="url(#banda)"><g id="palchi"></g></g>
+    <g clip-path="url(#banda)"><g id="palchi"></g><rect x="0" y="84" width="1120" height="420" fill="url(#gVignetta)" pointer-events="none"/></g>
   </svg>
 
   <div id="su"><div id="nome"></div><div id="tempo"></div><p id="riga" class="riga"></p></div>
@@ -296,7 +474,7 @@
   <div id="velo" class="su"></div>
   <div id="scelte" hidden></div>
   <div id="giu">
-    <button type="button" id="b-diario" class="diario-icona" aria-label="Il diario"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="5" width="24" height="30" rx="2" fill="#6B3F26"/><rect x="8" y="5" width="4.5" height="30" rx="1.5" fill="#4E2C1A"/><rect x="31" y="7" width="2.4" height="26" fill="#E9DFC6"/><path d="M31 9.5H33.4M31 13H33.4M31 16.5H33.4M31 20H33.4M31 23.5H33.4M31 27H33.4M31 30.5H33.4" stroke="#B9AA86" stroke-width=".6"/><rect x="21" y="17.5" width="14" height="5" rx="1.2" fill="#3E2416"/><circle cx="33" cy="20" r="1.2" fill="#C9A45A"/><path d="M15 9H28" stroke="#8A5A3A" stroke-width=".8"/><path d="M15 31H28" stroke="#8A5A3A" stroke-width=".8"/></svg></button>
+    <button type="button" id="b-diario" class="diario-icona" aria-label="Il diario"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4.5" width="25" height="31" rx="2" fill="#5D351E"/><rect x="7" y="4.5" width="5" height="31" rx="1.5" fill="#422312"/><path d="M7.5 10H12M7.5 16H12M7.5 24H12M7.5 30H12" stroke="#2B160B" stroke-width="1"/><rect x="31" y="6.5" width="2.8" height="27" fill="#E9DFC6"/><path d="M31 9.5H33.8M31 13H33.8M31 16.5H33.8M31 20H33.8M31 23.5H33.8M31 27H33.8M31 30.5H33.8" stroke="#B9AA86" stroke-width=".6"/><rect x="14.5" y="7.5" width="14" height="25" fill="none" stroke="#B8934A" stroke-width=".75" opacity=".75"/><rect x="21" y="17.5" width="14" height="5" rx="1.2" fill="#3A2113"/><circle cx="32.8" cy="20" r="1.4" fill="#D4AF60"/><path d="M18 35.5V39L19.5 37.6L21 39V35.5Z" fill="#98362C"/></svg></button>
     <div id="cose"></div>
     <div></div>
     <div id="tasti"><button type="button" id="b-scelte" hidden>Altro da fare</button></div>

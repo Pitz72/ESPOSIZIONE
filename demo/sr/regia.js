@@ -237,8 +237,7 @@
     if (!P.lumeMano) P.lumeMano = K.lume(P.L, 0, 0, { raggio: 220, giu: 20, senzaFiamma: true });
     if (!lanterna.g) {
       lanterna.g = K.el('g', { display: 'none' }, io.gOggetto);
-      lanterna.g.innerHTML = '<rect x="-.7" y="0" width="1.4" height="4" fill="#3E3A36"/><polygon points="-5,4 5,4 6.5,8 -6.5,8" fill="#3E3A36"/><rect x="-5" y="8" width="10" height="14" fill="#FFE2A0"/>' +
-        '<polygon points="0,11 2.4,17 0,20 -2.4,17" fill="#FFF6DA"/><rect x="-.6" y="8" width="1.2" height="14" fill="#3E3A36" opacity=".6"/><polygon points="-6.5,22 6.5,22 5.5,26 -5.5,26" fill="#3E3A36"/>';
+      lanterna.g.innerHTML = K.lanternaSvg({ scala: 0.78, accesa: true });
     }
   }
 
@@ -452,7 +451,9 @@
       if (lanterna.accesa) {
         var q = io.punto(appeso ? [appeso[0], appeso[1] - 15] : [14, 96]);
         P.lumeMano.buco.setAttribute('cx', q[0].toFixed(1)); P.lumeMano.buco.setAttribute('cy', (q[1] + 20).toFixed(1));
+        if (P.lumeMano.calore) { P.lumeMano.calore.setAttribute('cx', q[0].toFixed(1)); P.lumeMano.calore.setAttribute('cy', (q[1] + 8).toFixed(1)); }
         P.lumeMano.alone.setAttribute('cx', q[0].toFixed(1)); P.lumeMano.alone.setAttribute('cy', q[1].toFixed(1));
+        if (P.lumeMano.nucleo) { P.lumeMano.nucleo.setAttribute('cx', q[0].toFixed(1)); P.lumeMano.nucleo.setAttribute('cy', q[1].toFixed(1)); }
       }
       K.lumeAcceso(P.lumeMano, lanterna.accesa ? 1 : 0, tempo);
     }

@@ -30,11 +30,13 @@
       return q;
     });
   }
-  /* registra una variante del corpo con la sua tavolozza, la sua testa e, se serve, il suo collo */
-  function corpo(nome, pal, parti, collo) {
+  /* registra una variante del corpo con la sua tavolozza, la sua testa e, se serve, collo/busto/bacino */
+  function corpo(nome, pal, parti, collo, extra) {
     var p = {}, k; for (k in R.BODY_PAL) p[k] = R.BODY_PAL[k]; for (k in pal) p[k] = pal[k];
     R.BODIES[nome] = { pal: p, senza: [], testa: parti };
     if (collo) R.BODIES[nome].collo = collo;
+    if (extra && extra.busto) R.BODIES[nome].busto = extra.busto;
+    if (extra && extra.bacino) R.BODIES[nome].bacino = extra.bacino;
   }
 
   /* ================= BRESSAN, l'archivista =================
@@ -244,7 +246,10 @@
     t('hairDark', [[5.2, 171.2], [7.6, 172], [9.2, 171.4], [7.6, 171.5], [5.4, 170.8]], 'sopracciglio')
   ], { s: [0.95, 0.95] }), [
     c('skinDark', [[-6.6, 146], [-6, 155], [-5.6, 163], [0.4, 163], [0.8, 157], [1.6, 151.5], [2.4, 146]])
-  ]);
+  ], {
+    busto: [{ bone: 'chest', g: 'skin', fill: 'skin', pts: [[-8.6, 108], [-9.4, 122], [-10, 134], [-9, 144], [-6.4, 149.6], [2.2, 148.6], [6.4, 143], [8.8, 134], [8.2, 120], [7.2, 108], [0, 103]] }],
+    bacino: [{ bone: 'pelvis', g: 'skin', fill: 'skin', pts: [[-8.4, 108], [-9.6, 98], [-9.6, 91], [-4, 86], [3, 86], [8.2, 89], [8.8, 97], [8.2, 108]] }]
+  });
 
   /* ================= ZENO, l'oste =================
    * Testa tonda e pelata che luccica, ciuffi rossicci che sporgono dietro, basettoni fino ai baffi,
@@ -279,7 +284,7 @@
    * in fuori, mento rientrato con la cicatrice; capelli neri e unti tirati indietro, con la punta che gira sul collo. */
   corpo('teodoro', {
     skin: '#BFA07A', skinLight: '#D2B690', skinDark: '#9C7E5C', hair: '#262220', hairLight: '#4C4641', hairDark: '#151210',
-    lip: '#A87C74', cicatrice: '#EBCDBB'
+    lip: '#A87C74', cicatrice: '#DEC0AC'
   }, testa([
     t('skin', [[3.6, 178.6], [7.6, 174.4], [9.6, 171.2], [10.2, 169.8], [9.4, 168.2], [11, 165.6], [12, 164.2], [11.2, 163], [10, 162.8], [12, 161.9], [10.6, 160.6], [11.8, 159.4], [9.4, 158.2], [8, 156.8], [5.8, 154.6], [1.4, 155.6], [-2.6, 158.6], [-8.2, 161.6], [-10.6, 169.6], [-8, 176.6], [-2.4, 180]]),
     t('skinLight', [[5.6, 171.4], [9.6, 171.2], [10.2, 169.8], [9.4, 168.2], [6, 167.6], [4.8, 169.4]]),   // l'occhio sporge
@@ -288,7 +293,7 @@
     t('skinDark', [[6, 167.8], [9.2, 168.2], [8.8, 167.1], [6.4, 166.9]]),                             // la borsa
     t('skinDark', [[10, 162.8], [11.2, 163], [12, 164.2], [10.6, 164.4]]),
     t('lip', [[9.4, 162.2], [12, 161.9], [10.6, 160.6], [11.8, 159.4], [9.4, 158.4], [8.8, 160.4]]),
-    t('cicatrice', [[6.4, 159.2], [7.3, 159.4], [8.3, 155.9], [7.5, 155.5]]),
+    t('cicatrice', [[5.8, 159.4], [6.6, 159.6], [7.2, 156.4], [6.4, 156.0]]),
     orecchio(-1.4, 166.6, 1.1),
     t('hair', [[3.6, 178.6], [0, 181], [-5, 180.8], [-9.4, 177.6], [-11.6, 172], [-11.8, 165.6], [-12.8, 161.4], [-15, 158.4], [-17.4, 157.2], [-13.4, 155.8], [-10, 157.4], [-8, 159.8], [-6.6, 162.4], [-5.2, 166], [-4.2, 170.6], [-1.2, 171.6], [0.6, 174], [1.4, 176.4]], 'capelli'),
     t('hairLight', [[0, 181], [-5, 180.8], [-9.4, 177.6], [-8.4, 176.4], [-4.6, 179], [-0.4, 179.4]], 'capelli'),
@@ -379,40 +384,154 @@
     c('skin', [[-2.4, 163], [-1.2, 163], [0.4, 146], [-0.8, 146]])                                    // il tendine
   ]);
 
+  /* ================= L'UFFICIALE DELLA GUARDIA =================
+   * Morione / cappello a tesa larga con piuma cremisi, naso dritto e affilato, barba brizzolata corta e squadrata. */
+  corpo('ufficiale', {
+    skin: '#C49472', skinLight: '#D4A886', skinDark: '#9E7052', hair: '#5E5B56', hairLight: '#84807A', hairDark: '#3A3834',
+    cap: '#252832', capDark: '#171920', capTrim: '#C9A85E', piuma: '#9E3228', piumaDark: '#6D201A', lip: '#8F5D52'
+  }, testa([
+    t('skin', [[6.4, 176.6], [8.6, 172.6], [9.6, 170.2], [8.8, 168.4], [10.8, 165.8], [12.8, 163.4], [10.2, 162.2], [10.4, 161], [9.4, 160.2], [9.9, 159.1], [9, 157.9], [9.6, 156], [7.4, 154], [2, 155.6], [-2.4, 158.4], [-8.4, 161.4], [-10.6, 169.8], [-7.2, 177.4], [-1, 180]]),
+    t('skinDark', [[5.2, 170], [9.6, 170.2], [8.8, 168.4], [9, 167.2], [5.8, 167.2]]),
+    t('eye', [[6.6, 169], [8.6, 169.1], [8.4, 168.2], [6.8, 168.1]]),
+    t('skinDark', [[10.2, 162.2], [12.8, 163.4], [10.6, 164.2]]),
+    orecchio(-1.6, 166.8),
+    t('hair', [[-10.8, 173], [-12.2, 167], [-11, 161], [-7.6, 160.4], [-5.4, 164.6], [-4, 170], [-0.4, 170.8], [2.4, 171.8], [5.2, 174]], 'capelli'),
+    t('hairDark', [[-12.2, 167], [-11, 161], [-7.6, 160.4], [-7.4, 164], [-9.4, 167.6]], 'capelli'),
+    t('hair', [[0.2, 168.6], [2.4, 168.4], [3.2, 165], [6, 163.2], [9.2, 162.8], [10.6, 162.2], [11.2, 160.6], [10.2, 158.4], [10.8, 155.2], [9.4, 152.6], [5.6, 152.2], [1.6, 154.6], [-2, 157.8], [-2.8, 161], [-0.6, 164.4]], 'barba'),
+    t('hairLight', [[6.6, 163], [9.6, 162.6], [10.8, 160.8], [8.6, 160.8], [6.2, 161.4]], 'barba'),
+    t('lip', [[8.8, 160.5], [10.4, 160.4], [10.2, 159.4], [8.9, 159.5]]),
+    t('hairDark', [[4.8, 171.1], [8.8, 171.4], [9.9, 170.2], [5.2, 169.8]], 'sopracciglio'),
+    t('cap', [[-9.6, 176.2], [-9.2, 185.4], [-5.2, 189.6], [2.8, 189.6], [6.6, 186], [7.8, 177.4]]),
+    t('capTrim', [[-9.4, 178.4], [-9.2, 181.2], [7.2, 181.8], [7.6, 179.2]]),
+    t('capDark', [[-22, 178.2], [-18, 176.4], [-9.6, 175], [7.6, 176.2], [18, 175], [22.6, 172.6], [17, 173.2], [7.6, 174], [-9.6, 173], [-18, 174.2]]),
+    t('piuma', [[-3, 183], [-9, 190], [-18, 193.6], [-27, 191.6], [-31, 186.8], [-25, 187.8], [-17, 187.4], [-9, 182.6]]),
+    t('piumaDark', [[-31, 186.8], [-25, 187.8], [-17, 187.4], [-9, 182.6], [-11, 184.6], [-18, 186.4], [-25, 186]])
+  ]));
+
+  /* ================= IL GUARDIANO DEI MAGAZZINI =================
+   * Cappello floscio consunto, baffoni spioventi grigi, sguardo socchiuso, guance segnate. */
+  corpo('guardiano', {
+    skin: '#C69570', skinLight: '#D5A783', skinDark: '#A07050', hair: '#9A968E', hairLight: '#B8B4AC', hairDark: '#726E66',
+    cap: '#3E392E', capDark: '#2A261E', capTrim: '#6E5E42', lip: '#906256'
+  }, testa([
+    t('skin', [[6.2, 176.8], [8.6, 173], [9.6, 170.2], [8.8, 168.4], [10.8, 166], [12.4, 163.8], [11.6, 162.4], [9.8, 162.2], [10, 161], [9.2, 160], [9.6, 158.8], [8.8, 157.4], [9.2, 155.6], [7, 154], [2, 155.6], [-2.6, 158.4], [-8.4, 161.6], [-10.8, 169.8], [-7.4, 177.4], [-1, 180]]),
+    t('skinDark', [[3, 165.4], [6.8, 165.2], [7.8, 163.4], [6.4, 162], [3.8, 162.4]]),
+    t('skinDark', [[5.2, 170], [9.6, 170.2], [8.8, 168.4], [9, 167.2], [5.8, 167.2]]),
+    t('eye', [[6.6, 168.8], [8.4, 168.9], [8.2, 168.1], [6.8, 168]]),
+    t('skinDark', [[9.8, 162.2], [11.6, 162.4], [12.4, 163.8], [10.4, 164.4]]),
+    orecchio(-1.8, 166.8, 1.15),
+    t('hair', [[-10.8, 174], [-12.4, 168], [-11.4, 162.2], [-8, 161], [-5.6, 164.6], [-4.2, 170], [-0.4, 171], [1.8, 172.6]], 'capelli'),
+    t('hair', [[6.4, 162.8], [9.6, 162.6], [11.4, 161.4], [12, 158.4], [11.2, 156], [9.2, 156.6], [7.4, 159.2], [5.8, 160.6]], 'barba'),
+    t('hairDark', [[12, 158.4], [11.2, 156], [9.2, 156.6], [7.4, 159.2], [9.2, 158.8]], 'barba'),
+    t('hairLight', [[4.8, 170.8], [9, 171.4], [10.2, 170.4], [5.2, 169.8]], 'sopracciglio'),
+    t('cap', [[-9.8, 176.2], [-8.8, 184], [-4.6, 187.4], [2.8, 187], [6.4, 183.8], [7.8, 177.2]]),
+    t('capTrim', [[-9.5, 178.2], [-9.2, 180.6], [7.2, 181.2], [7.6, 178.8]]),
+    t('capDark', [[-20, 173.4], [-15, 176.2], [-9.8, 176.8], [7.8, 177.6], [16, 175.6], [20.4, 172.6], [15, 173], [7.8, 174.8], [-9.8, 174.2], [-16, 173]])
+  ], { r: -4, d: [0.8, 0] }));
+
+  /* ================= MARINAIO DELLA SANTA RITA (parlante 1) =================
+   * Berretto da marinaio arrotolato, mascella squadrata, barba incolta, naso seghettato. */
+  corpo('marinaio1', {
+    skin: '#B88058', skinLight: '#C79169', skinDark: '#946240', hair: '#3B2C22', hairLight: '#544032', hairDark: '#241B14',
+    cap: '#783B2E', capDark: '#562920', ispida: '#9D6C4A', lip: '#88564A'
+  }, testa([
+    t('skin', [[6.2, 176.8], [8.8, 172.8], [10, 170.2], [9, 168.4], [10.6, 166], [12.4, 164.6], [12.2, 163], [10, 162.4], [10.4, 161.2], [9.6, 160.2], [10.2, 159], [9.4, 157.8], [10.4, 156], [9.8, 153.8], [6.8, 153], [2, 154.8], [-2.6, 158], [-8.6, 161.4], [-10.8, 169.8], [-7.4, 177.4], [-1, 180]]),
+    t('ispida', [[2.4, 164.4], [6, 163.2], [9.8, 162.4], [10.4, 161.2], [9.6, 160.2], [10.2, 159], [10.4, 156], [9.8, 153.8], [6.8, 153], [2, 154.8], [-2.6, 158], [-2.4, 160.8]], 'barba'),
+    t('skinDark', [[5.4, 170], [10, 170.2], [9, 168.4], [9.2, 167.2], [6, 167.2]]),
+    t('eye', [[6.8, 169], [8.7, 169.1], [8.5, 168.2], [7, 168.1]]),
+    t('skinDark', [[10, 162.4], [12.2, 163], [12.4, 164.6], [10.4, 164.6]]),
+    t('lip', [[9, 160.6], [10.4, 160.5], [10.2, 159.4], [9.1, 159.5]]),
+    orecchio(-1.6, 166.8),
+    t('hair', [[-10.8, 173], [-12, 167.2], [-10.6, 162.2], [-7, 161.8], [-5.2, 165.4], [-3.8, 170.2], [0.4, 171], [2.4, 172.6], [5.4, 174.4]], 'capelli'),
+    t('hairDark', [[5, 171], [9, 171.4], [10.2, 170.4], [5.2, 169.8]], 'sopracciglio'),
+    t('cap', [[7.8, 177], [8, 180.8], [4, 184], [-2.6, 184.6], [-8.8, 182.2], [-12.2, 176.6], [-11.8, 172.4], [-5, 175.4], [2.6, 176.2]]),
+    t('capDark', [[8, 177], [8.6, 174.4], [2.6, 173.6], [-5, 174], [-11.8, 172.4], [-12.2, 175], [-5, 176.4], [2.6, 176.8]])
+  ]));
+
+  /* ================= IL COMPARE (marinaio2) =================
+   * Giovane con fazzoletto rosso annodato sulla nuca, orecchino, riccio sulla fronte, naso leggermente aquilino. */
+  corpo('marinaio2', {
+    skin: '#B27C56', skinLight: '#C28E68', skinDark: '#8F5F3E', hair: '#281F1A', hairLight: '#42342C', hairDark: '#16100D',
+    fazzo: '#8E362A', fazzoDark: '#68241C', oro: '#D8B45A', lip: '#8E584A'
+  }, testa([
+    t('skin', [[6.6, 176.6], [8.8, 172.8], [9.6, 170.2], [8.8, 168.4], [10.6, 165.8], [12.4, 163.4], [10, 162.4], [10.4, 161.2], [9.4, 160.2], [10, 159.2], [9, 158], [9.4, 156.2], [7, 154.6], [2, 156.2], [-2.4, 159], [-8.2, 161.6], [-10.4, 169.8], [-7.2, 177.4], [-1, 180]]),
+    t('skinDark', [[5.4, 170], [9.6, 170.2], [8.8, 168.4], [9, 167.3], [6, 167.2]]),
+    t('eye', [[6.6, 169.1], [8.6, 169.2], [8.3, 168.1], [6.8, 168]]),
+    t('skinDark', [[10, 162.4], [12.4, 163.4], [10.6, 164.4]]),
+    t('lip', [[8.8, 160.8], [10.3, 160.8], [10, 159.4], [8.9, 159.5]]),
+    orecchio(-1.6, 166.8),
+    t('oro', [[-2.4, 164.2], [-1, 164.2], [-0.6, 162.8], [-1.7, 161.8], [-2.8, 162.8]]),
+    t('hair', [[8.6, 174.4], [7.2, 176.2], [4.6, 174.6], [2.4, 172], [-0.6, 170.8], [-3.8, 170], [-6.2, 165.4], [-8.6, 162.8], [-10.6, 165.6], [-10.4, 172], [-6, 176], [2, 176.6]], 'capelli'),
+    t('hairDark', [[4.8, 171], [8.8, 171.2], [9.6, 170.2], [5.2, 169.8]], 'sopracciglio'),
+    t('fazzo', [[7.8, 176.4], [8.2, 179.4], [4.2, 182.4], [-2.4, 183], [-8.6, 180.6], [-12, 175.4], [-11.4, 171], [-4.6, 174], [2.8, 175.6]]),
+    t('fazzoDark', [[-11.6, 173], [-15.8, 171.4], [-17.6, 168.4], [-14.2, 167.8], [-11.2, 170.4]]),
+    t('fazzo', [[-11.8, 173.4], [-16.6, 174], [-18.4, 171.8], [-15, 170.8], [-11.4, 171.6]])
+  ]));
+
   /* ---------------- chi sono ---------------- */
-  /* Il ritratto del dialogo: il ritaglio quadrato di 52 cm del rig a riposo, da 138 a 190 cm.
-   * Se c'è un cappello alto il ritaglio sale di quanto serve, ma non oltre 8 cm: il mento deve restare dentro. */
+  /* Il ritratto del dialogo: il ritaglio quadrato di 52 cm del rig a riposo.
+   * Centra anche i profili bassi/senza cappello (Lucia, Matteo, Carceriere) e aggiunge una morbida vignetta radiale autonoma. */
+  var DIPINTI = {
+    base: 'img/ritratti/io.png',
+    matteo: 'img/ritratti/matteo.png',
+    bressan: 'img/ritratti/bressan.png',
+    facchino: 'img/ritratti/facchino.png',
+    carceriere: 'img/ritratti/carceriere.png',
+    lucia: 'img/ritratti/lucia.png',
+    zeno: 'img/ritratti/zeno.png',
+    teodoro: 'img/ritratti/teodoro.png',
+    serra: 'img/ritratti/serra.png',
+    nostromo: 'img/ritratti/nostromo.png',
+    capitano1: 'img/ritratti/capitano1.png',
+    capitano2: 'img/ritratti/capitano2.png',
+    facchino2: 'img/ritratti/facchino2.png',
+    pescivendolo: 'img/ritratti/pescivendolo.png',
+    ufficiale: 'img/ritratti/ufficiale.png',
+    guardiano: 'img/ritratti/guardiano.png',
+    marinaio1: 'img/ritratti/marinaio1.png',
+    marinaio2: 'img/ritratti/marinaio2.png'
+  };
+  var uid = 0;
   function ritratto(abito, sfondo) {
+    var chiave = (abito && abito.body) || 'base';
+    if (DIPINTI[chiave]) return '<img class="ritratto-img" src="' + DIPINTI[chiave] + '" alt="" draggable="false">';
     var lista = R.polys(R.CLIPS.idle.pose(0), abito), s = '', su = 0;
     for (var i = 0; i < lista.length; i++) {
       var p = lista[i];
       s += '<polygon fill="' + p.fill + '" points="' + R.pointsAttr(p.pts) + '"/>';
       if (p.bone === 'head') for (var k = 0; k < p.pts.length; k++) su = Math.max(su, p.pts[k][1]);
     }
-    var cima = R.clamp(su + 2, 190, 198);
-    return '<svg viewBox="-26 ' + (-cima).toFixed(1) + ' 52 52" preserveAspectRatio="xMidYMid slice"><rect x="-26" y="' + (-cima).toFixed(1) + '" width="52" height="52" fill="' + sfondo + '"/>' + s + '</svg>';
+    var cima = R.clamp(su + 4, 182, 198), gid = 'rt-bg-' + (++uid);
+    var bg = '<defs><radialGradient id="' + gid + '" cx="48%" cy="42%" r="68%"><stop offset="0" stop-color="' + sfondo + '" stop-opacity=".75"/><stop offset=".52" stop-color="' + sfondo + '" stop-opacity=".42"/><stop offset="1" stop-color="#0D0906" stop-opacity=".92"/></radialGradient></defs>' +
+      '<rect x="-26" y="' + (-cima).toFixed(1) + '" width="52" height="52" fill="#16100B"/>' +
+      '<rect x="-26" y="' + (-cima).toFixed(1) + '" width="52" height="52" fill="url(#' + gid + ')"/>';
+    return '<svg viewBox="-26 ' + (-cima).toFixed(1) + ' 52 52" preserveAspectRatio="xMidYMid slice">' + bg + s + '</svg>';
   }
 
   window.Teste = {
     ritratto: ritratto,
-    ordine: ['io', 'matteo', 'bressan', 'capitano1', 'capitano2', 'facchino', 'facchino2', 'pescivendolo', 'carceriere', 'lucia', 'zeno', 'teodoro', 'serra', 'nostromo'],
+    ordine: ['io', 'matteo', 'bressan', 'capitano1', 'capitano2', 'facchino', 'facchino2', 'pescivendolo', 'carceriere', 'lucia', 'zeno', 'teodoro', 'serra', 'nostromo', 'ufficiale', 'guardiano', 'marinaio1', 'marinaio2'],
     /* per la pagina di confronto (teste.html): nome, nota e il fondo del ritratto.
      * Abito e misure di ognuno stanno in Costumi (sr/costumi.js), sotto lo stesso nome. */
     chi: {
-      io: { nome: 'Il protagonista', breve: 'Io', nota: 'Resta com\'è: è il riferimento.', sfondo: '#3F5F7A' },
-      matteo: { nome: 'Matteo, il fratello', breve: 'Matteo', nota: 'Stesso naso e stessi capelli del protagonista, ma senza barba, nuca corta, ciuffo sulla fronte, collo sottile.', sfondo: '#3F5F7A' },
-      bressan: { nome: 'Bressan, l\'archivista', breve: 'Bressan', nota: 'Calvo con lo zucchetto, barba bianca a punta fin sul petto, naso aquilino, testa china.', sfondo: '#6B5238' },
+      io: { nome: 'Il protagonista', breve: 'Io', nota: 'Giubba rossa con tracolla e bottoni in ottone: è il riferimento.', sfondo: '#3F5F7A' },
+      matteo: { nome: 'Matteo, il fratello', breve: 'Matteo', nota: 'Stesso naso e stessi capelli del protagonista, ma senza barba, in sola camicia sgualcita.', sfondo: '#3F5F7A' },
+      bressan: { nome: 'Bressan, l\'archivista', breve: 'Bressan', nota: 'Calvo con lo zucchetto, toga con stola bordeaux, barba bianca a punta, naso aquilino.', sfondo: '#6B5238' },
       capitano1: { nome: 'Il primo capitano', breve: 'Capitano 1', nota: 'Cappello con la piuma, capelli grigi alle spalle, baffi e pizzo.', sfondo: '#4A5568' },
       capitano2: { nome: 'Il secondo capitano', breve: 'Capitano 2', nota: 'Cappello alto con la fibbia, barba nera squadrata, sopracciglia folte.', sfondo: '#5A5240' },
       facchino: { nome: 'Il facchino', breve: 'Facchino', nota: 'Rasato, fronte bassa, naso rotto, mascella a lanterna, collo taurino.', sfondo: '#4E5A48' },
       facchino2: { nome: 'Il secondo facchino', breve: 'Facchino 2', nota: 'Giovane: ricci neri, naso all\'insù, mento piccolo, collo sottile.', sfondo: '#4E5A48' },
-      pescivendolo: { nome: 'Il pescivendolo', breve: 'Pescivendolo', nota: 'Cappello di paglia floscio, naso a patata, baffoni, doppio mento.', sfondo: '#5B6470' },
-      carceriere: { nome: 'Il carceriere', breve: 'Carceriere', nota: 'Calvo con ciocche rade, bocca rientrata con un dente solo, naso e mento che si toccano quasi.', sfondo: '#3E3A44' },
-      lucia: { nome: 'Lucia', breve: 'Lucia', nota: 'Crocchia col nastro, naso piccolo, labbra piene, collo lungo. L\'abito è provvisorio: le serve una veste sua.', sfondo: '#6A4A44' },
-      zeno: { nome: 'Zeno, l\'oste', breve: 'Zeno', nota: 'Pelato e tondo, ciuffi rossicci dietro, basettoni fino ai baffi, guance rosse, doppio mento.', sfondo: '#5E4630' },
-      teodoro: { nome: 'Teodoro il Pesce', breve: 'Teodoro', nota: 'Profilo da pesce: fronte sfuggente, occhio sporgente, labbra in fuori, mento rientrato con la cicatrice.', sfondo: '#35424A' },
-      serra: { nome: 'Il capitano Serra', breve: 'Serra', nota: 'Stanco: testa che pende, occhio infossato, capelli bianchi nel codino, barba bianca corta, pelle cotta dal mare.', sfondo: '#44506A' },
-      nostromo: { nome: 'Il nostromo', breve: 'Nostromo', nota: 'Berretto di lana rosso con la punta che ricade, barbone grigio, anello all\'orecchio.', sfondo: '#3F4A4E' }
+      pescivendolo: { nome: 'Il pescivendolo', breve: 'Pescivendolo', nota: 'Cappello di paglia floscio, grembiule cerato, naso a patata, baffoni, doppio mento.', sfondo: '#5B6470' },
+      carceriere: { nome: 'Il carceriere', breve: 'Carceriere', nota: 'Calvo con ciocche rade, bocca rientrata con un dente solo, casacca con le chiavi.', sfondo: '#3E3A44' },
+      lucia: { nome: 'Lucia', breve: 'Lucia', nota: 'Crocchia col nastro, naso piccolo, labbra piene, corpetto allacciato e gonna col grembiule.', sfondo: '#6A4A44' },
+      zeno: { nome: 'Zeno, l\'oste', breve: 'Zeno', nota: 'Pelato e tondo, ciuffi rossicci dietro, basettoni fino ai baffi, grembiule da oste.', sfondo: '#5E4630' },
+      teodoro: { nome: 'Teodoro il Pesce', breve: 'Teodoro', nota: 'Profilo da pesce: fronte sfuggente, occhio sporgente, labbra in fuori, cicatrice sul mento, mantello scuro.', sfondo: '#35424A' },
+      serra: { nome: 'Il capitano Serra', breve: 'Serra', nota: 'Stanco: testa che pende, marsina da capitano con alamari dorati, capelli e barba bianchi.', sfondo: '#44506A' },
+      nostromo: { nome: 'Il nostromo', breve: 'Nostromo', nota: 'Berretto di lana rosso, barbone grigio, anello all\'orecchio, maglia a righe e fascia rossa.', sfondo: '#3F4A4E' },
+      ufficiale: { nome: 'L\'ufficiale della guardia', breve: 'Ufficiale', nota: 'Cappello con piuma cremisi, barba brizzolata, corazza d\'acciaio e fascia.', sfondo: '#3E4650' },
+      guardiano: { nome: 'Il guardiano', breve: 'Guardiano', nota: 'Cappello floscio, baffoni spioventi grigi, sguardo socchiuso, cappotto pesante.', sfondo: '#4A4A3E' },
+      marinaio1: { nome: 'Marinaio della Santa Rita', breve: 'Marinaio 1', nota: 'Berretto arrotolato, mascella squadrata, barba incolta, naso rotto.', sfondo: '#3F4A5E' },
+      marinaio2: { nome: 'Il compare', breve: 'Marinaio 2', nota: 'Fazzoletto rosso annodato sulla nuca, orecchino d\'oro, profilo giovane.', sfondo: '#4E5A48' }
     }
   };
 })();

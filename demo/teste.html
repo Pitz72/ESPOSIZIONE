@@ -15,8 +15,8 @@
   h2 { font-size: .86rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 2.2em 0 .5em; }
   p { margin: 0 0 .6em; max-width: 70ch; }
   .sotto { color: var(--muted); font-size: .92rem; }
-  .striscia { overflow-x: auto; border: 1px solid var(--bordo); background: var(--riquadro); }
-  .striscia svg { display: block; }
+  .striscia { overflow-x: auto; border: 1px solid var(--bordo); background: var(--riquadro); display: flex; justify-content: center; }
+  .striscia svg { display: block; width: 100%; height: auto; }
   .striscia + .sotto { margin-top: .45em; }
   .comandi { display: flex; flex-wrap: wrap; gap: .4em 1.4em; align-items: center; margin: 0 0 .7em; }
   .comandi label { display: inline-flex; gap: .45em; align-items: center; cursor: pointer; color: var(--muted); font-size: .92rem; }
@@ -24,10 +24,11 @@
 
   .schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
   .scheda { border: 1px solid var(--bordo); background: var(--riquadro); display: flex; flex-direction: column; }
-  .scheda .grande { display: block; width: 100%; height: auto; background: #8C96A6; }
+  .scheda .grande { display: block; width: 100%; height: auto; background: radial-gradient(circle at 50% 42%, #9EA7B6, #7C8696); }
   .scheda .piede { display: flex; gap: 12px; padding: 10px 12px 12px; align-items: flex-start; }
-  .scheda .ritratto { flex: 0 0 107px; width: 107px; height: 107px; overflow: hidden; }
-  .scheda .ritratto svg { width: 100%; height: 100%; display: block; }
+  .scheda .ritratto { flex: 0 0 107px; width: 107px; height: 107px; overflow: hidden; border: 1px solid rgba(201, 164, 90, .35); }
+  .scheda .ritratto svg, .scheda .ritratto img { width: 100%; height: 100%; display: block; }
+  .scheda .ritratto img { object-fit: cover; object-position: center 20%; }
   .scheda b { display: block; font: 600 .95rem 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; margin-bottom: .2em; }
   .scheda span { color: #B9C2CE; font-size: .88rem; line-height: 1.35; display: block; }
   body.nero .scheda .grande polygon { fill: #05070B; }
@@ -69,28 +70,31 @@
   'use strict';
   var R = Rig, POSA = R.CLIPS.idle.pose(0);
   var PX = 140 / 180;        // pixel per centimetro alla grandezza di gioco
-  var PASSO = 86, ALTO = 200, SUOLO = 172;   // misure della striscia, in pixel
+  var PASSO = 66, ALTO = 200, SUOLO = 172;   // misure della striscia, in pixel
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   /* la figura a riposo come poligoni SVG; nero: tutta di un colore */
-  function figura(abito, nero) {
-    var lista = R.polys(POSA, abito), s = '';
-    for (var i = 0; i < lista.length; i++) s += '<polygon fill="' + (nero || lista[i].fill) + '" points="' + R.pointsAttr(lista[i].pts) + '"/>';
-    return s;
+  function figura(abito, nero, scala) {
+    var lista = R.polys(POSA, abito), s = '', su = 0;
+    for (var i = 0; i < lista.length; i++) {
+      s += '<polygon fill="' + (nero || lista[i].fill) + '" points="' + R.pointsAttr(lista[i].pts) + '"/>';
+      if (lista[i].bone === 'head') for (var k = 0; k < lista[i].pts.length; k++) su = Math.max(su, lista[i].pts[k][1]);
+    }
+    return { s: s, su: su * (scala ? scala[1] : 1) };
   }
   /* una fila di figure intere alla grandezza di gioco. o: { fondo: disegno dietro, velo: [colore, forza], nero, testo } */
   function striscia(dove, gente, o) {
-    var largo = Math.max(gente.length * PASSO + 24, 520), s = '';
+    var largo = gente.length * PASSO + 24, s = '';
     gente.forEach(function (g, i) {
       var x = 12 + PASSO * (i + 0.5);
       if (!o.nero) s += '<ellipse cx="' + x + '" cy="' + (SUOLO + 1) + '" rx="' + (21 * g.scala[0]).toFixed(1) + '" ry="3.2" fill="#05070C" opacity=".28"/>';
-      s += '<g transform="translate(' + x + ' ' + SUOLO + ') scale(' + (PX * g.scala[0]).toFixed(4) + ' ' + (PX * g.scala[1]).toFixed(4) + ')">' + figura(g.abito, o.nero) + '</g>';
+      s += '<g transform="translate(' + x + ' ' + SUOLO + ') scale(' + (PX * g.scala[0]).toFixed(4) + ' ' + (PX * g.scala[1]).toFixed(4) + ')">' + figura(g.abito, o.nero).s + '</g>';
     });
     var velo = o.velo ? '<rect width="' + largo + '" height="' + (SUOLO + 12) + '" fill="' + o.velo[0] + '" opacity="' + o.velo[1] + '" style="mix-blend-mode:multiply"/>' : '';
     var nomi = gente.map(function (g, i) {
-      return '<text x="' + (12 + PASSO * (i + 0.5)) + '" y="' + (ALTO - 7) + '" text-anchor="middle" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" font-size="11.5" letter-spacing=".4" fill="' + o.testo + '">' + esc(g.breve) + '</text>';
+      return '<text x="' + (12 + PASSO * (i + 0.5)) + '" y="' + (ALTO - 7) + '" text-anchor="middle" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" font-size="11" letter-spacing=".3" fill="' + o.testo + '">' + esc(g.breve) + '</text>';
     }).join('');
-    document.getElementById(dove).innerHTML = '<svg width="' + largo + '" height="' + ALTO + '" viewBox="0 0 ' + largo + ' ' + ALTO + '">' + o.fondo(largo) + s + velo + nomi + '</svg>';
+    document.getElementById(dove).innerHTML = '<svg viewBox="0 0 ' + largo + ' ' + ALTO + '" style="max-width:' + largo + 'px">' + o.fondo(largo) + s + velo + nomi + '</svg>';
   }
 
   var FONDI = {
@@ -130,9 +134,10 @@
   ];
   striscia('prima', PRIMA.map(function (p) { return { breve: p[0], abito: p[1], scala: p[2] }; }), { fondo: FONDI.chiaro, nero: '#05070B', testo: '#C9D0DA' });
 
-  /* le schede: testa ingrandita (circa otto volte la grandezza di gioco), ritratto del dialogo a 107 pixel (com'è a 1400) */
+  /* le schede: testa ingrandita centrata sul suo profilo, ritratto del dialogo a 107 pixel */
   document.getElementById('schede').innerHTML = gente.map(function (g) {
-    return '<div class="scheda"><svg class="grande" viewBox="-37 -200 66 60"><g transform="scale(' + g.scala[0] + ' ' + g.scala[1] + ')">' + figura(g.abito) + '</g></svg>' +
+    var f = figura(g.abito, null, g.scala), cima = Math.max(176, Math.min(204, f.su + 8));
+    return '<div class="scheda"><svg class="grande" viewBox="-37 ' + (-cima).toFixed(1) + ' 66 56"><g transform="scale(' + g.scala[0] + ' ' + g.scala[1] + ')">' + f.s + '</g></svg>' +
       '<div class="piede"><div class="ritratto">' + Teste.ritratto(g.abito, g.sfondo) + '</div><div><b>' + esc(g.nome) + '</b><span>' + esc(g.nota) + '</span></div></div></div>';
   }).join('');
   document.getElementById('c-nero').addEventListener('change', function () { document.body.classList.toggle('nero', this.checked); });

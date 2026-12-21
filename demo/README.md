@@ -23,6 +23,7 @@ Si clicca dove si vuole andare, e su persone e cose per vedere che cosa ci si pu
 - `sr/interfaccia.js` è il quadro coi dadi, i gesti che si aprono sopra un punto, il diario.
 - `sr/palco.js` è ciò che hanno in comune i luoghi; ogni luogo ha il suo file (`banchina.js`, `archivio.js`, `gallo.js`, `chiesa.js`, `magazzini.js`, `nave.js`, `torre.js`, e `luoghi.js` per cortile, cella e sipario). Le figure sono in `costumi.js`, `teste.js`, `pose.js`, sopra lo scheletro di `js/rig.js` e `js/poses.js`.
 - `teste.html` mette una accanto all'altra le teste dei personaggi.
+- `img/` ha le immagini dipinte: in `img/ritratti/` i diciotto ritratti a olio che compaiono nel dialogo, uno per ogni personaggio che parla, e accanto quattro quadri di scena (la carta portolanica dell'archivio, l'insegna del Gallo, San Nicola e la Madonna dei marinai in chiesa). Sono PNG perché il server di prova non sa servire i JPG.
 - `strumenti/` ha lo script che costruisce il motore, il server e gli aiuti per provare dalla console (`aiuti-prova.js`).
 
 ## Di pari passo col motore
@@ -44,7 +45,7 @@ Lo script vuole esbuild: la prima volta, `npm install` in `strumento/motore`.
 
 ## Da dove viene
 
-È nata il 10 novembre 2026 nella cartella *Avventura Vettoriale*, come collaudo di ESPOSIZIONE in un gioco grafico. Dall'11 novembre si gioca dall'inizio a uno degli otto finali. Il 16 dicembre è passata alla 3.1 (le strade della mappa al posto delle uscite scritte a mano) ed è entrata qui, con la sua storia git.
+È nata il 10 novembre 2026 nella cartella *Avventura Vettoriale*, come collaudo di ESPOSIZIONE in un gioco grafico. Dall'11 novembre si gioca dall'inizio a uno degli otto finali. Il 16 dicembre è passata alla 3.1 (le strade della mappa al posto delle uscite scritte a mano) ed è entrata qui, con la sua storia git. Il 17 e il 18 dicembre ha cambiato luce: chiaroscuro e lame di luce in tutti i luoghi, più oggetti nelle scene, i ritratti a olio nel dialogo e i quadri dipinti.
 
 ## Che cosa non è fatto
 
