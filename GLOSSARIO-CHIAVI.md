@@ -410,7 +410,14 @@ I tipi dei dati prendono il nome delle loro chiavi: `Ambientazione` → `Setting
 - `tipo` → `kind`; `testo` → `text`; `dati` → `data`
 - Nel tiro: `dadi` → `dice`, `bonus`, `totale` → `total`, `soglia` → `threshold`, `margine` → `margin`, `fascia` → `band`, `grado` → `grade`.
 - Nell'esito: `fascia` → `band`, `grado` → `grade`, `come` → `how`.
-- Nella risposta: `persona` → `person`, `argomento` → `topic`.
+- Nella risposta: `persona` → `person`, `argomento` → `topic`; `answer` dice se risponde a tutto (`full`), solo in parte (`guarded`), o che non sa (`dontKnow`).
+
+Dal 21 dicembre 2026, dopo la revisione, ogni evento porta i suoi dati (`src/eventi.ts`). Le chiavi sono parole che il glossario aveva già. Di nuovi ci sono i valori che dicono che cosa è successo:
+
+- `change`, che cosa è cambiato: una cosa è arrivata, persa, presa, lasciata, rimasta per mancanza di posto, portata da un compagno, lasciata da un compagno, trovata, riconosciuta, danneggiata → `gained`, `lost`, `taken`, `dropped`, `noRoom`, `carried`, `left`, `found`, `recognized`, `damaged`; una ferita ricevuta, curata, peggiorata, guarita, evitata → `wounded`, `treated`, `worsened`, `healed`, `unhurt`; una convinzione nuova, messa in dubbio, tenuta, lasciata → `gained`, `shaken`, `kept`, `letGo`; una persona di cui cambia il legame, che conosci, che viene con te, che se ne va, che crede a una bugia, che la scopre → `bond`, `known`, `joined`, `left`, `lieBelieved`, `lieFound`; un avversario che si scopre, si ricopre, avanza, apre la finestra, attacca, chiama aiuto → `exposed`, `covered`, `advances`, `window`, `attacks`, `danger`.
+- `result`, l'esito: in sospeso, riuscito, non riuscito, il rovescio, tutto, tutto con il rovescio, la metà, lasciato perdere, evitato, colpito, di striscio, terreno perso → `pending`, `success`, `failure`, `reversal`, `all`, `allReversal`, `half`, `giveUp`, `avoided`, `hit`, `graze`, `loseGround`.
+- `because`, perché: l'ambiente, la sosta, il crollo → `environment`, `rest`, `collapse`; ti ha aiutato, ci è finito dentro con te, ha pagato al posto tuo, l'hai minacciato → `helped`, `dragged`, `paid`, `threatened`.
+- Il cambio di scena è un evento, `scene`, con `from`, `to`, `fromPlace`, `toPlace`.
 
 ## Il salvataggio
 

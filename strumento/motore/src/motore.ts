@@ -5,6 +5,7 @@
  */
 
 import type { Condition, Effect, Outcome, Band, Grade, Check, Choice, Scene, Shift } from "./tipi.ts";
+import type { ClueStatus, Event, OutcomeData } from "./eventi.ts";
 import { composeCost, GRADE_NAMES, GRADE_NAMES_LOWER, computeOdds, type Cost, type LineSource, type Ragione, type Odds } from "./quadro.ts";
 import { bandOf, BAND_NAMES, rollTwoDice } from "./dadi.ts";
 import { condizioni } from "./condizioni.ts";
@@ -18,6 +19,7 @@ import {
   clona,
   complicazione,
   convinzioneCheChiude,
+  datiCosa,
   coseQui,
   dim,
   doveSta,
@@ -58,7 +60,6 @@ import {
   usa,
   holds,
   valoreDi,
-  type Event,
   type Engine,
   type Game,
   type StatoNotizia,
@@ -115,8 +116,6 @@ export interface ChoiceView {
   retries?: string;
 }
 
-/** Lo stato di una notizia per chi gioca (§9): sentita dire, verificata, smentita. */
-export type ClueStatus = "heard" | "verified" | "disproved";
 /** Una convinzione: salda, oppure messa in dubbio da una notizia (§8). */
 export type BeliefStatus = "firm" | "doubted";
 /** Una bugia detta (§31.2): la persona ci crede ancora, oppure l'ha scoperta. */
@@ -1017,14 +1016,14 @@ function argomentiTuoi(g: Engine, p: Game): string[] {
  * si fida abbastanza; altrimenti la sua versione per chi non si fida, oppure che non lo sa.
  * La chiave dice quale risposta è: la domanda torna fra le scelte solo quando cambia.
  */
-export function rispostaDi(g: Engine, p: Game, persona: string, argomento: string): { chiave: string; testo: string; effetti: Effect[] } {
+export function rispostaDi(g: Engine, p: Game, persona: string, argomento: string): { chiave: string; testo: string; effetti: Effect[]; come: "full" | "guarded" | "dontKnow" } {
   const def = g.storia.people.find((x) => x.id === persona)!;
-  const nonSa = { chiave: "non sa", testo: def.dontKnow ?? NON_SA, effetti: [] };
+  const nonSa = { chiave: "non sa", testo: def.dontKnow ?? NON_SA, effetti: [], come: "dontKnow" as const };
   const i = (def.answers ?? []).findIndex((r) => r.topic === argomento && (!r.if || holds(g, p, r.if)));
   if (i < 0) return nonSa;
   const r = def.answers![i];
-  if (dim(p, persona, "trust") >= (r.trust ?? 2)) return { chiave: String(i), testo: r.text, effetti: r.effects ?? [] };
-  if (r.guarded) return { chiave: `${i}:meno`, testo: r.guarded.text, effetti: r.guarded.effects ?? [] };
+  if (dim(p, persona, "trust") >= (r.trust ?? 2)) return { chiave: String(i), testo: r.text, effetti: r.effects ?? [], come: "full" };
+  if (r.guarded) return { chiave: `${i}:meno`, testo: r.guarded.text, effetti: r.guarded.effects ?? [], come: "guarded" };
   return nonSa;
 }
 
@@ -1051,7 +1050,7 @@ function prendiDaTerra(g: Engine, p: Game, id: string, eventi: Event[]): void {
   delete p.posate[p.scena][id];
   p.cose[id] = (p.cose[id] ?? 0) + n;
   delete p.prende;
-  eventi.push({ kind: "item", text: `Prendi: ${nomeInFrase(g, p, id)}.` });
+  eventi.push({ kind: "item", text: `Prendi: ${nomeInFrase(g, p, id)}.`, data: datiCosa(g, p, id, "taken", n) });
 }
 
 /** La scelta di chi gioca quando non ha posto (§7.3). */
@@ -1086,7 +1085,7 @@ function risolviPosto(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     delete p.prende;
   }
   c.cose[cosa] = (c.cose[cosa] ?? 0) + n;
-  eventi.push({ kind: "item", text: `${nomePersona(g, a)} porta per te: ${nomeInFrase(g, p, cosa)}.` });
+  eventi.push({ kind: "item", text: `${nomePersona(g, a)} porta per te: ${nomeInFrase(g, p, cosa)}.`, data: datiCosa(g, p, cosa, "carried", n, { companion: a }) });
   return resta;
 }
 
@@ -1176,7 +1175,8 @@ export function view(g: Engine, p: Game): View {
 // Agire
 // ---------------------------------------------------------------------------
 
-function tira(p: Game, q: Frame, eventi: Event[]): Band {
+/** Tira i dadi di una prova. `chi` dice con quale capacità, e quale compagno la fa. */
+function tira(p: Game, q: Frame, chi: { skill: string; actor?: string }, eventi: Event[]): Band {
   const r = q.odds;
   const t = rollTwoDice(p.rng);
   p.rng = t.stato;
@@ -1187,13 +1187,13 @@ function tira(p: Game, q: Frame, eventi: Event[]): Band {
   eventi.push({
     kind: "roll",
     text: `${q.action}: ${t.dadi[0]} + ${t.dadi[1]} ${b} = ${totale} contro ${r.threshold}. ${BAND_NAMES[f]}, ${GRADE_NAMES[q.grade].toLowerCase()}.`,
-    data: { dice: t.dadi, bonus: r.bonus, total: totale, threshold: r.threshold, margin: margine, band: f, grade: q.grade },
+    data: { dice: t.dadi, bonus: r.bonus, total: totale, threshold: r.threshold, margin: margine, band: f, grade: q.grade, action: q.action, ...chi },
   });
   return f;
 }
 
-function esito(eventi: Event[], fascia: Band, grado: Grade, come: string): void {
-  eventi.push({ kind: "outcome", text: `${BAND_NAMES[fascia]}, ${GRADE_NAMES_LOWER[grado]}: ${come}.`, data: { band: fascia, grade: grado, how: come } });
+function esito(eventi: Event[], fascia: Band, grado: Grade, result: OutcomeData["result"], come: string): void {
+  eventi.push({ kind: "outcome", text: `${BAND_NAMES[fascia]}, ${GRADE_NAMES_LOWER[grado]}: ${come}.`, data: { band: fascia, grade: grado, result, how: come } });
 }
 
 function consumaPreparazioni(g: Engine, p: Game): void {
@@ -1206,17 +1206,17 @@ function mostraCrescita(g: Engine, p: Game, capacita: string, tentativi: number,
   else {
     const nome = capDi(g, capacita).name;
     const t = (n: number) => (n === 1 ? "al primo tentativo" : `al tentativo numero ${n}`);
-    eventi.push({ kind: "growth", text: `${nome}: ${BAND_NAMES[fascia].toLowerCase()}, ${t(tentativi)}. La prima volta: ${BAND_NAMES[prima.fascia].toLowerCase()}, ${t(prima.tentativi)}.` });
+    eventi.push({ kind: "growth", text: `${nome}: ${BAND_NAMES[fascia].toLowerCase()}, ${t(tentativi)}. La prima volta: ${BAND_NAMES[prima.fascia].toLowerCase()}, ${t(prima.tentativi)}.`, data: { change: "compared", skill: capacita, attempts: tentativi, band: fascia, first: { attempts: prima.tentativi, band: prima.fascia } } });
   }
 }
 
 /** Il costo di chi ottiene ciò che voleva, al grado dato (§28.6). */
-function costoOttenuto(g: Engine, p: Game, grado: Grade, pr: Check | undefined, eventi: Event[]): number {
+function costoOttenuto(g: Engine, p: Game, grado: Grade, pr: Check | undefined, dove: { scene: string; choice: string }, eventi: Event[]): number {
   let tempo = 0;
   if (grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
   if (grado === 2) {
     if (pr?.price) {
-      eventi.push({ kind: "price", text: `Il prezzo: ${pr.price.text}` });
+      eventi.push({ kind: "price", text: `Il prezzo: ${pr.price.text}`, data: { price: "written", ...dove } });
       tempo += applica(g, p, pr.price.effects, eventi);
     } else tempo += prezzoPredefinito(g, p, eventi);
   }
@@ -1244,10 +1244,10 @@ function dopoAiuto(g: Engine, p: Game, pr: Check, rovesciata: boolean, eventi: E
   const [tipo, chi] = (modo ?? "").split(":");
   const aiutante = tipo === "help" ? chi : pr.helper;
   if (aiutante && puoAiutare(p, aiutante)) {
-    cambiaPersona(g, p, aiutante, { debt: -1 }, eventi, "ti ha aiutato");
-    if (rovesciata) cambiaPersona(g, p, aiutante, { grudge: 1 }, eventi, "ci è finito dentro con te");
+    cambiaPersona(g, p, aiutante, { debt: -1 }, eventi, "ti ha aiutato", { because: "helped" });
+    if (rovesciata) cambiaPersona(g, p, aiutante, { grudge: 1 }, eventi, "ci è finito dentro con te", { because: "dragged" });
   }
-  if (tipo === "by" && rovesciata) cambiaPersona(g, p, chi, { grudge: 1 }, eventi, "ha pagato al posto tuo");
+  if (tipo === "by" && rovesciata) cambiaPersona(g, p, chi, { grudge: 1 }, eventi, "ha pagato al posto tuo", { because: "paid" });
 }
 
 type Uscita = { verso: string; tempo: number };
@@ -1261,15 +1261,16 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
   const cap = capDi(g, pr.skill);
   const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
   p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
-  const fascia: Band = q.odds.noRoll ? "success" : tira(p, q, eventi);
-  if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: `${s.text}: è sotto Facile, non si tira.` });
+  const chi = { skill: cap.id, ...(attore ? { actor: attore } : {}) };
+  const fascia: Band = q.odds.noRoll ? "success" : tira(p, q, chi, eventi);
+  if (q.odds.noRoll) eventi.push({ kind: "noRoll", text: `${s.text}: è sotto Facile, non si tira.`, data: { grade: q.grade, action: s.text, ...chi } });
   consumaPreparazioni(g, p);
   if (pr.oneShot) p.usate[chiave] = true;
-  if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, "l'hai minacciato");
+  if (g.amb.socialSkills.fear.includes(cap.id) && pr.person && (fascia === "full" || fascia === "success")) cambiaPersona(g, p, pr.person, { fear: 1, grudge: 1 }, eventi, "l'hai minacciato", { because: "threatened" });
 
   if (fascia === "almost") {
     p.quasi = { tipo: "prova", modo, scena: scena.id, scelta: s.id, grado: q.grade, capacita: cap.id, chiave };
-    esito(eventi, fascia, q.grade, "scegli tu");
+    esito(eventi, fascia, q.grade, "pending", "scegli tu");
     return { verso: scena.id, tempo: 0 };
   }
 
@@ -1280,9 +1281,9 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
       mostraCrescita(g, p, cap.id, p.tentativi[chiave], fascia, eventi);
     }
     delete p.tentativi[chiave];
-    esito(eventi, fascia, q.grade, attore ? `${nomePersona(g, attore)} ci riesce` : "ottieni ciò che volevi");
-    tempo += costoOttenuto(g, p, q.grade, pr, eventi);
-    if (fascia === "full") tempo -= dono(g, p, pr, s, eventi);
+    esito(eventi, fascia, q.grade, "success", attore ? `${nomePersona(g, attore)} ci riesce` : "ottieni ciò che volevi");
+    tempo += costoOttenuto(g, p, q.grade, pr, { scene: scena.id, choice: s.id }, eventi);
+    if (fascia === "full") tempo -= dono(g, p, pr, s, { scene: scena.id, choice: s.id }, eventi);
     dopoAiuto(g, p, pr, false, eventi, modo);
     tempo += applica(g, p, pr.success.effects, eventi);
     return { verso: pr.success.goTo, tempo };
@@ -1290,7 +1291,7 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
 
   // Non riesci: la notizia, a ogni grado (§28.4).
   let tempo = 0;
-  esito(eventi, fascia, q.grade, q.grade === 2 ? "il rovescio" : q.grade === 1 ? "non ottieni, e la scena si complica" : "non ottieni, ma impari qualcosa");
+  esito(eventi, fascia, q.grade, q.grade === 2 ? "reversal" : "failure", q.grade === 2 ? "il rovescio" : q.grade === 1 ? "non ottieni, e la scena si complica" : "non ottieni, ma impari qualcosa");
   tempo += applica(g, p, [{ clue: pr.failure.clue }], eventi);
   for (const st of [...p.statiAnimo]) if (g.amb.moods.find((x) => x.id === st.id)?.fades.onFirstFailure) passaStatoAnimo(g, p, st.id, eventi);
   for (const id of usati) if (g.storia.items.find((o) => o.id === id)?.fragile) rompi(g, p, id, eventi);
@@ -1311,20 +1312,20 @@ function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eve
 }
 
 /** Il dono di In pieno (§28.1). Restituisce le ore risparmiate. */
-function dono(g: Engine, p: Game, pr: Check, s: Choice, eventi: Event[]): number {
+function dono(g: Engine, p: Game, pr: Check, s: Choice, dove: { scene: string; choice: string }, eventi: Event[]): number {
   if (pr.bonus) {
-    eventi.push({ kind: "bonus", text: `In più: ${pr.bonus.text}` });
+    eventi.push({ kind: "bonus", text: `In più: ${pr.bonus.text}`, data: { bonus: "written", ...dove } });
     applica(g, p, pr.bonus.effects, eventi);
     return 0;
   }
   if (!p.notizie[pr.failure.clue]) {
-    eventi.push({ kind: "bonus", text: "In più: vedi anche ciò che avresti scoperto non riuscendo." });
+    eventi.push({ kind: "bonus", text: "In più: vedi anche ciò che avresti scoperto non riuscendo.", data: { bonus: "clue" } });
     applica(g, p, [{ clue: pr.failure.clue }], eventi);
     return 0;
   }
   const ore = (s.effects ?? []).reduce((n, e) => n + ("time" in e ? e.time : 0), 0);
   if (ore > 0) {
-    eventi.push({ kind: "bonus", text: "In più: fai presto, e risparmi un'ora." });
+    eventi.push({ kind: "bonus", text: "In più: fai presto, e risparmi un'ora.", data: { bonus: "hour" } });
     return 1;
   }
   return 0;
@@ -1342,13 +1343,13 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     const c = p.confronto!;
     const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
     if (id === "almost:giveUp") {
-      esito(eventi, "almost", q.grado, "lasci perdere");
+      esito(eventi, "almost", q.grado, "giveUp", "lasci perdere");
       if (q.grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
       if (avv.nature === "advances") reazione(g, p, scena, false, eventi);
       return resta;
     }
     const su = Math.min(2, q.grado + 1) as Grade;
-    esito(eventi, "almost", q.grado, `ci riesci, ma adesso sei ${GRADE_NAMES_LOWER[su]}`);
+    esito(eventi, "almost", q.grado, "all", `ci riesci, ma adesso sei ${GRADE_NAMES_LOWER[su]}`);
     c.ultimoGrado = su;
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     tacca(g, p, q.capacita, eventi);
@@ -1371,12 +1372,12 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
     dopoAiuto(g, p, pr, q.grado === 2, eventi, q.modo);
     if (q.grado < 2) {
       // Tutto si paga come chi riesce allo scoperto: una tacca di Traccia e il prezzo (§28.3).
-      esito(eventi, "almost", q.grado, "prendi tutto, e paghi il prezzo");
-      let tempo = costoOttenuto(g, p, 2, pr, eventi);
+      esito(eventi, "almost", q.grado, "all", "prendi tutto, e paghi il prezzo");
+      let tempo = costoOttenuto(g, p, 2, pr, { scene: scena.id, choice: s.id }, eventi);
       tempo += applica(g, p, pr.success.effects, eventi);
       return { verso: pr.success.goTo, tempo };
     }
-    esito(eventi, "almost", q.grado, "prendi tutto, e arriva il rovescio lo stesso");
+    esito(eventi, "almost", q.grado, "allReversal", "prendi tutto, e arriva il rovescio lo stesso");
     const dentro = (scenaDi(g, pr.success.goTo).onEnter ?? []).filter((e) => !("time" in e));
     let tempo = applica(g, p, [...(pr.success.effects ?? []), ...dentro], eventi);
     tempo += rovescio(g, p, q.capacita, pr, usati, eventi, attore);
@@ -1385,9 +1386,9 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
   if (id === "almost:half") {
     const m = pr.half;
     if (!m) throw new Error("Questa prova non ha una metà.");
-    esito(eventi, "almost", q.grado, "ti accontenti della metà");
+    esito(eventi, "almost", q.grado, "half", "ti accontenti della metà");
     delete p.tentativi[q.chiave];
-    let tempo = costoOttenuto(g, p, q.grado, pr, eventi);
+    let tempo = costoOttenuto(g, p, q.grado, pr, { scene: scena.id, choice: s.id }, eventi);
     if ("fallback" in m) {
       // La metà è ciò che dà il ripiego, non ciò che costa: il suo prezzo l'hai già pagato con il tiro (§28.3).
       const r = (scena.choices ?? []).find((x) => x.id === m.fallback)!;
@@ -1399,7 +1400,7 @@ function risolviQuasi(g: Engine, p: Game, id: string, eventi: Event[]): Uscita {
   }
   if (id === "almost:giveUp") {
     // Chi si ritira in tempo vede almeno quanto chi non riesce: la notizia del Non riesci (§28.3).
-    esito(eventi, "almost", q.grado, "lasci perdere, e scopri qualcosa sull'ostacolo");
+    esito(eventi, "almost", q.grado, "giveUp", "lasci perdere, e scopri qualcosa sull'ostacolo");
     if (q.grado >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     return { verso: scena.id, tempo: applica(g, p, [{ clue: pr.failure.clue }], eventi) };
   }
@@ -1414,15 +1415,15 @@ function risolviQuasiDifesa(g: Engine, p: Game, id: string, eventi: Event[]): Us
   if (id === "almost:graze") {
     const gr = c.ultimoGrado === 1 ? arma.inSight : arma.inTheOpen;
     const lieve = ({ death: "mortal", mortal: "serious", serious: "light", light: null } as const)[gr];
-    esito(eventi, "almost", c.ultimoGrado, "il colpo ti prende di striscio");
+    esito(eventi, "almost", c.ultimoGrado, "graze", "il colpo ti prende di striscio");
     if (lieve) ferisci(g, p, `un colpo di striscio (${arma.name})`, lieve, arma.hits, arma.kind, eventi, arma.scar);
-    else eventi.push({ kind: "wound", text: "Il colpo ti sfiora appena." });
+    else eventi.push({ kind: "wound", text: "Il colpo ti sfiora appena.", data: { change: "unhurt" } });
     return resta;
   }
   if (id === "almost:loseGround") {
-    esito(eventi, "almost", c.ultimoGrado, "eviti la ferita, e perdi qualcosa");
+    esito(eventi, "almost", c.ultimoGrado, "loseGround", "eviti la ferita, e perdi qualcosa");
     if (avv.loss) {
-      eventi.push({ kind: "price", text: avv.loss.text });
+      eventi.push({ kind: "price", text: avv.loss.text, data: { price: "loss", opponent: avv.id } });
       return { verso: c.scena, tempo: applica(g, p, avv.loss.effects, eventi) };
     }
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
@@ -1436,8 +1437,8 @@ function scopri(g: Engine, p: Game, scena: Scene, gradi: number, eventi: Event[]
   const c = p.confronto!;
   const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
   c.esposizione = Math.min(2, c.esposizione + gradi) as Grade;
-  eventi.push({ kind: "confrontation", text: `${avv.name} è ${nomeGrado(c.esposizione)}.` });
-  if (c.esposizione === 2) eventi.push({ kind: "confrontation", text: "Si apre la finestra: decidi tu come finisce." });
+  eventi.push({ kind: "confrontation", text: `${avv.name} è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "exposed" } });
+  if (c.esposizione === 2) eventi.push({ kind: "confrontation", text: "Si apre la finestra: decidi tu come finisce.", data: { opponent: avv.id, grade: c.esposizione, change: "window" } });
   else reazione(g, p, scena, false, eventi);
   return { verso: scena.id, tempo: 0 };
 }
@@ -1449,23 +1450,23 @@ function reazione(g: Engine, p: Game, scena: Scene, fallita: boolean, eventi: Ev
   if (avv.nature === "withdraws") {
     if (fallita && c.esposizione > c.partenza) {
       c.esposizione = (c.esposizione - 1) as Grade;
-      eventi.push({ kind: "confrontation", text: `${avv.name} si ricopre: ora è ${nomeGrado(c.esposizione)}.` });
+      eventi.push({ kind: "confrontation", text: `${avv.name} si ricopre: ora è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "covered" } });
     }
     if (fallita && c.ultimoGrado === 2) {
       if (avv.danger.weapon) {
         c.inDifesa = true;
-        eventi.push({ kind: "confrontation", text: `${avv.name} ti attacca.` });
+        eventi.push({ kind: "confrontation", text: `${avv.name} ti attacca.`, data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
       } else if (avv.danger.social && scena.confrontation?.ifCaught) {
-        eventi.push({ kind: "confrontation", text: `${avv.name}: ${avv.danger.social}.` });
+        eventi.push({ kind: "confrontation", text: `${avv.name}: ${avv.danger.social}.`, data: { opponent: avv.id, grade: c.esposizione, change: "danger" } });
         p.deviazione = scena.confrontation.ifCaught;
       }
     }
   } else {
     if (c.esposizione < 2) c.esposizione = (c.esposizione + 1) as Grade;
-    eventi.push({ kind: "confrontation", text: `${avv.name} si avvicina: ora è ${nomeGrado(c.esposizione)}.` });
+    eventi.push({ kind: "confrontation", text: `${avv.name} si avvicina: ora è ${nomeGrado(c.esposizione)}.`, data: { opponent: avv.id, grade: c.esposizione, change: "advances" } });
     if (c.esposizione >= 1 && avv.danger.weapon) {
       c.inDifesa = true;
-      eventi.push({ kind: "confrontation", text: `${avv.name} ti è addosso e colpisce.` });
+      eventi.push({ kind: "confrontation", text: `${avv.name} ti è addosso e colpisce.`, data: { opponent: avv.id, grade: c.esposizione, change: "attacks" } });
     }
   }
 }
@@ -1481,27 +1482,27 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const capId = id.slice("defend:".length);
     const v = view(g, p).choices.find((x) => x.id === id);
     if (!v || !v.available || (id !== "takeHit" && !v.frame)) throw new Error(`Difesa non disponibile: ${capId}`);
-    const f: Band = id === "takeHit" ? "failure" : tira(p, v.frame!, eventi);
+    const f: Band = id === "takeHit" ? "failure" : tira(p, v.frame!, { skill: capId }, eventi);
     c.inDifesa = false;
     const arma = g.amb.weapons.find((a) => a.id === avv.danger.weapon)!;
     if (c.ultimoGrado === 0) {
-      esito(eventi, f, 0, "al coperto il colpo non ti raggiunge");
+      esito(eventi, f, 0, "avoided", "al coperto il colpo non ti raggiunge");
       return resta;
     }
     if (f === "full" || f === "success") {
       tacca(g, p, capId, eventi);
-      esito(eventi, f, c.ultimoGrado, f === "full" ? "eviti il colpo, e lui resta sbilanciato" : "eviti il colpo");
+      esito(eventi, f, c.ultimoGrado, "avoided", f === "full" ? "eviti il colpo, e lui resta sbilanciato" : "eviti il colpo");
       aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
       if (f === "full") return scopri(g, p, scena, 1, eventi);
       return resta;
     }
     if (f === "almost") {
       p.quasi = { tipo: "difesa", scena: scena.id, scelta: id, grado: c.ultimoGrado, capacita: capId, chiave: `${scena.id}:difesa` };
-      esito(eventi, f, c.ultimoGrado, "scegli tu");
+      esito(eventi, f, c.ultimoGrado, "pending", "scegli tu");
       return resta;
     }
     const gr = c.ultimoGrado === 1 ? arma.inSight : arma.inTheOpen;
-    esito(eventi, f, c.ultimoGrado, "il colpo ti prende");
+    esito(eventi, f, c.ultimoGrado, "hit", "il colpo ti prende");
     ferisci(g, p, `un colpo (${arma.name})`, gr, arma.hits, arma.kind, eventi, arma.scar);
     aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     return resta;
@@ -1526,20 +1527,20 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const q = checkFrame(g, p, { azione: parl.text, capacita: parl.skill, soglia: parl.threshold, persona: avv.person, posta: "", chiave: `${scena.id}:parlare`, unColpoSolo: true });
     c.parlato = true;
     c.ultimoGrado = q.grade;
-    const f = tira(p, q, eventi);
+    const f = tira(p, q, { skill: parl.skill }, eventi);
     consumaPreparazioni(g, p);
     if (f === "almost") {
       p.quasi = { tipo: "parlare", scena: scena.id, scelta: "talk", grado: q.grade, capacita: parl.skill, chiave: `${scena.id}:parlare` };
-      esito(eventi, f, q.grade, "scegli tu");
+      esito(eventi, f, q.grade, "pending", "scegli tu");
       return resta;
     }
     if (q.grade >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     if (f === "full" || f === "success") {
-      esito(eventi, f, q.grade, "ti ascolta");
+      esito(eventi, f, q.grade, "success", "ti ascolta");
       tacca(g, p, parl.skill, eventi);
       return { verso: parl.success.goTo, tempo: applica(g, p, parl.success.effects, eventi) };
     }
-    esito(eventi, f, q.grade, "non ti ascolta, e non ti ascolterà più");
+    esito(eventi, f, q.grade, "failure", "non ti ascolta, e non ti ascolterà più");
     reazione(g, p, scena, true, eventi);
     return resta;
   }
@@ -1553,20 +1554,20 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
     const chiave = `${scena.id}:debole:${pd.id}`;
     const q = checkFrame(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta: "", chiave });
     c.ultimoGrado = q.grade;
-    const f = tira(p, q, eventi);
+    const f = tira(p, q, { skill: pd.skill }, eventi);
     consumaPreparazioni(g, p);
     if (f === "almost") {
       p.quasi = { tipo: "debole", scena: scena.id, scelta: id, grado: q.grade, capacita: pd.skill, chiave };
-      esito(eventi, f, q.grade, "scegli tu");
+      esito(eventi, f, q.grade, "pending", "scegli tu");
       return resta;
     }
     if (q.grade >= 1) aggiungiTraccia(g, p, luogoDi(g, p).zone, 1, eventi);
     if (f === "full" || f === "success") {
       tacca(g, p, pd.skill, eventi);
-      esito(eventi, f, q.grade, f === "full" ? "lo scopri più di quanto speravi" : "lo scopri");
+      esito(eventi, f, q.grade, "success", f === "full" ? "lo scopri più di quanto speravi" : "lo scopri");
       return scopri(g, p, scena, pd.grades + (f === "full" ? 1 : 0), eventi);
     }
-    esito(eventi, f, q.grade, "non lo scopri");
+    esito(eventi, f, q.grade, "failure", "non lo scopri");
     reazione(g, p, scena, true, eventi);
     return resta;
   }
@@ -1575,8 +1576,10 @@ function agisciConfronto(g: Engine, p: Game, scena: Scene, id: string, eventi: E
 
 function entra(g: Engine, p: Game, verso: string, eventi: Event[]): void {
   const primaLuogo = luogoDi(g, p).id;
+  const da = p.scena;
   p.scena = verso;
   const scena = scenaDi(g, verso);
+  eventi.push({ kind: "scene", text: "", data: { from: da, to: verso, fromPlace: primaLuogo, toPlace: scena.place } });
   if (scena.place !== primaLuogo) p.preparazioni = p.preparazioni.filter((x) => !x.luogo);
   p.visitati[scena.place] = true;
   p.taccheScena = {};
@@ -1620,7 +1623,7 @@ function agisciAutomatica(g: Engine, p: Game, scena: Scene, id: string, eventi: 
   if (id === "retry") return { verso: p.ritento!.scena, tempo: 0 };
   if (id.startsWith("deduce:")) {
     const d = g.storia.deductions.find((x) => `deduce:${x.id}` === id)!;
-    eventi.push({ kind: "clue", text: d.text });
+    eventi.push({ kind: "text", text: d.text });
     applica(g, p, [{ clue: d.clue }], eventi);
     return { verso: scena.id, tempo: 1 };
   }
@@ -1639,7 +1642,7 @@ function agisciAutomatica(g: Engine, p: Game, scena: Scene, id: string, eventi: 
     const persona = v.person!, argomento = v.topic!;
     const r = rispostaDi(g, p, persona, argomento);
     p.chiesti[`${persona}:${argomento}`] = r.chiave;
-    eventi.push({ kind: "answer", text: r.testo, data: { person: persona, topic: argomento } });
+    eventi.push({ kind: "answer", text: r.testo, data: { person: persona, topic: argomento, answer: r.come } });
     return { verso: scena.id, tempo: applica(g, p, r.effetti, eventi) };
   }
   if (id.startsWith("take:")) {
@@ -1657,12 +1660,12 @@ function risolviRipensa(g: Engine, p: Game, id: string, eventi: Event[]): Uscita
   delete p.ripensa;
   if (id === "rethink:letGo") {
     delete p.convinzioni[c.id];
-    eventi.push({ kind: "belief", text: `Non ci credi più: «${c.text}»` });
+    eventi.push({ kind: "belief", text: `Non ci credi più: «${c.text}»`, data: { belief: c.id, change: "letGo" } });
     return { verso: p.scena, tempo: applica(g, p, c.letGo.effects, eventi) };
   }
   if (id === "rethink:keep") {
     p.convinzioni[c.id] = "in dubbio";
-    eventi.push({ kind: "belief", text: `Ci credi ancora: ${c.text}` });
+    eventi.push({ kind: "belief", text: `Ci credi ancora: ${c.text}`, data: { belief: c.id, change: "kept" } });
     return { verso: p.scena, tempo: applica(g, p, c.keep.effects, eventi) };
   }
   throw new Error(`Scelta inesistente: ${id}`);

@@ -7,7 +7,7 @@
 
 import { intero } from "./dadi.ts";
 import { act, view, type View, type ChoiceView } from "./motore.ts";
-import { newGame, scenaDi, type Engine, type Game, type OutcomeData } from "./stato.ts";
+import { newGame, scenaDi, type Engine, type Game } from "./stato.ts";
 import type { Condition, Band, Check, Scene } from "./tipi.ts";
 
 export const STRATEGIES = ["random", "careful", "reckless", "thorough", "opportunist", "always-all", "always-half", "always-giveUp", "situational", "goal", "goal-all", "goal-half", "goal-giveUp"] as const;
@@ -443,11 +443,11 @@ export function simulate(g: Engine, politica: Strategy, partite: number, semeIni
         const esito = act(g, p, c.id);
         for (const e of esito.events) {
           // Le ferite tue, non quelle dei compagni: hanno un testo diverso.
-          if (e.kind === "wound" && e.text.startsWith("Ferita ")) colpita = true;
-          if (e.kind !== "outcome" || !e.data || !("how" in e.data)) continue;
-          const d = e.data as OutcomeData;
-          if (d.how === "scegli tu" || !c.id.startsWith("almost:")) r.bands[d.band]++;
-          if (/rovescio/.test(d.how)) {
+          if (e.kind === "wound" && e.data.change === "wounded" && !e.data.companion) colpita = true;
+          if (e.kind !== "outcome") continue;
+          const d = e.data;
+          if (d.result === "pending" || !c.id.startsWith("almost:")) r.bands[d.band]++;
+          if (d.result === "reversal" || d.result === "allReversal") {
             rovesci++;
             colpita = true;
           }

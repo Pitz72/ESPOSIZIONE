@@ -181,19 +181,6 @@
   /* una riga detta mentre si gioca: non ferma niente, sparisce da sola */
   function di(testo) { if (!testo) return; UI.riga({ tipo: 'io', testo: testo }); rigaT = durata(testo); }
 
-  /* le parole del motore per gli imprevisti sono in seconda persona: qui le versioni in prima */
-  var IMPREVISTI = {
-    doganiere: 'Un doganiere mi ferma e vuole sapere che cosa faccio sulla banchina. Mi lascia andare dopo un bel po\' di domande.',
-    rete: 'Una rete di carico si sgancia dalla gru e mi cade a un palmo dai piedi. Mezza banchina si volta a guardarmi.',
-    ragazzo: 'Un ragazzo scalzo mi fissa, poi corre via verso il Gallo.',
-    agguato_banchina: 'Fra due file di barili, qualcuno mi sbarra la strada.',
-    capitano: 'Un capitano mi chiede chi sono e per chi lavoro. Rispondo, ma lui mi guarda come chi si ricorderà della mia faccia.',
-    guardia_archivio: 'Passa una guardia della capitaneria. Aspetto che se ne vada.'
-  };
-  var riscritti = [];
-  SR_DATI.ambientazione.repertoire.forEach(function (v) { if (IMPREVISTI[v.id]) riscritti.push([v.text, IMPREVISTI[v.id]]); });
-  function inPrima(t) { for (var i = 0; i < riscritti.length; i++) if (t.indexOf(riscritti[i][0]) >= 0) return t.replace(riscritti[i][0], riscritti[i][1]); return t; }
-
   /* dopo un'azione: ciò che il motore annota va negli avvisi; ciò che racconta, in didascalia */
   /* una risposta a una domanda (§31): le parole fra «» le dice la persona, il resto è didascalia */
   function battute(e) {
@@ -204,12 +191,14 @@
     return r;
   }
   function annota(eventi) {
-    var racconto = [], tiro = null;
+    var racconto = [], tiro = false;
     eventi.forEach(function (e) {
-      if (e.kind === 'roll' || e.kind === 'noRoll') { tiro = e; return; }
-      if (e.kind === 'answer' && e.data && MS.persone[e.data.person]) { racconto.push.apply(racconto, battute(e)); return; }
-      if (e.kind === 'mishap' || e.kind === 'death' || e.kind === 'text') racconto.push({ did: inPrima(e.text) });
-      else if (e.kind !== 'outcome' || !tiro) UI.avviso(e.text, e.kind);
+      if (e.kind === 'roll' || e.kind === 'noRoll') { tiro = true; return; }
+      if (e.kind === 'answer' && MS.persone[e.data.person]) { racconto.push.apply(racconto, battute(e)); return; }
+      var t = Annotazioni.scrivi(e);
+      if (!t) return;
+      if (e.kind === 'mishap' || e.kind === 'death' || e.kind === 'text') racconto.push({ did: t });
+      else if (e.kind !== 'outcome' || !tiro) UI.avviso(t, e.kind);
     });
     return racconto;
   }
@@ -362,10 +351,11 @@
   function agisci(id) {
     var da = corrente.id, sosp = vista.pending, ms = corrente.ms, r = E.act(gioco, partita, id);
     tieni(r.game);
-    /* chi nel «quasi» prende tutto ci è riuscito: la scena lo mostra come dopo un tiro riuscito. Fuori da un confronto, allo scoperto, arriva invece il rovescio */
-    if (id === 'almost:all' && sosp.check && ms && ms.reagisce && (vista.confrontation || sosp.check.grade < 2)) ms.reagisce(R, 'success', sosp.check.grade, sosp.check.choice);
+    /* chi nel «quasi» prende tutto ci è riuscito: la scena lo mostra come dopo un tiro riuscito. Con «allReversal» arriva invece il rovescio */
+    var es = r.events.filter(function (e) { return e.kind === 'outcome'; })[0];
+    if (es && es.data.result === 'all' && sosp && sosp.check && ms && ms.reagisce) ms.reagisce(R, 'success', sosp.check.grade, sosp.check.choice);
     var tiro = r.events.filter(function (e) { return e.kind === 'roll'; })[0];
-    if (tiro && tiro.data) { UI.avviso(tiro.text, 'roll'); gesto(function (t, tm) { return SRPose.reazione(tiro.data.band, t, tm); }, 1.7); }
+    if (tiro) { UI.avviso(tiro.text, 'roll'); gesto(function (t, tm) { return SRPose.reazione(tiro.data.band, t, tm); }, 1.7); }
     return entra(da, annota(r.events));
   }
 
@@ -380,7 +370,7 @@
       nomeDi: function (id) { var chi = id.split(':')[1], pp = SR_DATI.storia.people.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.name.split(',')[0] : chi; },
       tira: function (id) {
         ris = E.act(gioco, partita, id); tieni(ris.game);
-        var t = ris.events.filter(function (e) { return e.kind === 'roll' && e.data; })[0], es = ris.events.filter(function (e) { return e.kind === 'outcome' && e.data; })[0];
+        var t = ris.events.filter(function (e) { return e.kind === 'roll'; })[0], es = ris.events.filter(function (e) { return e.kind === 'outcome'; })[0];
         return { tiro: t ? t.data : null, fascia: t ? t.data.band : es ? es.data.band : 'success', grado: t ? t.data.grade : es ? es.data.grade : 0 };
       },
       alTiro: function () { if (tenta) fissa(tenta(), 0.55); },

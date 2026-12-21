@@ -17,7 +17,6 @@ import {
   save as salvaPartita,
   view,
   type Setting,
-  type OutcomeData,
   type RollData,
   type Event,
   type Band,
@@ -208,13 +207,14 @@ const DADO = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 function eventiHtml(ev: Event[]): string {
   const out: string[] = [];
   for (const e of ev) {
-    if (e.kind === "roll" && e.data && "dice" in e.data) {
-      const d = e.data as RollData;
+    // Senza testo non c'è niente da scrivere. I registri conservati prima del 21 dicembre 2026 possono non avere i dati: resta il testo.
+    if (!e.text) continue;
+    if (e.kind === "roll" && e.data?.action) {
+      const d = e.data;
       const b = d.bonus >= 0 ? `+ ${d.bonus}` : `− ${-d.bonus}`;
-      out.push(`<li class="ev tiro"><span class="glifi">${DADO[d.dice[0]]}${DADO[d.dice[1]]}</span>${esc(e.text.split(":")[0])}: ${d.dice[0]} + ${d.dice[1]} ${b} = ${d.total} contro ${d.threshold}</li>`);
-    } else if (e.kind === "outcome" && e.data && "band" in e.data) {
-      const d = e.data as OutcomeData;
-      out.push(`<li class="ev esito" data-g="${d.grade}" data-f="${d.band}">${esc(e.text)}</li>`);
+      out.push(`<li class="ev tiro"><span class="glifi">${DADO[d.dice[0]]}${DADO[d.dice[1]]}</span>${esc(d.action)}: ${d.dice[0]} + ${d.dice[1]} ${b} = ${d.total} contro ${d.threshold}</li>`);
+    } else if (e.kind === "outcome" && e.data) {
+      out.push(`<li class="ev esito" data-g="${e.data.grade}" data-f="${e.data.band}">${esc(e.text)}</li>`);
     } else {
       out.push(`<li class="ev ${CLASSE_EVENTO[e.kind]}">${esc(e.text)}</li>`);
     }
@@ -606,7 +606,7 @@ function tira(): void {
   // La partita si registra subito: ricaricare la pagina non cambia i dadi.
   partita = esito.game;
   salvaConRollio();
-  const tiro = esito.events.find((e) => e.kind === "roll" && e.data && "dice" in e.data)?.data as RollData | undefined;
+  const tiro = esito.events.find((e) => e.kind === "roll")?.data;
   fase = "tiro";
   $("#tira").hidden = true;
   $("#altra").hidden = true;
@@ -632,7 +632,7 @@ function salvaConRollio(): void {
 
 function timbra(tiro: RollData | undefined, ev: Event[]): void {
   fase = "timbro";
-  const esitoEv = ev.find((e) => e.kind === "outcome" && e.data && "band" in e.data)?.data as OutcomeData | undefined;
+  const esitoEv = ev.find((e) => e.kind === "outcome")?.data;
   const fascia: Band = tiro?.band ?? esitoEv?.band ?? "success";
   const grado = tiro?.grade ?? esitoEv?.grade ?? 0;
   const t = $("#timbri");
@@ -657,7 +657,7 @@ function continua(): void {
   rollio = null;
   chiudiFoglio();
   registra(r.testo, r.esito.events, r.prima);
-  reazioni(r.esito.events, r.prima, partita);
+  reazioni(r.esito.events, partita);
   salva();
   disegnaTutto();
   controllaFinale();
@@ -681,7 +681,7 @@ function esegui(s: ChoiceView): void {
   const r = act(g, partita, s.id);
   partita = r.game;
   registra(s.text, r.events, prima);
-  reazioni(r.events, prima, partita);
+  reazioni(r.events, partita);
   salva();
   disegnaTutto();
   controllaFinale();
@@ -727,7 +727,7 @@ function avviso(tipo: string, titolo: string, testo: string): void {
   setTimeout(() => el.remove(), 5800);
 }
 
-function reazioni(ev: Event[], prima: Game, dopo: Game): void {
+function reazioni(ev: Event[], dopo: Game): void {
   // Un segno sulle linguette in cui è cambiato qualcosa.
   const dove: Partial<Record<Event["kind"], Linguetta>> = { clue: "taccuino", belief: "taccuino", memory: "taccuino", item: "cose", person: "persone", trait: "tu", growth: "tu" };
   if (!schermoLargo()) Object.assign(dove, { strain: "adesso", wound: "adesso", mood: "adesso", world: "adesso", deadline: "adesso", trace: "adesso" });
@@ -735,42 +735,60 @@ function reazioni(ev: Event[], prima: Game, dopo: Game): void {
     const l = dove[e.kind];
     if (l && l !== linguetta) nuove.add(l);
   }
+  const zonaQui = memoria(dopo).zone;
+  const ambito = (id: string) => amb.domains.find((x) => x.id === id)?.name ?? id;
+  const nave = storia.deadlines[0];
+  const tracce = new Map<string, { trace: number; change: number }>();
+  let naveAdesso: number | undefined;
   for (const e of ev) {
-    if (e.kind === "wound" && /^Ferita/.test(e.text)) {
-      effetto("ferita");
-      suono.ferita();
-      avviso("rosso", "Sei ferito", e.text.replace(/^Ferita \w+: /, ""));
-    } else if (e.kind === "protection") avviso("", "La giacca ti salva", e.text);
-    else if (e.kind === "mishap") avviso("imprevisto", "Imprevisto", e.text);
-    else if (e.kind === "growth" && /ora sei/.test(e.text)) avviso("oro", "Stai migliorando", e.text);
-    else if (e.kind === "growth") avviso("oro", "Rispetto alla prima volta", e.text);
-    else if (e.kind === "clue") {
-      suono.penna();
-      const [titolo, ...resto] = e.text.split(": ");
-      avviso(/^Smentita/.test(e.text) ? "rosso" : "inchiostro", resto.length ? `Nel taccuino · ${titolo}` : "Nel taccuino", resto.join(": ") || e.text);
-    } else if (e.kind === "belief") avviso("inchiostro", "Ciò che credi", e.text);
-    else if (e.kind === "trait") avviso("oro", "Chi sei", e.text);
-    else if (e.kind === "person") avviso("", "Persone", e.text);
-    else if (e.kind === "mood") avviso("ambra", "Come ti senti", e.text);
-    else if (e.kind === "memory" && e.text.startsWith("Parola chiave")) avviso("inchiostro", "Parola chiave", e.text.slice(15));
-    else if (e.kind === "strain") avviso("ambra", "Come stai", e.text);
-    else if (e.kind === "world") avviso("ambra", "Il mondo cambia", e.text);
-    else if (e.kind === "item" && /^(Non hai posto|Trovi|Adesso sai|.+ lascia qui)/.test(e.text)) avviso("inchiostro", "Le cose", e.text);
-    else if (e.kind === "death") effetto("ferita");
-  }
-  const mPrima = memoria(prima);
-  const mDopo = memoria(dopo);
-  for (const [zona, v] of Object.entries(mDopo.trace)) {
-    if (v > (mPrima.trace[zona] ?? 0)) {
-      const nome = amb.places.find((l) => l.zone === zona)?.name ?? zona;
-      avviso("occhi", "Ti hanno notato", `${nome}: Traccia ${v}${v >= 2 ? ". Qui ti guardano." : ""}`);
-      if (zona === mDopo.zone) effetto("notato");
+    switch (e.kind) {
+      case "wound":
+        // Le ferite dei compagni si leggono nel registro: l'avviso rosso è per te.
+        if (e.data.change === "unhurt" || e.data.companion) break;
+        if (e.data.change === "wounded" || e.data.change === "worsened") {
+          effetto("ferita");
+          suono.ferita();
+          avviso("rosso", e.data.change === "wounded" ? "Sei ferito" : "La ferita peggiora", e.data.change === "wounded" ? `${e.data.name} (${ambito(e.data.domain)}).` : e.text);
+        }
+        break;
+      case "protection": avviso("", "La giacca ti salva", e.text); break;
+      case "mishap": avviso("imprevisto", "Imprevisto", e.text); break;
+      case "growth": avviso("oro", e.data.change === "level" ? "Stai migliorando" : "Rispetto alla prima volta", e.text); break;
+      case "clue":
+        suono.penna();
+        avviso(e.data.status === "disproved" ? "rosso" : "inchiostro", `Nel taccuino · ${NOTIZIA[e.data.status].parola}`, storia.clues.find((x) => x.id === e.data.clue)?.text ?? e.text);
+        break;
+      case "belief": if (e.text) avviso("inchiostro", "Ciò che credi", e.text); break;
+      case "trait": avviso("oro", "Chi sei", e.text); break;
+      case "person": if (e.text) avviso("", "Persone", e.text); break;
+      case "mood": if (e.text) avviso("ambra", "Come ti senti", e.text); break;
+      case "memory":
+        if ("fact" in e.data && e.data.value) {
+          const { fact } = e.data;
+          avviso("inchiostro", "Parola chiave", storia.facts.find((x) => x.id === fact)?.keyword ?? fact);
+        }
+        break;
+      case "strain": avviso("ambra", "Come stai", e.text); break;
+      case "world": avviso("ambra", "Il mondo cambia", e.text); break;
+      case "item": if (["noRoom", "found", "recognized", "left"].includes(e.data.change)) avviso("inchiostro", "Le cose", e.text); break;
+      case "death": effetto("ferita"); break;
+      case "trace": {
+        const t = tracce.get(e.data.zone);
+        tracce.set(e.data.zone, { trace: e.data.trace, change: (t?.change ?? 0) + e.data.change });
+        break;
+      }
+      case "deadline": if (e.data.deadline === nave.id && e.data.change > 0) naveAdesso = e.data.filled; break;
+      default: break; // il resto si legge nel registro
     }
   }
-  const sc = storia.deadlines[0];
-  const fatte = mDopo.deadlines[sc.id].filled;
-  if (fatte >= sc.boxes - 2 && fatte > mPrima.deadlines[sc.id].filled) {
-    avviso("rosso", "Il tempo stringe", `${sc.name}: ${fatte} su ${sc.boxes}`);
+  // Per ultimi, perché restino in vista: chi ti ha notato, e la nave. Una volta sola, con il conto finale: in nove ore la Traccia può salire e ricalare.
+  for (const [zona, { trace, change }] of tracce) {
+    if (change <= 0) continue;
+    avviso("occhi", "Ti hanno notato", `${amb.places.find((l) => l.zone === zona)?.name ?? zona}: Traccia ${trace}${trace >= 2 ? ". Qui ti guardano." : ""}`);
+    if (zona === zonaQui) effetto("notato");
+  }
+  if (naveAdesso !== undefined && naveAdesso >= nave.boxes - 2) {
+    avviso("rosso", "Il tempo stringe", `${nave.name}: ${naveAdesso} su ${nave.boxes}`);
     suono.campana();
   }
 }
@@ -818,7 +836,7 @@ function controllaFinale(): void {
 
 function testoRegistro(): string {
   const partitaTesto = diario
-    .map((d) => `${d.continua ? "" : `${d.titolo.toUpperCase()} (${d.luogo}, ${d.momento})\n${d.testo.replaceAll("*", "")}\n`}${d.scelta ? `» ${d.scelta}\n` : ""}${d.eventi.filter((e) => e.kind !== "time").map((e) => `  · ${e.text}`).join("\n")}`)
+    .map((d) => `${d.continua ? "" : `${d.titolo.toUpperCase()} (${d.luogo}, ${d.momento})\n${d.testo.replaceAll("*", "")}\n`}${d.scelta ? `» ${d.scelta}\n` : ""}${d.eventi.filter((e) => e.text && e.kind !== "time").map((e) => `  · ${e.text}`).join("\n")}`)
     .join("\n\n");
   return `${partitaTesto}\n\n${testoMisure()}`;
 }

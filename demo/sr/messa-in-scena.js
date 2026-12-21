@@ -904,5 +904,53 @@ window.MessaInScena = (function () {
     tenta: { armadio: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [39, 120]); }; } }
   };
 
-  return { scene: S, persone: PERSONE };
+  /* ---------------- i testi del motore, detti dal protagonista ----------------
+   * Il libro parla in seconda persona. Qui ogni testo dell'autore che può arrivare con un evento ha la sua
+   * versione in prima, legata allo stesso id: se la storia ne aggiunge uno, test/demo.test.ts lo chiede. */
+  var PAROLE = {
+    imprevisti: {
+      doganiere: 'Un doganiere mi ferma e vuole sapere che cosa faccio sulla banchina. Mi lascia andare dopo un bel po\' di domande.',
+      rete: 'Una rete di carico si sgancia dalla gru e mi cade a un palmo dai piedi. Mezza banchina si volta a guardarmi.',
+      ragazzo: 'Un ragazzo scalzo mi fissa, poi corre via verso il Gallo.',
+      agguato_banchina: 'Fra due file di barili, qualcuno mi sbarra la strada.',
+      prezzo_banchina: 'Un facchino mi ha visto, e vuole una moneta per stare zitto.',
+      rissa: 'Scoppia una rissa a due tavoli dal mio. Una panca vola, qualcuno sanguina dal naso.',
+      ubriaco: 'Un ubriaco mi si attacca al braccio e vuole offrirmi da bere. Ci metto un\'ora a liberarmene.',
+      agguato_gallo: 'Teodoro il Pesce si alza dal suo tavolo e mi fa cenno di seguirlo fuori. Non è un invito.',
+      prezzo_gallo: 'Per farmi coprire devo offrire da bere a mezza taverna.',
+      capitano: 'Un capitano mi chiede chi sono e per chi lavoro. Rispondo, ma lui mi guarda come chi si ricorderà della mia faccia.',
+      guardia_archivio: 'Passa una guardia della capitaneria. Aspetto che se ne vada.',
+      prezzo_archivio: 'Un capitano mi trattiene con le sue domande, e perdo un\'ora a rispondere.',
+      cane: 'Un cane da guardia si lancia contro un cancello, abbaiando. Mi si stringe lo stomaco.',
+      guardiano: 'Il guardiano fa il giro con la lanterna. Resto fermo nell\'ombra finché non passa.',
+      prezzo_magazzini: 'Mi strappo la mano su un chiodo, uscendo.',
+      offerta: 'Il sagrestano mi tende la cassetta delle offerte e non si sposta finché non ci metto qualcosa.',
+      vedova: 'Una vedova vestita di nero mi chiede se ho notizie di una nave. Non ne ho, e lei torna a pregare.',
+      prezzo_chiesa: 'Il sagrestano ha visto tutto, e la cassetta delle offerte vuole una moneta.',
+      marinaio: 'Un marinaio mi chiede che cosa faccio lì. Borbotto qualcosa, e lui mi guarda allontanarmi.',
+      scricchiolio: 'La nave scricchiola, e sopra di me qualcuno si ferma ad ascoltare. Trattengo il fiato finché i passi non si allontanano.',
+      prezzo_nave: 'Mi sbuccio le mani su una cima ruvida.'
+    },
+    /* i prezzi e i doni scritti in una prova: «scena:scelta» */
+    prezzi: {
+      'archivio:sottrarre': 'Un capitano mi vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo.',
+      'passerella:facchini': 'Il nostromo mi guarda un momento di troppo. Quando sono sotto, lo sento dire alla guardia di tenere d\'occhio la stiva.',
+      'passerella:mentire': 'Il nostromo mi lascia passare, ma manda un mozzo a chiedere a Grimani se è vero.',
+      'passerella:portello': 'Un marinaio vede le mie gambe sparire nel portello, e avverte la guardia.'
+    },
+    doni: {},
+    /* il terreno perso difendendosi, per avversario */
+    perdite: { teodoro: 'Mi butto contro le casse: il coltello va a vuoto, ma il fracasso si sente lontano.' },
+    crolli: {
+      fatica: 'Mi addormento in piedi, appoggiato a un muro. Quando riapro gli occhi sono passate due ore.',
+      nervi: 'Mi tremano le mani e non riesco a pensare. Mi fermo finché non passa.'
+    },
+    ambiente: { freddo: 'Il freddo della notte mi entra nelle ossa.' },
+    preparazioni: { osservato: 'Ho osservato il posto.', travestimento: 'Ho un travestimento adatto.', complice: 'Qualcuno mi copre.', diversivo: 'Ho creato un diversivo.' },
+    /* le reazioni, «persona:reazione», e le bugie */
+    reazioni: { 'bressan:furto': 'ha saputo che ho preso il registro', 'teodoro:battuto': 'l\'ho battuto' },
+    bugie: { mandato_da_grimani: 'che mi manda Grimani' }
+  };
+
+  return { scene: S, persone: PERSONE, parole: PAROLE };
 })();

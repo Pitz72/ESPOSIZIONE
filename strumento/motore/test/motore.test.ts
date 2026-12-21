@@ -1244,7 +1244,7 @@ test("le domande: non costano tempo, la risposta resta, e la domanda si esaurisc
   assert.equal(r.game.ora, 13, "una domanda non fa passare il tempo");
   const risposta = r.events.find((e) => e.kind === "answer")!;
   assert.match(risposta.text, /Grimani paga bene/);
-  assert.deepEqual(risposta.data, { person: "zeno", topic: "grimani" });
+  assert.deepEqual(risposta.data, { person: "zeno", topic: "grimani", answer: "full" });
   assert.deepEqual(domande(r.game), ["Chiedo a Zeno della taglia"]);
   // Chi non sa niente di un argomento lo dice, una volta sola.
   const q = sapendo("gallo", 13, ["nostromo_conta"]);

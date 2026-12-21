@@ -279,26 +279,17 @@ window.UI = (function () {
   }
 
   /* ---------- le annotazioni: ciò che il motore annota dopo un'azione ----------
-   * Ogni avviso del motore finisce nel diario, riscritto in prima persona; intanto dal diario esce un
+   * Ogni evento finisce nel diario, detto in prima persona (annotazioni.js); intanto dal diario esce un
    * bigliettino che lo dice, e poi rientra. Solo l'esito di una prova non esce: l'ha già detto il timbro. */
   var momentoOra = '', note = [];
+  /* le parole della vista che il motore dice ancora in seconda persona (ciò che manca, i costi, le persone): qui si girano alla
+   * meglio. Se ne andranno quando i testi avranno un id (DA-FARE, §1). Gli eventi non passano di qui. */
   var PRIMA = [[/\bAdesso sei\b/g, 'Adesso sono'], [/(?<!\b(?:magazzino|numero|alle|le)\s)\bsei\b(?!\s+(?:ore|ora|giorni|monete|casse|volte|passi|minuti|uomini|navi|barili|dadi|scudi|punti|su|mesi|anni|tacche|caselle)\b)/g, 'sono'], [/\bhai\b/g, 'ho'], [/\bsai\b/g, 'so'], [/\bpuoi\b/g, 'posso'], [/\bdevi\b/g, 'devo'],
     [/\bcredi\b/g, 'credo'], [/\bTrovi\b/g, 'Trovo'], [/\bPrendi\b/g, 'Prendo'], [/\bporti\b/g, 'porto'], [/\bti\b/g, 'mi'], [/\bte\b/g, 'me'],
     [/\bTi\b/g, 'Mi'], [/\b([Ss])cegli tu\b/g, '$1celgo io'], [/\btuo\b/g, 'mio'], [/\btua\b/g, 'mia'], [/\btuoi\b/g, 'miei'], [/\btue\b/g, 'mie']];
   function inPrima(t) { t = String(t == null ? '' : t); PRIMA.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
-  function annotazione(t) {
-    var m;
-    t = String(t);
-    if ((m = /^Sai che:\s*(.*)$/.exec(t))) return m[1];
-    if ((m = /^Verificata:\s*(.*)$/.exec(t))) return 'È vero: ' + m[1];
-    if ((m = /^Smentita:\s*(.*)$/.exec(t))) return 'Non è vero: ' + m[1];
-    if ((m = /^Una notizia mette in dubbio ciò che credi:\s*(.*)$/.exec(t))) return 'Comincio a dubitarne: ' + m[1].charAt(0).toLowerCase() + m[1].slice(1);
-    if ((m = /^Traccia \((.*)\):\s*(\d+)$/.exec(t))) return m[1] + ': mi hanno notato' + (+m[2] > 1 ? ', e non una volta sola' : '') + '.';
-    return inPrima(t);
-  }
   var coda = [], inCorso = false;
-  function avviso(testo, tipo) {
-    var t = annotazione(testo);
+  function avviso(t, tipo) {
     if (!t) return;
     note.push({ testo: t, tipo: tipo || '', quando: momentoOra });
     if (tipo === 'outcome') return;

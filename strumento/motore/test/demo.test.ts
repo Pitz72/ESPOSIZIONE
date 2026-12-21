@@ -9,9 +9,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { audit, type ChoiceView, type Condition } from "../src/index.ts";
+import { act, audit, newGame, prepare, view, type ChoiceView, type Condition, type Event } from "../src/index.ts";
 // @ts-ignore: moduli JavaScript della demo, senza tipi
-import { DEMO, dati, messaInScena } from "../../../demo/strumenti/allineamento.mjs";
+import { DEMO, dati, messaInScena, paroleDellaDemo } from "../../../demo/strumenti/allineamento.mjs";
 // @ts-ignore
 import { avanti, pagina, respiro } from "../../../demo/strumenti/pagina-finta.mjs";
 
@@ -130,6 +130,46 @@ test("la demo chiede al motore condizioni che esistono, con id che esistono", ()
     s.scenes.find((x: { id: string }) => x.id === "banchina").choices.push({ id: "prova_condizione", text: "Provo", goTo: "banchina", always: true, requires: JSON.parse(JSON.stringify(c)), requiresText: "prova" });
     assert.deepEqual(audit(amb, s).filter((x) => x.isError), [], `${f}: ${JSON.stringify(c)}`);
   }
+});
+
+test("ogni testo dell'autore che arriva con un evento ha la sua versione in prima persona", () => {
+  const P = paroleDellaDemo();
+  const chiavi = (o: object) => Object.keys(o).sort();
+  const prove = storia.scenes.flatMap((s: any) => (s.choices ?? []).filter((c: any) => c.check).map((c: any) => [`${s.id}:${c.id}`, c.check]));
+  assert.deepEqual(chiavi(P.imprevisti), amb.repertoire.map((x: any) => x.id).sort(), "gli imprevisti");
+  assert.deepEqual(chiavi(P.prezzi), prove.filter(([, c]: any) => c.price).map(([k]: any) => k).sort(), "i prezzi scritti nelle prove");
+  assert.deepEqual(chiavi(P.doni), prove.filter(([, c]: any) => c.bonus).map(([k]: any) => k).sort(), "i doni scritti nelle prove");
+  assert.deepEqual(chiavi(P.perdite), amb.opponents.filter((x: any) => x.loss).map((x: any) => x.id).sort(), "il terreno perso");
+  assert.deepEqual(chiavi(P.crolli), amb.strains.map((x: any) => x.id).sort(), "i crolli");
+  assert.deepEqual(chiavi(P.ambiente), amb.properties.filter((x: any) => x.drains).map((x: any) => x.id).sort(), "l'ambiente che logora");
+  assert.deepEqual(chiavi(P.preparazioni), amb.preparations.map((x: any) => x.id).sort(), "le preparazioni");
+  assert.deepEqual(chiavi(P.reazioni), storia.people.flatMap((x: any) => (x.reactions ?? []).map((r: any) => `${x.id}:${r.id}`)).sort(), "le reazioni");
+  assert.deepEqual(chiavi(P.bugie), (storia.lies ?? []).map((x: any) => x.id).sort(), "le bugie");
+});
+
+test("le annotazioni della demo si compongono dai dati, e nessuna parla in seconda persona", () => {
+  const { scrivi } = pagina(1).w.Annotazioni as { scrivi: (e: Event) => string };
+  const g = prepare(amb, storia), tipi = new Set<string>();
+  for (let seme = 1; seme <= 400; seme++) {
+    let p = newGame(g, seme), n = seme * 7919;
+    for (let i = 0; i < 90; i++) {
+      const aperte = view(g, p).choices.flatMap((s) => [s, ...(s.variants ?? [])]).filter((s) => s.available);
+      if (!aperte.length) break;
+      n = (n * 1103515245 + 12345) % 2147483648;
+      const r = act(g, p, aperte[(n >> 8) % aperte.length].id);
+      for (const e of r.events) {
+        const t = scrivi(e);
+        if (e.kind === "answer" || e.kind === "roll" || e.kind === "noRoll") continue; // la risposta la dice la persona, il tiro lo dicono i dadi
+        assert.equal(typeof t, "string", `${e.kind}: ${JSON.stringify(e)}`);
+        assert.ok(!/undefined|NaN/.test(t), `${e.kind}: ${t}`);
+        assert.equal(!!t, !!e.text, `${e.kind}: «${e.text}» → «${t}»`);
+        assert.ok(!/\b(ti|tu|tuo|tua|tuoi|tue|te|hai|puoi|devi|credi|riesci|ottieni)\b/i.test(t), `${e.kind}: «${t}»`);
+        tipi.add(e.kind);
+      }
+      p = r.game;
+    }
+  }
+  assert.ok(tipi.size >= 20, [...tipi].join(", "));
 });
 
 test("la messa in scena nomina soltanto scelte, cose e persone della storia, anche fuori dai punti", () => {

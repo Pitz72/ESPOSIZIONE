@@ -23,7 +23,7 @@ export const CLASSE_EVENTO: Record<Event["kind"], string> = {
   text: "testo", roll: "tiro", outcome: "esito", trace: "traccia", mishap: "imprevisto", wound: "ferita", time: "tempo", strain: "logorio",
   growth: "crescita", protection: "protezione", deadline: "scadenza", death: "morte", confrontation: "confronto", memory: "memoria",
   clue: "notizia", belief: "convinzione", trait: "tratto", person: "persona", mood: "statoAnimo", item: "cosa", world: "mondo", answer: "risposta",
-  price: "esito", bonus: "esito", noRoll: "testo", endurance: "logorio",
+  price: "esito", bonus: "esito", noRoll: "testo", endurance: "logorio", scene: "testo",
 };
 
 /** Perché una scelta è chiusa: la classe, e se ciò che manca è una cosa che la scelta «richiede». */

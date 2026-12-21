@@ -66,9 +66,16 @@ export async function impronte() {
 
 /** La messa in scena della demo, letta senza browser: definisce le scene, e i suoi gesti non vengono chiamati. */
 export function messaInScena() {
+  return leggiMessaInScena().scene;
+}
+/** I testi dell'autore che la demo dice in prima persona, legati agli id (sr/messa-in-scena.js, «parole»). */
+export function paroleDellaDemo() {
+  return leggiMessaInScena().parole;
+}
+function leggiMessaInScena() {
   const finestra = {};
   vm.runInNewContext(readFileSync(join(DEMO, "sr/messa-in-scena.js"), "utf8"), { window: finestra });
-  return finestra.MessaInScena.scene;
+  return finestra.MessaInScena;
 }
 
 /**

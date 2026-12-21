@@ -22,6 +22,7 @@ La partita si salva da sola nel browser a ogni scelta, e quando riapri la pagina
 - `sr/motore.js` e `sr/dati.js` sono il motore e i dati di `strumento/motore`, impacchettati in due file. Si rigenerano, non si toccano a mano.
 - `sr/regia.js` tiene insieme motore e scena: chiede a `view` la scena e le scelte, manda ad `act` quella del giocatore, fa camminare il personaggio, apre il quadro, cambia luogo.
 - `sr/messa-in-scena.js` dice, per ogni scena del motore, su quale palco si recita, quali punti portano a quali scelte e con quali parole. Il testo è riscritto per il gioco: il libro parla in seconda persona, qui il protagonista pensa in prima e le persone parlano con la loro voce. Una scena senza messa in scena si recita sul sipario, col testo del libro.
+- `sr/annotazioni.js` dice in prima persona ciò che è successo dopo una scelta, componendo le frasi dagli id e dai numeri degli eventi. I testi dell'autore che arrivano con un evento (gli imprevisti, i prezzi, i crolli) hanno la loro versione in `messa-in-scena.js`, fra le `parole`, legata all'id.
 - `sr/interfaccia.js` è il quadro coi dadi, i gesti che si aprono sopra un punto, il diario.
 - `sr/palco.js` è ciò che hanno in comune i luoghi; ogni luogo ha il suo file (`banchina.js`, `archivio.js`, `gallo.js`, `chiesa.js`, `magazzini.js`, `nave.js`, `torre.js`, e `luoghi.js` per cortile, cella e sipario). Le figure sono in `costumi.js`, `teste.js`, `pose.js`, sopra lo scheletro di `js/rig.js` e `js/poses.js`.
 - `teste.html` mette una accanto all'altra le teste dei personaggi.

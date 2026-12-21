@@ -81,7 +81,29 @@ Le strade della mappa sono scelte `route:magazzini`, di `kind` `go`, con il camp
 
 **Il confronto.** Durante un confronto la vista ha `confrontation`: `opponent` e `cover` a parole, `opponentId` e `grade` (0, 1, 2) come dati, più `window` e `defending`. Le scelte sono `weak:data` (un punto debole), `defend:muoversi` e `takeHit` in difesa, `end:parla` quando la finestra è aperta, `talk` e `leave`.
 
-**Gli eventi.** `act` restituisce una partita nuova (quella vecchia non cambia) e la lista degli `events`, ciascuno con `kind`, `text` e, per alcuni, `data`: `roll` (con `dice`, `total`, `threshold`, `margin`, `band`, `grade`), `outcome` (con `band`, `grade`, `how`), `endurance` (la resistenza allo stremo: i dadi come in `roll`, senza grado, e `strain`), `answer` (con `person` e `topic`), che li portano sempre; e poi `noRoll` (una prova sotto Facile, che non si tira), `price` e `bonus` (il prezzo pagato e il dono di «In pieno»), `clue`, `belief`, `trait`, `person`, `item`, `trace`, `wound`, `mishap`, `world`, `deadline`, `memory`, `time` e gli altri. I dadi li tira il motore: l'animazione di un gioco mostra un tiro già fatto. Gli altri eventi, per ora, soltanto il testo: per un effetto o un suono si confronta la memoria di prima con quella di dopo. Ogni scena può portare un campo `presentation` con indicazioni libere per la grafica, che il motore ignora.
+**Gli eventi.** `act` restituisce una partita nuova (quella vecchia non cambia) e la lista degli `events`, in ordine: che cosa è successo, una cosa alla volta. Ogni evento ha `kind`, `text`, le parole per chi gioca, e `data`, gli id e i numeri di ciò che è cambiato. Un gioco scrive `text` e lega gli effetti, i suoni, le animazioni e le voci a `data`: non cerca mai niente dentro le parole. Se `text` è vuoto non c'è niente da scrivere, e l'evento serve soltanto a chi mette in scena. Soltanto `text`, un pezzo di racconto, non ha dati.
+
+```ts
+for (const e of events) {
+  if (e.text) registro.scrivi(e.text);
+  switch (e.kind) {
+    case "scene": cambiaSfondo(e.data.toPlace); break;                                   // da una scena a un'altra
+    case "roll":  tiraDadi(e.data.dice, e.data.band); break;                             // un tiro già fatto
+    case "wound": if (e.data.change === "wounded" && !e.data.companion) schermoRosso(e.data.severity); break;
+    case "clue":  suona(e.data.status === "disproved" ? "strappo" : "penna"); break;
+    case "answer": recita(e.data.person, e.data.topic, e.data.answer); break;            // la battuta doppiata
+  }
+}
+```
+
+I tipi stanno in [`src/eventi.ts`](src/eventi.ts), commentati uno per uno; TypeScript sa, per ogni `kind`, quali dati ci sono. In breve:
+
+- **le prove**: `roll` (i dadi, il margine, la fascia, il grado, la capacità, e il compagno se la fa lui), `noRoll` (sotto Facile non si tira), `outcome` (`result` dice che cosa ne segue: `pending`, `success`, `failure`, `reversal`, e nel *Quasi* `all`, `allReversal`, `half`, `giveUp`), `price` e `bonus` (da dove vengono), `endurance` (la resistenza allo stremo);
+- **il mondo**: `scene`, `time`, `deadline`, `world`, `trace`, `mishap`;
+- **il personaggio**: `strain`, `mood`, `wound`, `protection`, `death`, `growth`, `trait`;
+- **la memoria e gli altri**: `memory` (un fatto, una misura, una tappa di un filo, una preparazione), `clue`, `belief`, `item`, `person`, `answer`, `confrontation`.
+
+Presi in ordine raccontano tutto ciò che cambia nella `memory` della vista: `test/eventi.test.ts` parte dalla memoria di prima, applica i dati degli eventi, e arriva a quella di dopo. I dadi li tira il motore: l'animazione di un gioco mostra un tiro già fatto. Ogni scena può portare un campo `presentation` con indicazioni libere per la grafica, che il motore ignora.
 
 **Il resto dell'interfaccia.** `save` e `load` per i salvataggi con la loro versione (formato 3; `load` apre anche quelli di prima, e dice in `notices` che cosa è cambiato; se un salvataggio non si può aprire lancia un errore con il perché: il gioco lo dice a chi gioca e non ci scrive sopra una partita nuova, come fa l'app in `web/custodia.ts`); `paragraphNumbers` per i numeri dei paragrafi del librogame; i nomi che il gioco usa per le fasce, i gradi e la gravità delle ferite (`BAND_NAMES`, `GRADE_NAMES`, `SEVERITY_NAMES`). Per le prove di chi costruisce un gioco, e solo per quelle: `passHours` fa passare delle ore come se il personaggio aspettasse, `jumpTo` porta la partita in una scena senza passare dalle regole. Gli strumenti per chi scrive: `audit` (i controlli), `simulate` (i giocatori automatici, `STRATEGIES`), `gamebook` (il librogame), `validateSchema`.
 
@@ -108,6 +130,6 @@ Il 16 dicembre, con la mappa dei luoghi, le simulazioni sono state rifatte. Con 
 ## Che cosa manca
 
 - Le storie con più protagonisti non sono ancora nel motore.
-- I testi non hanno ancora un id stabile, per tradurre una storia e per doppiarla; gli eventi, tranne il tiro, l'esito e la risposta, non portano ancora i loro dati (DA-FARE).
+- I testi non hanno ancora un id stabile, per tradurre una storia e per doppiarla (DA-FARE).
 - L'editor per chi scrive non c'è: è la Fase 4. Il vecchio editor di InteractiveWriter è uscito dal repository il 31 ottobre 2026, e la sua scheda è in `archivio/interactivewriter/`.
 - Nessuna persona ha ancora giocato il librogame, né l'app del 3.0.

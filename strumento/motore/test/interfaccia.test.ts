@@ -114,8 +114,12 @@ test("l'app e la demo usano il motore soltanto dall'interfaccia pubblica, e non 
   for (const [, da] of ingresso.matchAll(/from\s+"(\.\/src\/[^"]+)"/g)) assert.equal(da, "./src/index.ts", `la demo prende dal motore ${da}`);
   const leggePartita = /(?<![.\w])(partita|prima|dopo)\.(scena|ora|cose|fatti|mondo|traccia|scadenze|compagni|notizie|persone|tratti|livelli|logorio|ferite|finita|quasi|ritento|seme|protezioni|convinzioni|bugie)\b/;
   for (const [f, testo] of app) assert.doesNotMatch(testo, leggePartita, `web/${f} legge dentro la partita`);
+  // Dagli eventi si leggono i dati, mai le parole. Resta una sola eccezione, dichiarata: la demo divide una risposta fra le battute e il racconto.
+  const cercaParole = /\be\.text\s*\.\s*(split|slice|replace|startsWith|endsWith|match|indexOf|includes|search)\b|\.(test|exec)\(\s*e\.text/;
+  for (const [f, testo] of app) assert.doesNotMatch(testo, cercaParole, `web/${f} cerca parole dentro un evento`);
   const sr = join(MOTORE, "../../demo/sr");
   for (const f of readdirSync(sr).filter((x) => x.endsWith(".js") && x !== "motore.js" && x !== "dati.js")) {
     assert.doesNotMatch(leggi(join(sr, f)), leggePartita, `demo/sr/${f} legge dentro la partita`);
+    assert.doesNotMatch(leggi(join(sr, f)), cercaParole, `demo/sr/${f} cerca parole dentro un evento`);
   }
 });

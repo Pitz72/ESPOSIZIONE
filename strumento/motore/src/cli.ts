@@ -68,7 +68,7 @@ function mostra(v: View, eventi: Event[]): string {
   const out: string[] = [];
   if (eventi.length) {
     out.push("");
-    for (const e of eventi) out.push(`  · ${e.text}`);
+    for (const e of eventi) if (e.text) out.push(`  · ${e.text}`);
   }
   out.push("", `━━ ${v.scene.title} ━━  ${v.scene.place}, ${v.status.period} (ora ${v.status.hours})`, "", v.scene.text.replaceAll("*", ""), "");
   const stati = v.status.moods.length ? ` · ${v.status.moods.join(", ")}` : "";

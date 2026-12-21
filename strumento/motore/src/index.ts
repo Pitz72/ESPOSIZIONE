@@ -12,7 +12,8 @@
  */
 
 export type * from "./tipi.ts";
-export { prepare, newGame, holds, SEVERITY_NAMES, type Game, type Engine, type Event, type EventData, type RollData, type OutcomeData, type AnswerData, type EnduranceData } from "./stato.ts";
+export { prepare, newGame, holds, SEVERITY_NAMES, type Game, type Engine } from "./stato.ts";
+export type * from "./eventi.ts";
 export { view, act, checkFrame, describePerson, checkCanKill, passHours, jumpTo, type View, type ChoiceView, type Frame, type Memory } from "./motore.ts";
 export { composeCost, computeOdds, gradeOf, GRADE_NAMES, GRADE_NAMES_LOWER, type Cost, type CostLine, type Odds, type OddsLine } from "./quadro.ts";
 export { chanceAtLeast, bands, bandsPercent, bandOf, chance, rollTwoDice, BAND_NAMES } from "./dadi.ts";
