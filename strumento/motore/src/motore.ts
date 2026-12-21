@@ -1218,13 +1218,12 @@ function dopoAiuto(g: Engine, p: Game, pr: Check, rovesciata: boolean, eventi: E
 
 type Uscita = { verso: string; tempo: number };
 
-/** Una prova fuori dal confronto: il tiro, la fascia, il costo (§28). */
-function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, eventi: Event[], modo?: string): Uscita {
+/** Una prova fuori dal confronto: il tiro, la fascia, il costo (§28). `q` è il quadro che chi gioca ha letto: si tira con quello. */
+function risolviProva(g: Engine, p: Game, scena: Scene, s: Choice, q: Frame, eventi: Event[], modo?: string): Uscita {
   const pr = s.check!;
   const chiave = `${scena.id}:${s.id}`;
   const spec = specDi(scena, s, modo);
   const attore = spec.attore;
-  const q = checkFrame(g, p, spec);
   const cap = capDi(g, pr.skill);
   const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
   p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
@@ -1559,6 +1558,25 @@ function entra(g: Engine, p: Game, verso: string, eventi: Event[]): void {
   if (scena.ending) p.finita = { tipo: ({ victory: "vittoria", defeat: "sconfitta", death: "morte" } as const)[scena.ending.kind] };
 }
 
+/**
+ * La storia è stata deviata (una scadenza piena, la morte, un agguato): si va subito dove porta, anche
+ * quando succede mentre si entra in una scena, perché quella scena costa ore o cambia il mondo. Chi è
+ * morto, o ha perso la nave, non sceglie più niente; e ciò che era in sospeso non lo aspetta (§15.4, §38).
+ */
+export function seguiDeviazione(g: Engine, p: Game, eventi: Event[]): void {
+  // Il limite serve soltanto se un'ambientazione fa girare in tondo i suoi agguati.
+  for (let giri = 0; p.deviazione && !p.finita && giri < 20; giri++) {
+    const verso = p.deviazione;
+    delete p.deviazione;
+    delete p.quasi;
+    delete p.ripensa;
+    delete p.prende;
+    if (verso !== p.scena) entra(g, p, verso, eventi);
+  }
+  // Una scena finale chiude la storia: ciò che succederebbe dopo non conta più.
+  if (p.finita) delete p.deviazione;
+}
+
 function agisciAutomatica(g: Engine, p: Game, scena: Scene, id: string, eventi: Event[]): Uscita | null {
   const v = scelteAutomatiche(g, p, scena).find((x) => x.id === id);
   if (!v) return null;
@@ -1628,6 +1646,7 @@ export function passHours(g: Engine, p0: Game, ore: number): { game: Game; event
   normalizza(p);
   const eventi: Event[] = [];
   avanza(g, p, ore, eventi);
+  seguiDeviazione(g, p, eventi);
   return { game: p, events: eventi };
 }
 
@@ -1682,39 +1701,23 @@ export function act(g: Engine, p0: Game, sceltaId: string): { game: Game; events
     if (!v || !v.available) throw new Error(`Scelta non disponibile: ${sceltaId}`);
     if (s.onceOnly) p.usate[`${scena.id}:${s.id}`] = true;
     if (s.check) {
-      // Ritentare costa un'ora, prima di tirare (§22).
-      if ((p.tentativi[`${scena.id}:${s.id}`] ?? 0) > 0) {
-        avanza(g, p, 1, eventi);
-        if (p.deviazione) {
-          const d = p.deviazione;
-          delete p.deviazione;
-          entra(g, p, d, eventi);
-          reagisci(g, p, eventi);
-          return { game: p, events: eventi };
-        }
-      }
+      // Si tira con il quadro che chi gioca ha appena letto (§20): prima del tiro non cambia niente.
+      // L'ora di un nuovo tentativo passa dopo, insieme al tempo che la scelta chiede (§22).
+      const q = checkFrame(g, p, specDi(scena, s, modo));
+      const nuovoTentativo = q.isRetry ? 1 : 0;
       const tempoScelta = applica(g, p, s.effects, eventi);
-      uscita = risolviProva(g, p, scena, s, eventi, modo);
-      uscita.tempo += tempoScelta;
+      uscita = risolviProva(g, p, scena, s, q, eventi, modo);
+      uscita.tempo += tempoScelta + nuovoTentativo;
     } else {
       uscita = { verso: s.goTo ?? scena.id, tempo: applica(g, p, s.effects, eventi) };
     }
   }
 
   if (uscita.tempo > 0) avanza(g, p, uscita.tempo, eventi);
-  let verso = uscita.verso;
-  if (p.deviazione) {
-    verso = p.deviazione;
-    delete p.deviazione;
-    delete p.quasi;
-  }
-  if (verso !== p.scena) entra(g, p, verso, eventi);
-  else if (p.deviazione) {
-    const d = p.deviazione;
-    delete p.deviazione;
-    entra(g, p, d, eventi);
-  }
+  if (!p.deviazione && uscita.verso !== p.scena) entra(g, p, uscita.verso, eventi);
+  seguiDeviazione(g, p, eventi);
   reagisci(g, p, eventi);
+  seguiDeviazione(g, p, eventi);
   return { game: p, events: eventi };
 }
 

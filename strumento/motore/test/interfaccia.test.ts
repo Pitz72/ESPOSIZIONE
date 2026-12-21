@@ -107,12 +107,13 @@ test("vale, passaOre e saltaA rispondono senza toccare la partita che ricevono",
 });
 
 test("l'app e la demo usano il motore soltanto dall'interfaccia pubblica, e non leggono la partita", () => {
-  const app = leggi(join(MOTORE, "web/gioco.ts"));
-  for (const [, da] of app.matchAll(/from\s+"(\.\.\/src\/[^"]+)"/g)) assert.equal(da, "../src/index.ts", `web/gioco.ts importa da ${da}`);
+  const web = join(MOTORE, "web");
+  const app = readdirSync(web).filter((f) => f.endsWith(".ts")).map((f) => [f, leggi(join(web, f))]);
+  for (const [f, testo] of app) for (const [, da] of testo.matchAll(/from\s+"(\.\.\/src\/[^"]+)"/g)) assert.equal(da, "../src/index.ts", `web/${f} importa da ${da}`);
   const ingresso = leggi(join(MOTORE, "../../demo/strumenti/allineamento.mjs"));
   for (const [, da] of ingresso.matchAll(/from\s+"(\.\/src\/[^"]+)"/g)) assert.equal(da, "./src/index.ts", `la demo prende dal motore ${da}`);
   const leggePartita = /(?<![.\w])(partita|prima|dopo)\.(scena|ora|cose|fatti|mondo|traccia|scadenze|compagni|notizie|persone|tratti|livelli|logorio|ferite|finita|quasi|ritento|seme|protezioni|convinzioni|bugie)\b/;
-  assert.doesNotMatch(app, leggePartita, "web/gioco.ts legge dentro la partita");
+  for (const [f, testo] of app) assert.doesNotMatch(testo, leggePartita, `web/${f} legge dentro la partita`);
   const sr = join(MOTORE, "../../demo/sr");
   for (const f of readdirSync(sr).filter((x) => x.endsWith(".js") && x !== "motore.js" && x !== "dati.js")) {
     assert.doesNotMatch(leggi(join(sr, f)), leggePartita, `demo/sr/${f} legge dentro la partita`);

@@ -1968,12 +1968,11 @@ var Esposizione = (() => {
     }
     if (tipo === "by" && rovesciata) cambiaPersona(g, p, chi, { grudge: 1 }, eventi, "ha pagato al posto tuo");
   }
-  function risolviProva(g, p, scena, s, eventi, modo) {
+  function risolviProva(g, p, scena, s, q, eventi, modo) {
     const pr = s.check;
     const chiave = `${scena.id}:${s.id}`;
     const spec = specDi(scena, s, modo);
     const attore = spec.attore;
-    const q = checkFrame(g, p, spec);
     const cap = capDi(g, pr.skill);
     const usati = attrezzi(g, p, cap.id, voceDi(g, pr.threshold).kinds ?? []);
     p.tentativi[chiave] = (p.tentativi[chiave] ?? 0) + 1;
@@ -2281,6 +2280,17 @@ var Esposizione = (() => {
     if (tempo) avanza(g, p, tempo, eventi);
     if (scena.ending) p.finita = { tipo: { victory: "vittoria", defeat: "sconfitta", death: "morte" }[scena.ending.kind] };
   }
+  function seguiDeviazione(g, p, eventi) {
+    for (let giri = 0; p.deviazione && !p.finita && giri < 20; giri++) {
+      const verso = p.deviazione;
+      delete p.deviazione;
+      delete p.quasi;
+      delete p.ripensa;
+      delete p.prende;
+      if (verso !== p.scena) entra(g, p, verso, eventi);
+    }
+    if (p.finita) delete p.deviazione;
+  }
   function agisciAutomatica(g, p, scena, id, eventi) {
     const v = scelteAutomatiche(g, p, scena).find((x) => x.id === id);
     if (!v) return null;
@@ -2337,6 +2347,7 @@ var Esposizione = (() => {
     normalizza(p);
     const eventi = [];
     avanza(g, p, ore, eventi);
+    seguiDeviazione(g, p, eventi);
     return { game: p, events: eventi };
   }
   function jumpTo(g, p0, scena, fatti = {}) {
@@ -2381,37 +2392,20 @@ var Esposizione = (() => {
       if (!v || !v.available) throw new Error(`Scelta non disponibile: ${sceltaId}`);
       if (s.onceOnly) p.usate[`${scena.id}:${s.id}`] = true;
       if (s.check) {
-        if ((p.tentativi[`${scena.id}:${s.id}`] ?? 0) > 0) {
-          avanza(g, p, 1, eventi);
-          if (p.deviazione) {
-            const d = p.deviazione;
-            delete p.deviazione;
-            entra(g, p, d, eventi);
-            reagisci(g, p, eventi);
-            return { game: p, events: eventi };
-          }
-        }
+        const q = checkFrame(g, p, specDi(scena, s, modo));
+        const nuovoTentativo = q.isRetry ? 1 : 0;
         const tempoScelta = applica(g, p, s.effects, eventi);
-        uscita = risolviProva(g, p, scena, s, eventi, modo);
-        uscita.tempo += tempoScelta;
+        uscita = risolviProva(g, p, scena, s, q, eventi, modo);
+        uscita.tempo += tempoScelta + nuovoTentativo;
       } else {
         uscita = { verso: s.goTo ?? scena.id, tempo: applica(g, p, s.effects, eventi) };
       }
     }
     if (uscita.tempo > 0) avanza(g, p, uscita.tempo, eventi);
-    let verso = uscita.verso;
-    if (p.deviazione) {
-      verso = p.deviazione;
-      delete p.deviazione;
-      delete p.quasi;
-    }
-    if (verso !== p.scena) entra(g, p, verso, eventi);
-    else if (p.deviazione) {
-      const d = p.deviazione;
-      delete p.deviazione;
-      entra(g, p, d, eventi);
-    }
+    if (!p.deviazione && uscita.verso !== p.scena) entra(g, p, uscita.verso, eventi);
+    seguiDeviazione(g, p, eventi);
     reagisci(g, p, eventi);
+    seguiDeviazione(g, p, eventi);
     return { game: p, events: eventi };
   }
   return __toCommonJS(ingresso_exports);

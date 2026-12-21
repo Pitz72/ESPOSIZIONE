@@ -10,7 +10,7 @@ import { composeCost, computeOdds, gradeOf } from "../src/quadro.ts";
 import { chanceAtLeast, bands, bandsPercent, bandOf, percentuale } from "../src/dadi.ts";
 import { applica, avanza, cambiaStato, reagisci, capienza, doveSta, forzaPer, haProprieta, occupati, prepare, newGame, proprietaAttive, type Event, type Game } from "../src/stato.ts";
 import { presenza } from "../src/routine.ts";
-import { act, view } from "../src/motore.ts";
+import { act, passHours, view } from "../src/motore.ts";
 import { audit } from "../src/controlli.ts";
 import { validateSchema } from "../src/schema.ts";
 import { load, SAVE_FORMAT, save as salvaPartita } from "../src/salvataggi.ts";
@@ -327,6 +327,85 @@ test("ritentare costa un'ora (§22)", () => {
   const ancora = act(g, tornato, "forza");
   assert.equal(ancora.game.ora > tornato.ora, true, "il nuovo tentativo costa tempo");
   assert.equal(ancora.events.find((e) => e.kind === "time")?.text.startsWith("Passa un'ora"), true);
+});
+
+test("il quadro che si legge è quello con cui si tira, anche quando si ritenta (§20, §22)", () => {
+  // All'ultima ora di un momento l'ora del nuovo tentativo cambia il momento: deve cambiare dopo il tiro, non prima.
+  let ritenti = 0, cambi = 0;
+  for (let seme = 1; seme <= 300; seme++) {
+    let p = newGame(g, seme);
+    let rng = seme * 7919;
+    for (let i = 0; i < 80; i++) {
+      const v = view(g, p);
+      const aperte = v.choices.flatMap((s) => [s, ...(s.variants ?? [])]).filter((s) => s.available);
+      if (v.ending || !aperte.length) break;
+      rng = (rng * 1103515245 + 12345) % 2147483648;
+      // Se c'è una prova da ritentare, la si ritenta: è il caso che conta.
+      const s = aperte.find((x) => x.frame?.isRetry) ?? aperte.find((x) => x.kind === "retry") ?? aperte[(rng >> 8) % aperte.length];
+      const r = act(g, p, s.id);
+      const tiro = r.events.find((e) => e.kind === "roll" && e.data && e.text.startsWith(`${s.frame?.action}:`));
+      if (s.frame && tiro?.data && "dice" in tiro.data) {
+        assert.deepEqual(
+          { grado: tiro.data.grade, soglia: tiro.data.threshold, bonus: tiro.data.bonus },
+          { grado: s.frame.grade, soglia: s.frame.odds.threshold, bonus: s.frame.odds.bonus },
+          `seme ${seme}, ${v.scene.id}, ${s.id}`,
+        );
+        if (s.frame.isRetry) {
+          ritenti++;
+          if (view(g, r.game).memory.period !== v.memory.period) cambi++;
+        }
+      }
+      p = r.game;
+    }
+  }
+  assert.ok(ritenti > 100, `ritenti provati: ${ritenti}`);
+  assert.ok(cambi > 0, "fra i ritenti ce n'è almeno uno che cambia il momento del giorno");
+});
+
+test("il quadro letto vale anche se la scelta consuma ciò che la prova usa (§20)", () => {
+  const s2: Story = structuredClone(storia);
+  const scelta = s2.scenes.find((x) => x.id === "liberare")!.choices!.find((x) => x.id === "forza")!;
+  scelta.effects = [...(scelta.effects ?? []), { item: "leva", amount: -1 }];
+  const g2 = prepare(amb, s2);
+  const p = in_("liberare", 6);
+  p.cose.leva = 1;
+  const prima = view(g2, p).choices.find((x) => x.id === "forza")!.frame!;
+  const senza = view(g2, { ...p, cose: { ...p.cose, leva: 0 } }).choices.find((x) => x.id === "forza")!.frame!;
+  assert.notEqual(prima.odds.bonus, senza.odds.bonus, "la leva conta nel quadro");
+  const tiro = act(g2, p, "forza").events.find((e) => e.kind === "roll")!.data;
+  assert.ok(tiro && "bonus" in tiro && tiro.bonus === prima.odds.bonus);
+});
+
+test("la fine che arriva entrando in una scena arriva subito: niente scelte da morti, né a nave salpata (§15.4, §38)", () => {
+  // Entrare in cella costa un'ora, e la ferita mortale non ne ha altre.
+  const morente = in_("sorpreso", 3);
+  morente.ferite = [{ nome: "una coltellata", gravita: "mortal", ambito: "corpo", ore: amb.wounds.mortalKillsIn - 1 }];
+  const m = act(g, morente, "cella");
+  assert.ok(m.events.some((e) => e.kind === "death"));
+  assert.equal(m.game.scena, storia.death);
+  assert.equal(view(g, m.game).ending, "death");
+  // Allo stesso modo la nave: la prigione fa passare l'ultima ora.
+  const tardi = in_("sorpreso", 23);
+  tardi.scadenze.salpa = 7;
+  const n = act(g, tardi, "cella").game;
+  assert.equal(n.scena, "salpata");
+  assert.equal(view(g, n).ending, "defeat");
+  // E lo strumento di prova che fa passare le ore dice la stessa cosa.
+  assert.equal(passHours(g, tardi, 1).game.scena, "salpata");
+});
+
+test("nessuna partita a caso resta con una fine decisa e non ancora arrivata", () => {
+  for (let seme = 1; seme <= 400; seme++) {
+    let p = newGame(g, seme);
+    let rng = seme * 104729;
+    for (let i = 0; i < 120 && !p.finita; i++) {
+      const aperte = view(g, p).choices.filter((s) => s.available);
+      assert.ok(aperte.length, `seme ${seme}: nessuna scelta in ${p.scena}`);
+      rng = (rng * 1103515245 + 12345) % 2147483648;
+      p = act(g, p, aperte[(rng >> 8) % aperte.length].id).game;
+      assert.equal(p.deviazione, undefined, `seme ${seme}, scena ${p.scena}`);
+    }
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -1193,6 +1272,16 @@ test("i salvataggi: una partita del formato 1, nuda e con i nomi italiani, si ap
   assert.equal(r.game.ferite[0].gravita, "light");
   assert.deepEqual(r.game.chiesti, {});
   assert.ok(view(g, r.game).choices.length > 0);
+});
+
+test("i salvataggi: una partita salvata con la fine già decisa riparte da quella fine", () => {
+  const p = in_("cella", 24);
+  p.deviazione = "salpata";
+  const r = load(g, salvaPartita(g, p));
+  assert.equal(r.game.scena, "salpata");
+  assert.equal(r.game.deviazione, undefined);
+  assert.equal(view(g, r.game).ending, "defeat");
+  assert.match(r.notices.join(" "), /era già successo qualcosa/);
 });
 
 test("i salvataggi: un'altra storia, o un gioco più nuovo, non si aprono, e si dice perché", () => {

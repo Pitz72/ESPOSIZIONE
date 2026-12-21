@@ -537,6 +537,7 @@
   .t-titolo { margin: 8px 0 0; font: 400 clamp(40px, 7.5vw, 88px)/0.98 var(--display); color: #fbf3e4; text-wrap: balance; animation: titolo 2.4s ease both; }
   .t-titolo em { font-style: italic; }
   .t-attacco { max-width: 38rem; margin: 16px 0 0; font: italic 400 clamp(17px, 2.2vw, 21px)/1.5 var(--testo-f); color: var(--testo-2); animation: sorge 1.4s 0.9s ease both; }
+  .t-salvataggio { font: 400 16px/1.5 var(--testo-f); color: var(--testo); padding-left: 14px; border-left: 3px solid var(--scoperto); }
   .t-azioni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; animation: sorge 1.2s 1.4s ease both; }
   .t-regole { list-style: none; margin: 30px 0 0; padding: 18px 0 0; border-top: 1px solid var(--linea); display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 28px; animation: sorge 1.2s 1.8s ease both; }
   .t-regole li { font-size: 14px; line-height: 1.5; color: var(--testo-2); }
@@ -664,6 +665,7 @@
   <p class="t-sopra">ESPOSIZIONE · un librogame · versione elettronica</p>
   <h2 class="t-titolo">Il registro della <em>Santa Rita</em></h2>
   <p class="t-attacco">Tuo fratello Matteo è sparito da tre giorni. La nave su cui lo tengono prigioniero salpa con la marea, prima dell'alba.</p>
+  <p id="t-salvataggio" class="t-attacco t-salvataggio" role="status" hidden></p>
   <div class="t-azioni">
     <button type="button" id="continua-partita" class="primario" hidden>Continua la partita</button>
     <button type="button" id="inizia" class="primario">Comincia la storia</button>

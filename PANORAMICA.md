@@ -62,7 +62,7 @@ ESPOSIZIONE è il **motore narrativo di un videogioco**: interactive fiction, av
 
 ## Dove ci serve un parere
 
-- **Il Quasi:** nelle simulazioni, chi sceglie con giudizio vince 79 partite su 100, chi prende sempre tutto 64. Ci siamo arrivati dando un prezzo pesante alle prove decisive, e mostrandolo prima della scelta. Al tavolo la scelta si sentirà, o la vedono soltanto i conti?
+- **Il Quasi:** nelle simulazioni, chi sceglie con giudizio vince 78 partite su 100, chi prende sempre tutto 63. Ci siamo arrivati dando un prezzo pesante alle prove decisive, e mostrandolo prima della scelta. Al tavolo la scelta si sentirà, o la vedono soltanto i conti?
 - **Il quadro:** quattro sezioni prima di ogni prova sono tante. Si leggono al tavolo? Che cosa taglieresti?
 - **Il costo separato dalla riuscita:** regge, o la separazione si sente artificiale in gioco?
 - **La scadenza:** chi conosce la strada finisce con molto margine, mentre chi esplora perde spesso perché la nave salpa. L'abbiamo lasciata così, e legata al rumore che fai. Va bene, o la scadenza deve premere anche su chi gioca bene?

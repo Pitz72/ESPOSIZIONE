@@ -16,6 +16,7 @@
  */
 
 import { newGame, normalizza, type Engine, type Game } from "./stato.ts";
+import { seguiDeviazione } from "./motore.ts";
 import type { Band } from "./tipi.ts";
 
 /**
@@ -103,9 +104,14 @@ export function load(g: Engine, dati: unknown): Loaded {
   for (let f = s.format; f < SAVE_FORMAT; f++) MIGRAZIONI[f]?.(p);
   normalizza(p);
   // Con l'impronta uguale la storia è quella di quando hai salvato. Senza impronta (il formato 1) non si sa: si ripara per sicurezza, in silenzio se non serve.
-  if (s.story.fingerprint === impronta(g) || (s.format === 2 && s.story.fingerprint === improntaDiPrima(g))) return { game: p, notices: [] };
-  const avvisi = ripara(g, p, s.place);
-  if (s.story.fingerprint && !avvisi.length) avvisi.push("La storia è stata corretta da quando hai salvato: la partita continua da dove eri.");
+  const uguale = s.story.fingerprint === impronta(g) || (s.format === 2 && s.story.fingerprint === improntaDiPrima(g));
+  const avvisi = uguale ? [] : ripara(g, p, s.place);
+  if (!uguale && s.story.fingerprint && !avvisi.length) avvisi.push("La storia è stata corretta da quando hai salvato: la partita continua da dove eri.");
+  // Fino al 21 dicembre 2026 si poteva salvare con la fine già decisa e non ancora arrivata (la nave salpata mentre entravi in cella): adesso arriva.
+  if (p.deviazione) {
+    seguiDeviazione(g, p, []);
+    avvisi.push(`Quando hai salvato era già successo qualcosa che cambia la storia: riparti da «${g.scene.get(p.scena)!.title}».`);
+  }
   return { game: p, notices: avvisi };
 }
 

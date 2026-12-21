@@ -30,6 +30,7 @@ import {
 } from "../src/index.ts";
 import { CIELI, disegna as disegnaPanorama } from "./panorama.ts";
 import * as suono from "./suono.ts";
+import { leggiConservata, mettiDaParte } from "./custodia.ts";
 
 const amb = ambJson as unknown as Setting;
 const storia = storiaJson as unknown as Story;
@@ -84,8 +85,11 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 
 /** Gli avvisi dell'apertura di una partita salvata: la storia corretta, ciò che non c'è più. */
 let avvisiApertura: string[] = [];
+/** Un salvataggio che non si apre, ancora al suo posto: finché c'è, l'app non salva niente e non ci scrive sopra. */
+let illeggibile: { perche: string; testo: string } | null = null;
 
 function salva(): void {
+  if (illeggibile) return;
   try {
     // La partita va nel salvataggio con la sua versione (src/salvataggi.ts): si riapre anche dopo una correzione della storia.
     localStorage.setItem(CHIAVE, JSON.stringify({ salvataggio: salvaPartita(g, partita), diario: diario.slice(-40), quadri, misure, suono: suono.eAcceso() }));
@@ -94,42 +98,26 @@ function salva(): void {
   }
 }
 
-/**
- * Il diario salvato nel browser prima del 21 dicembre 2026 porta gli eventi con le chiavi italiane
- * (`tipo`, `testo`, `dati`): qui prendono quelle dell'interfaccia di adesso.
- */
-const TIPI_DI_PRIMA: Record<string, Event["kind"]> = {
-  testo: "text", tiro: "roll", esito: "outcome", traccia: "trace", imprevisto: "mishap", ferita: "wound", tempo: "time", logorio: "strain",
-  crescita: "growth", protezione: "protection", scadenza: "deadline", morte: "death", confronto: "confrontation", memoria: "memory",
-  notizia: "clue", convinzione: "belief", tratto: "trait", persona: "person", statoAnimo: "mood", cosa: "item", mondo: "world", risposta: "answer",
-};
-const FASCE_DI_PRIMA: Record<string, Band> = { pieno: "full", riesci: "success", quasi: "almost", non: "failure" };
-function eventoDiPrima(e: Event | { tipo: string; testo: string; dati?: Record<string, unknown> }): Event {
-  if (!("tipo" in e)) return e;
-  const d = e.dati as Record<string, never> | undefined;
-  const data = !d ? undefined
-    : "dadi" in d ? { dice: d.dadi, bonus: d.bonus, total: d.totale, threshold: d.soglia, margin: d.margine, band: FASCE_DI_PRIMA[d.fascia], grade: d.grado }
-    : "come" in d ? { band: FASCE_DI_PRIMA[d.fascia], grade: d.grado, how: d.come }
-    : "persona" in d ? { person: d.persona, topic: d.argomento }
-    : undefined;
-  return { kind: TIPI_DI_PRIMA[e.tipo] ?? "text", text: e.testo, ...(data ? { data } : {}) } as Event;
+/** Il browser può negare `localStorage` già a nominarlo: allora si gioca senza conservare. */
+function localStorageOppureNiente(): Pick<Storage, "getItem" | "setItem"> {
+  try {
+    return localStorage;
+  } catch {
+    return { getItem: () => null, setItem: () => {} };
+  }
 }
 
-function carica(): { partita: Game; diario: VoceDiario[]; quadri: number; misure?: Misure; suono?: boolean } | null {
-  try {
-    const s = localStorage.getItem(CHIAVE);
-    if (!s) return null;
-    const d = JSON.parse(s);
-    // Le partite salvate prima del 21 dicembre 2026 sono nude, senza involucro: sono il formato 1.
-    const a = load(g, d.salvataggio ?? d.partita);
-    d.partita = a.game;
-    avvisiApertura = a.notices;
-    view(g, d.partita);
-    for (const voce of d.diario ?? []) voce.eventi = (voce.eventi ?? []).map(eventoDiPrima);
-    return d;
-  } catch {
-    return null;
+/** Chi gioca ha scelto di cominciare da capo: il salvataggio che non si apre va da parte, e il suo posto si libera. */
+function liberaIlPosto(): void {
+  if (!illeggibile) return;
+  if (!mettiDaParte(localStorageOppureNiente(), CHIAVE, illeggibile.testo)) {
+    // Non c'è posto per conservarlo: meglio non salvare la partita nuova che perdere quella vecchia.
+    avviso("rosso", "Questa partita non viene salvata", "Il browser non ha posto per mettere da parte quella di prima, e non la cancello.");
+    return;
   }
+  illeggibile = null;
+  $("#t-salvataggio").hidden = true;
+  salva();
 }
 
 function voceDi(p: Game, continua = false): VoceDiario {
@@ -911,7 +899,20 @@ function sovrapposto(id: string, apri: boolean): void {
 }
 
 function avvia(dati: { partita?: Game; diario?: VoceDiario[]; quadri?: number; misure?: Misure }): void {
-  const salvata = dati.partita ? { partita: load(g, dati.partita).game, diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure } : carica();
+  let salvata: { partita: Game; diario: VoceDiario[]; quadri: number; misure?: Misure } | null = null;
+  if (dati.partita) salvata = { partita: load(g, dati.partita).game, diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure };
+  else {
+    const c = leggiConservata<VoceDiario, Misure>(localStorageOppureNiente(), CHIAVE, g);
+    if (c.come === "aperta") {
+      salvata = c;
+      avvisiApertura = c.avvisi;
+    } else if (c.come === "illeggibile") {
+      illeggibile = c;
+      const nota = $("#t-salvataggio");
+      nota.textContent = `La partita salvata non si apre. ${c.perche} È ancora qui: se cominci una storia nuova la metto da parte, in questo browser, e non si cancella.`;
+      nota.hidden = false;
+    }
+  }
   if (salvata) {
     partita = salvata.partita;
     diario = salvata.diario.length ? salvata.diario : [voceDi(partita)];
@@ -936,6 +937,7 @@ function avvia(dati: { partita?: Game; diario?: VoceDiario[]; quadri?: number; m
     if (!b) return;
     switch (b.id) {
       case "inizia":
+        if (illeggibile) liberaIlPosto();
         if (salvata || view(g, partita).ending) nuova();
         iniziata = true;
         document.body.classList.remove("in-titolo");
