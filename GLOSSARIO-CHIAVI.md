@@ -1,6 +1,6 @@
 # Il glossario delle chiavi
 
-*Proposta del 21 dicembre 2026. Le quattro parole più pesanti Simone le ha decise lo stesso giorno; il resto è da approvare. Il 21 dicembre Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave di oggi, il nome inglese che prenderà. Quando è approvato, si scrive lo schema dei dati con questi nomi e si passano i dati della Santa Rita (DA-FARE, §4).*
+*Approvato da Simone il 21 dicembre 2026: prima le quattro parole più pesanti, poi tutto il resto. Il 21 dicembre Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave di oggi, il nome inglese che prenderà. Adesso si scrive lo schema dei dati con questi nomi e si passano i dati della Santa Rita (DA-FARE, §4).*
 
 ## Come si legge
 
@@ -15,7 +15,7 @@ Valgono sei regole.
 5. **Le condizioni si chiamano `if`** dovunque oggi si chiamano `se`.
 6. **I testi e i nomi scelti dall'autore non cambiano.** Il motore traduce le chiavi, non le storie. Gli identificativi delle scene, dei luoghi, delle capacità, delle cose (`archivio`, `sottrarre`, `lanterna`) li sceglie chi scrive, nella sua lingua; la Santa Rita resta in italiano.
 
-Le parole più delicate sono raccolte in fondo, in «Le parole da decidere». Dove una chiave nomina una di quelle, qui c'è già la proposta.
+Le parole più pesanti, quelle che decidono come il gioco si chiama in inglese, sono raccolte in fondo.
 
 ---
 
@@ -279,13 +279,13 @@ Alcune chiavi prendono soltanto certi valori, scritti dal motore. Passano all'in
 
 Le altre righe sono traduzioni piane. Queste no: scelgono come il gioco si chiamerà in inglese, e tornano in molte chiavi.
 
-Decise da Simone il 21 dicembre:
+Decise da Simone il 21 dicembre, una per una:
 
 - **La notizia: `clue`.** È la parola dei gialli e dei giochi d'indagine, e regge le notizie false: un indizio può essere sbagliato. Le alternative sono `news`, che in inglese non ha il singolare, e `rumor`, che fa pensare sempre a una voce non vera.
 - **La prova: `check`.** È la parola dei giochi di ruolo in inglese («a Persuade check»). Il vecchio concept inglese diceva `test`.
 - **I tre gradi: covered, in sight, in the open.** Il primo e l'ultimo vengono dal vecchio concept inglese (*Covered*, *In the Open*); il grado di mezzo era *Exposed*, che oggi si chiama «in vista». Nelle chiavi tornano in `inSight` e `inTheOpen`, nelle armi.
 - **Il logorio: `strain`.** La fatica, i nervi, il freddo che salgono con le ore. Il vecchio concept inglese diceva `wear`, che però non ha il plurale, e l'ambientazione ha un elenco di logorii: `strains` regge.
-Ancora da approvare, con il resto del foglio:
+Approvate con il resto del foglio, lo stesso giorno:
 
 - **Il personaggio: `protagonist`.** `character` direbbe anche le persone della storia; `hero` non va bene per tutti i generi.
 - **Le fasce: full, success, almost, failure.** *In pieno*, *Riesci*, *Quasi*, *Non riesci*: il *Quasi* come `almost`, che dice la stessa cosa.
