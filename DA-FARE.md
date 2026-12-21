@@ -1,6 +1,6 @@
 # Che cosa resta da fare
 
-*Scritto il 29 ottobre 2026, alla fine della revisione, e aggiornato il 31 ottobre e il 16 dicembre. La prossima sessione parte da qui. Quando una voce si chiude, la si toglie da questo foglio, e il commit dice com'è stata chiusa.*
+*Scritto il 29 ottobre 2026, alla fine della revisione, e aggiornato il 31 ottobre, il 16 e il 21 dicembre. La prossima sessione parte da qui. Quando una voce si chiude, la si toglie da questo foglio, e il commit dice com'è stata chiusa.*
 
 ## Dove siamo
 
@@ -10,7 +10,7 @@
 - **Le simulazioni sono chiuse**: dal 31 ottobre tutti e sei i criteri del §54.2 sono misurati e superati. A volte conviene essere in vista: davanti alla guardia del porto, quando la nave sta per salpare, chi convince l'ufficiale vince 91 partite su 100, chi gli lascia la bolla e aspetta 54. E la temeraria si fa male in 67 partite su 100.
 - **Il documento di design** è stato rivisto il 29 ottobre: davanti le regole come sono oggi, in appendice la storia delle scelte. Gli ultimi due commit sono `4a5da65` (la revisione) e `e33b47d` (i nomi nuovi: il grado di mezzo si chiama «in vista», lo spostamento della soglia «scatto»).
 - **Tre formati dalla stessa fonte**: il librogame in PDF, la partita nel terminale, l'app web.
-- **La demo grafica** (`demo/`) è entrata nel repository il 16 dicembre, con la sua storia git: *Il registro della Santa Rita* come avventura grafica vettoriale, nata a novembre nella cartella *Avventura Vettoriale*. È la demo ufficiale di ESPOSIZIONE; l'app testuale resta il banco di prova. Usa il motore della 3.1, ma la mappa e «chi c'è» non si vedono ancora sulla scena. Nessuno l'ha giocata fino in fondo.
+- **La demo grafica** (`demo/`) è entrata nel repository il 16 dicembre, con la sua storia git: *Il registro della Santa Rita* come avventura grafica vettoriale, nata a novembre nella cartella *Avventura Vettoriale*. È la demo ufficiale di ESPOSIZIONE; l'app testuale resta il banco di prova. Usa il motore della 3.1, ma la mappa e «chi c'è» non si vedono ancora sulla scena. Il 17 e il 18 dicembre ha cambiato luce, in una revisione fatta con Google Gemini: chiaroscuro nei luoghi, ritratti a olio nel dialogo, quadri dipinti nelle scene. Nessuno l'ha giocata fino in fondo.
 - **Il *Quasi* è una scelta vera** dal 31 ottobre: le prove decisive della Santa Rita hanno un prezzo che pesa, e chi sceglie con giudizio vince 79 partite su 100 contro le 64 di chi prende sempre tutto (§54.2).
 - **InteractiveWriter è uscito** dal ramo principale il 31 ottobre: il motore ha i suoi strumenti di costruzione, e la storia del vecchio strumento è in [`archivio/interactivewriter/`](archivio/interactivewriter/LEGGIMI.md), con il codice nel segnalibro `interactivewriter`.
 - **Il logotipo è scelto**: la parola in minuscolo con due dadi al posto dei puntini delle i, il 29 ottobre. Le forme, i colori e le regole sono in [`typst/assets/logo/USO.md`](typst/assets/logo/USO.md).
@@ -40,23 +40,25 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 ## 1. Subito: la prossima sessione
 
-Il 16 dicembre Simone ha scelto la 3.1, e sono fatte la mappa dei luoghi e le routine delle persone. Si continua con **i dialoghi per argomenti** (§4, punto 1), che partono da ciò che le routine sanno già: chi c'è nella scena.
+Il 16 dicembre Simone ha scelto la 3.1, e sono fatte la mappa dei luoghi e le routine delle persone. Il 21 dicembre ha chiuso le questioni che restavano aperte (§2, §3 e §4). Ci sono due lavori pronti, e si può partire da uno qualsiasi dei due:
 
-Le parole nuove Simone le ha approvate lo stesso giorno: per la mappa strada, scena d'ingresso e uscite; per le routine la parola «routine», la condizione «qui» e «chi c'è». Resta a lui la lingua delle chiavi (§2). La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
+- **le tre regole** del documento che il motore non applica: gli snodi e il ricordo nel quadro entrano nel motore (§4, punto 2), «con calma» esce dal documento (§3). Sono lavori piccoli, e conviene farli prima dello schema, che deve conoscere tutti i campi;
+- **i dialoghi per argomenti** (§4, punto 1): gli argomenti sono le notizie che hai, e si chiede a chi c'è nella scena.
+
+Le parole della mappa e delle routine Simone le ha approvate il 16 dicembre: strada, scena d'ingresso, uscite, «routine», «qui», «chi c'è». La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
 ---
 
 ## 2. Decisioni che spettano a Simone
 
-| Decisione | Che cosa c'è sul tavolo | Che cosa serve per chiuderla |
-|---|---|---|
-| **La lingua delle chiavi nei dati** | Oggi le chiavi dei file JSON sono in italiano (`sposta`, `scatti`, `nonRiesci`…). Era la decisione D-S4 del vecchio piano dello strumento. | Va decisa prima dello schema JSON della 3.1. Le altre decisioni di quel piano (D-S3, D-S5, D-S6, in `archivio/ROADMAP-STRUMENTO.md`) riguardavano il vecchio motore e non valgono più. |
+- **I nomi inglesi delle chiavi.** Il 21 dicembre Simone ha deciso la lingua delle chiavi dei file di dati con queste parole: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Le chiavi passano quindi all'inglese (oggi sono `sposta`, `scatti`, `nonRiesci`…), e le due lingue dei giochi le portano i testi, separati dalle regole (§4, punto 5). Prima dello schema serve il glossario: ogni chiave di oggi con il suo nome inglese, da far approvare a Simone come le parole del gioco. Era la decisione D-S4 del vecchio piano dello strumento; le altre di quel piano (D-S3, D-S5, D-S6, in `archivio/ROADMAP-STRUMENTO.md`) riguardavano il vecchio motore e non valgono più.
 
 ---
 
 ## 3. Piccole cose da sistemare
 
 - **La lingua del documento di design.** Il 29 ottobre sono stati riscritti i passaggi confusi, non tutte le 32.000 parole. Manca una lettura frase per frase, con `archivio/LINGUA-DEL-MANUALE.md` accanto. Conviene farla prima del manuale.
+- **«Con calma» esce dal documento.** Deciso da Simone il 21 dicembre: la regola del §12.3 (senza pressione riesci, e paghi un prezzo fisso in ore, tre nel porto) non entra nel motore, e quindi esce dal documento. Resta il principio del §16: senza pressione non si tira, e dove serve il tempo lo fa pagare il ripiego (§15.2). Da toccare: il §12.3; il punto 1 del §16, che lo cita; la voce 13 della scheda dell'ambientazione (§43) e la stessa voce nell'appendice B; il campo `tempo.conCalma` in `tipi.ts` e in `porto.ambientazione.json`, che il motore non ha mai letto. Cambiano i dati, quindi l'app e la demo si rifanno nello stesso commit.
 
 ---
 
@@ -64,12 +66,13 @@ Le parole nuove Simone le ha approvate lo stesso giorno: per la mappa strada, sc
 
 È la Fase 2 della roadmap: tutto ciò che serve perché il motore si possa dare ad altri. L'ordine consigliato mette prima ciò che toglie lavoro a chi scrive, perché oggi la Santa Rita sono quasi novecento righe di dati scritte a mano. La mappa dei luoghi e le routine delle persone, i primi due punti, sono fatte dal 16 dicembre.
 
-1. **I dialoghi per argomenti.** Il gioco offre da solo «Chiedo a Bressan di Grimani», e la risposta dipende dal legame. Le routine dicono già chi c'è nella scena: è a loro che si chiede.
-2. **Lo schema dei dati**, in JSON Schema, con messaggi d'errore scritti per chi scrive e non per chi programma. Prima va decisa la lingua delle chiavi (§2).
-3. **I salvataggi con una versione**, perché una partita salvata sopravviva a una storia corretta. Dal 16 dicembre la partita ricorda anche i luoghi visitati: un salvataggio vecchio, senza quel campo, si apre lo stesso, e dice «Vado» anche dove eri già stato, finché non ci ripassi.
-4. **I testi separati dalle regole**, per tradurre una storia senza toccarne la logica.
-5. **La documentazione dell'interfaccia** del motore (`vista`, `agisci`, gli eventi con i loro dati), per chi costruisce giochi grafici.
-6. **La modalità racconto**: niente morte e scadenze lunghe il doppio, per chi vuole la storia senza la tensione. Si dichiara all'inizio della partita.
+1. **I dialoghi per argomenti.** Il gioco offre da solo «Chiedo a Bressan di Grimani», e la risposta dipende dal legame. Le routine dicono già chi c'è nella scena: è a loro che si chiede. Deciso il 21 dicembre: gli argomenti sono le notizie che hai. Per ogni persona l'autore scrive soltanto le risposte che contano; per il resto vale una risposta predefinita, «non ne so niente». La risposta vera arriva solo se la persona si fida di te almeno 2 (§31). Qui rientra anche la bugia che resta (§31), che oggi l'autore costruisce a mano con fatti e notizie.
+2. **Gli snodi e il ricordo nel quadro.** Due regole del documento che il motore non applica ancora, e che Simone il 21 dicembre ha deciso di tenere. Gli snodi (§15.5): una scelta senza ritorno si segna come tale, e l'app e il librogame lo dicono prima che la si prenda. Il ricordo nel quadro (§30.1): quando un esito può lasciare un ricordo in una persona, il quadro lo dice fra i «dopo», «se qualcuno ti vede: Bressan lo saprà». Sono lavori piccoli.
+3. **Lo schema dei dati**, in JSON Schema, con messaggi d'errore scritti per chi scrive e non per chi programma. Le chiavi saranno in inglese (§2): prima il glossario approvato, poi il passaggio dei dati della Santa Rita, con il librogame, l'app e la demo che devono uscire identici.
+4. **I salvataggi con una versione**, perché una partita salvata sopravviva a una storia corretta. Dal 16 dicembre la partita ricorda anche i luoghi visitati: un salvataggio vecchio, senza quel campo, si apre lo stesso, e dice «Vado» anche dove eri già stato, finché non ci ripassi.
+5. **I testi separati dalle regole**, per tradurre una storia senza toccarne la logica. Servono per fare i giochi anche in inglese (§2).
+6. **La documentazione dell'interfaccia** del motore (`vista`, `agisci`, gli eventi con i loro dati), per chi costruisce giochi grafici.
+7. **La modalità racconto**: niente morte e scadenze lunghe il doppio, per chi vuole la storia senza la tensione. Si dichiara all'inizio della partita.
 
 **Uscita:** la 3.1 con i test verdi, lo schema pubblicato, e una storia scritta da una persona che non ha partecipato allo sviluppo, con la sola documentazione.
 
@@ -81,7 +84,7 @@ Le parole nuove Simone le ha approvate lo stesso giorno: per la mappa strada, sc
 - **ESPOSIZIONE Studio** (Fase 4): l'editor per chi scrive, ricostruito sul motore 3.x.
 - **I formati** (Fase 5): l'app con un tema per ogni ambientazione, il librogame, l'EPUB, il kit per il tavolo, l'esportazione per i motori grafici (Phaser, PixiJS, Godot, Ren'Py).
 - **Il manuale e la pubblicazione** (Fase 6). Qui nasce il **libro delle regole**, con la copertina in cuoio. Il file per l'oro a caldo è già pronto: la forma centrata a un colore, da non stampare sotto i 100 mm di larghezza.
-- **Il logo animato** per i videogiochi. Il riferimento c'è già, `typst/assets/logo/esposizione-animato.svg`: i dadi cadono, rimbalzano e diventano i puntini. La versione per i giochi parte da lì; i tempi e i nomi delle parti sono in `USO.md`.
+- **Il logo animato** per i videogiochi. Il riferimento c'è già, `typst/assets/logo/esposizione-animato.svg`: i dadi cadono, rimbalzano e diventano i puntini. La versione per i giochi parte da lì; i tempi e i nomi delle parti sono in `USO.md`. Dal 18 dicembre c'è anche una sigla di nove secondi fatta in Blender, in [`intro-blender/`](intro-blender/README.md): i dadi cadono nel fascio di luce e diventano i puntini delle i. Nel repository ci sono gli script, il progetto, l'audio e il fotogramma finale; i due video si rifanno con `renderizza.ps1`.
 - **Le persone**, quando arrivano: `PER-CHI-PROVA.txt` e il §54.3 dicono che cosa guardare, e l'app registra da sola i tempi di lettura dei quadri e le scelte nei *Quasi*.
 
 ---

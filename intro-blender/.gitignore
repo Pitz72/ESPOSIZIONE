@@ -1,0 +1,8 @@
+# Fotogrammi PNG intermedi e file temporanei di render
+frames/
+anteprime/
+*.blend1
+*.tmp
+
+# I video finali: 17 MB, si rifanno con .\renderizza.ps1 -Finale
+*.mp4
