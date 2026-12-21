@@ -318,7 +318,7 @@ export interface Ambientazione {
   aggravanti: Aggravante[];
   preparazioni: Preparazione[];
   catalogo: VoceCatalogo[];
-  tempo: { unita: string; plurale: string; conCalma: number };
+  tempo: { unita: string; plurale: string };
   logorii: Logorio[];
   statiAnimo: StatoAnimo[];
   armi: Arma[];
@@ -391,6 +391,8 @@ export interface Scelta {
   sempre?: boolean;
   /** È il ripiego dell'ostacolo: non si tira e costa (§15.2). */
   ripiego?: boolean;
+  /** È uno snodo (§15.5): una scelta senza ritorno. Il gioco lo dice prima che la si prenda. */
+  snodo?: boolean;
   effetti?: Effetto[];
   vai?: string;
   prova?: Prova;
@@ -406,7 +408,7 @@ export interface Confronto {
   andarsene: { testo: string; effetti: Effetto[]; vai: string };
   parlare?: { testo: string; capacita: string; soglia: string; requisito?: Condizione; richiede?: string; riesci: Esito };
   /** Le fini che la finestra rende possibili, senza tiro. */
-  fini: Array<{ id: string; testo: string; effetti?: Effetto[]; vai: string }>;
+  fini: Array<{ id: string; testo: string; effetti?: Effetto[]; vai: string; snodo?: boolean }>;
   /** Dove si va se il pericolo sociale scatta. */
   seTiPrende?: string;
 }

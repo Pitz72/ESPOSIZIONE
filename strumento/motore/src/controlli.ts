@@ -20,7 +20,8 @@ export interface Rilievo {
   testo: string;
 }
 
-function* condizioni(c: Condizione | undefined): Generator<Condizione> {
+/** Una condizione e tutte quelle che contiene, anche dentro «tutte», «una» e «non». */
+export function* condizioni(c: Condizione | undefined): Generator<Condizione> {
   if (!c) return;
   yield c;
   if ("tutte" in c) for (const x of c.tutte) yield* condizioni(x);

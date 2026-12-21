@@ -75,7 +75,10 @@ window.UI = (function () {
     if (/^(vado|torno|esco|entro|salgo|risalgo|scendo|salto|corro|scappo|usciamo|ci buttiamo|mi avvicino|mi allontano|mi arrampico|mi infilo|lascio perdere)/.test(t)) return 'vai';
     return 'prendi';
   }
-  function etichetta(s) {
+  /* uno snodo si dice sempre, accanto al resto (§15.5) */
+  function etichetta(s) { var t = etichettaTipo(s); return s.snodo ? (t ? t + ' · senza ritorno' : 'senza ritorno') : t; }
+  function conEtichetta(s) { var t = etichetta(s); return t ? '<em' + (s.snodo ? ' class="snodo"' : '') + '>' + t + '</em>' : ''; }
+  function etichettaTipo(s) {
     if (s.tipo === 'finestra') return 'finestra';
     if (s.tipo === 'difesa') return 'difesa';
     if (s.tipo === 'parlare' || (s.quadro && s.quadro.unColpoSolo)) return 'una volta sola';
@@ -101,9 +104,8 @@ window.UI = (function () {
       cx = Math.min(Math.max(cx, 0.12), 0.88); cy = Math.min(Math.max(cy, 0.3), 0.68);
       var testi = voci.map(function (v) {
         if (v === 'guarda') return '<b>' + esc(o.guarda) + '</b>';
-        var tag = etichetta(v);
-        return '<b>' + esc(v.testo) + '</b>' + (v.quadro ? '<span class="rischio-testo o' + v.quadro.grado + '">' + occhio(v.quadro.grado) + GRADI[v.quadro.grado] + (v.quadro.riesci.nonSiTira ? ', sicuro' : '') + '</span>' : '') +
-          (tag ? '<em>' + tag + '</em>' : '') + (v.costa ? '<small>' + esc(inPrima(v.costa)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
+                return '<b>' + esc(v.testo) + '</b>' + (v.quadro ? '<span class="rischio-testo o' + v.quadro.grado + '">' + occhio(v.quadro.grado) + GRADI[v.quadro.grado] + (v.quadro.riesci.nonSiTira ? ', sicuro' : '') + '</span>' : '') +
+          conEtichetta(v) + (v.costa ? '<small>' + esc(inPrima(v.costa)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
       });
       e.innerHTML = '<div class="g-fondo"></div><div class="g-gruppo" style="left:' + (cx * 100).toFixed(2) + '%;top:' + (cy * 100).toFixed(2) + '%"><p class="cartiglio" id="cartiglio">' + testi[0] + '</p><div class="g-tondi">' +
         voci.map(function (v, i) {
@@ -133,9 +135,9 @@ window.UI = (function () {
       if (o.capo) html += '<p class="capo">' + esc(inPrima(o.capo)) + '</p>';
       var aperte = lista.filter(sceglibile), chiuse = lista.filter(function (s) { return !sceglibile(s); });
       html += '<ol>' + aperte.map(function (s, i) {
-        var q = s.quadro, tag = etichetta(s);
+        var q = s.quadro;
         return '<li><button type="button" data-i="' + i + '"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) +
-          (tag ? '<em>' + tag + '</em>' : '') + (s.costa ? '<small>' + esc(inPrima(s.costa)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
+          conEtichetta(s) + (s.costa ? '<small>' + esc(inPrima(s.costa)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
       }).join('') + chiuse.map(function (s) {
         return '<li class="chiusa"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) + '<small>' + esc(richiede(s)) + '</small></span></li>';
       }).join('') + '</ol>' + (o.chiudibile ? '<button type="button" class="via" data-i="-1">Niente, per ora</button>' : '') + '</div>';

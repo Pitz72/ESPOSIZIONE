@@ -27,11 +27,11 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 ## Che cosa è provato e che cosa no
 
-*Lo stato al 16 dicembre 2026.*
+*Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 72 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 80 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati.
 
-I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
+I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), e con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
 **Non provato.** Nessuno ha ancora giocato questa versione. L'autore ha giocato per intero la precedente, e da quella partita vengono alcune regole di questo documento: le parole, le scelte che spariscono quando non servono più, la struttura della difficoltà. Che le quattro fasce si sentano diverse, che il quadro si legga in pochi secondi, che i tratti e i legami arricchiscano la scheda senza appesantirla: questo lo possono dire soltanto le persone che giocano. Il progetto non le aspetta per andare avanti. Quando arriveranno le loro risposte, il §54.3 dice come leggerle e il §54.4 che cosa farne.
 
@@ -286,7 +286,7 @@ Questa divisione tiene separate due domande che devono restare separate: quanto 
 
 **Per prendere una cosa servono tre condizioni**, e il gioco le mostra come ogni altra scelta chiusa:
 
-1. **La vedi.** Una cosa che si vede si prende e basta. Una cosa nascosta dichiara che cosa serve per vederla: una luce, al buio; una notizia, se è nascosta dove solo chi sa guarda; una prova di *Osservare*, quando la cerchi sotto una pressione. Senza pressione cercare non si tira: costa tempo, come fare le cose con calma.
+1. **La vedi.** Una cosa che si vede si prende e basta. Una cosa nascosta dichiara che cosa serve per vederla: una luce, al buio; una notizia, se è nascosta dove solo chi sa guarda; una prova di *Osservare*, quando la cerchi sotto una pressione. Senza pressione cercare non si tira: costa soltanto tempo.
 2. **La riconosci.** Una cosa può avere un nome finché non la riconosci: «un foglio pieno di timbri». Diventa «la bolla di carico di Grimani» con un tratto (*Sa leggere*), con una notizia, oppure con una prova di *Sapere* o di *Osservare* quando c'è una pressione. Una cosa che non riconosci la puoi portare, ma non la puoi usare per ciò che è: una bolla che non sai leggere non convince nessun ufficiale.
 3. **Hai la forza.** Le cose pesanti chiedono forza come le porte sprangate (§6.1): essere robusto, una leva, qualcuno che ti aiuti. La scelta chiusa dice le alternative.
 
@@ -514,10 +514,6 @@ Ogni volta che il tempo avanza succedono quattro cose, sempre nello stesso ordin
 
 Il giorno è diviso in **momenti**: nel porto l'alba, il giorno, la sera e la notte, di sei ore ciascuno. Ogni momento porta le sue proprietà, e quindi cambia il costo, la riuscita e le vie di ogni azione, in modo diverso per ogni ambito.
 
-### 12.3 Con calma
-
-Se hai tutto il tempo che vuoi e nessuno ti ostacola, non tiri: riesci, e paghi in tempo. L'ambientazione dice quanto costa fare le cose con calma; nel porto, tre ore. È la ragione per cui una prova ha senso solo sotto una pressione (§16).
-
 ## 13. Esplorare
 
 Un luogo si conosce a tre livelli:
@@ -586,7 +582,7 @@ Le **scadenze** sono ciò che succederà comunque: la nave salpa, l'usuraio perd
 
 ### 15.5 Gli snodi
 
-Uno **snodo** è una scelta che non si disfa: tradire qualcuno, lasciare la città, salire sulla nave. Gli snodi li scrive l'autore uno per uno, con testi propri, e il gioco li segnala a chi gioca come scelte senza ritorno.
+Uno **snodo** è una scelta che non si disfa: tradire qualcuno, lasciare la città, salire sulla nave. Gli snodi li scrive l'autore uno per uno, con testi propri, e il gioco li segnala a chi gioca come scelte senza ritorno: l'app e il gioco grafico scrivono «senza ritorno» accanto alla scelta, il librogame la fa precedere da *Senza ritorno*. Nei dati uno snodo è una scelta come le altre, con `"snodo": true`; anche una delle fini di un confronto può esserlo (§32). Nella Santa Rita sono quattro: accusare Bressan davanti a tutti, lasciare la bolla alla guardia e aspettare, e alzare le mani sulla nave che dà l'allarme, in due scene. Una prova che può fallire, di solito, non è uno snodo: chi non riesce torna indietro e ritenta.
 
 > **Le regole governano ciò che si può recuperare. L'autore governa ciò che non si recupera.**
 
@@ -615,7 +611,7 @@ Una storia a bivi scritta a paragrafi raddoppia a ogni scelta, e dopo dieci bivi
 
 Ogni scelta passa dalla prima domanda: *puoi farlo?* Solo alcune passano dal dado. Si tira quando valgono tutte e due queste condizioni.
 
-1. **C'è una pressione.** Qualcuno si oppone, c'è fretta, o non riuscire ha un prezzo. Se hai tutto il tempo che vuoi e nessuno ti ostacola, non tiri: riesci con calma, e paghi in tempo (§12.3).
+1. **C'è una pressione.** Qualcuno si oppone, c'è fretta, o non riuscire ha un prezzo. Se hai tutto il tempo che vuoi e nessuno ti ostacola, non tiri: l'autore non scrive una prova, e se la cosa costa tempo la scrive come un ripiego (§15.2).
 2. **Tutti gli esiti portano da qualche parte.** Se non riuscire significa «non succede niente, riprova», non è una prova: è un costo, e si paga senza dado.
 
 Queste due regole tolgono di mezzo la maggior parte dei tiri inutili, e impediscono di ripetere un'azione soltanto per allenarsi.
@@ -1071,11 +1067,11 @@ Una persona ricorda ciò che le hai fatto, e ciò che ha visto fare. L'autore lo
 
 La Traccia (§37) e i ricordi sono due cose diverse. La Traccia è la memoria anonima di una zona: qualcuno, lì, ti ha notato, e con il tempo se ne dimentica. Un ricordo è la memoria di una persona, e non cala: Bressan non dimentica chi gli ha rubato il registro.
 
-Quando un esito può creare un ricordo, il quadro lo dice fra i «dopo»: «se qualcuno ti vede: Bressan lo saprà».
+Quando un esito può far scattare una reazione (§30.2), il quadro lo dice fra le persone, nella sezione «Che cosa cambia?»: «se riesci, Bressan lo saprà», oppure «se riesci, Bressan se lo ricorderà» se Bressan è lì. Non lo scrive l'autore: il motore prova l'esito su una copia della partita, con i suoi effetti e la Traccia che il grado lascia (§28.6), e guarda quali reazioni scatterebbero. Così la riga dipende da come agisci. Prendere il registro di giorno, in vista, lascia Traccia nell'archivio, e Bressan se lo ricorderà; all'alba, al coperto, se nessuno ti ha ancora notato lì, la riga non c'è.
 
 ### 30.2 Reagire
 
-Ogni persona ha le sue **reazioni**: che cosa cambia in lei quando succede qualcosa. «Se Bressan sa che hai preso il registro: fiducia −2, rancore +1.» «Se gli restituisci il registro prima di sera: fiducia +1.» L'autore le scrive una volta, nella scheda della persona, e valgono in tutta la storia, da qualunque strada chi gioca ci arrivi.
+Ogni persona ha le sue **reazioni**: che cosa cambia in lei quando succede qualcosa. «Se Bressan sa che hai preso il registro: fiducia −2, rancore +1.» «Se gli restituisci il registro prima di sera: fiducia +1.» L'autore le scrive una volta, nella scheda della persona, e valgono in tutta la storia, da qualunque strada chi gioca ci arrivi. Ognuna scatta una volta sola, appena vale. Sul librogame le reazioni stanno fra le regole, con ciò che le fa scattare detto a parole, e chi legge fa un segno accanto a quelle già scattate; dove un paragrafo fa segnare qualcosa che una reazione nomina, aggiunge «poi guarda se Bressan reagisce».
 
 ### 30.3 Aiutare
 
@@ -1361,7 +1357,7 @@ Adattare il motore a un mondo significa compilare questa scheda. È l'elenco com
 | 10 | **Le preparazioni** | da 3 a 6 tipi, ciascuno con il suo costo e quanto dura |
 | 11 | **Le cose** | gli attrezzi con il genere di azione che aiutano, le chiavi, le combinazioni, le cose fragili; i posti a mani vuote, i contenitori, quanti posti occupa ogni cosa, che cosa serve per riconoscerla o sollevarla, e quale ferita toglie un posto e la forza |
 | 12 | **Il catalogo delle difficoltà** | le cose del mondo, la loro soglia, ciò che la sposta, ciò che serve |
-| 13 | **Il tempo** | l'unità (di solito l'ora), quanto costa fare con calma |
+| 13 | **Il tempo** | l'unità (di solito l'ora) |
 | 14 | **Il logorio** | da 2 a 4, con stadi, ritmo, ambiti, rimedio e crollo |
 | 15 | **Gli stati d'animo** | ciascuno con che cosa fa e come passa |
 | 16 | **Le ferite e le armi** | se si può morire, come si cura, che cosa fa ciascuna arma, quali segni lasciano |
@@ -1423,7 +1419,7 @@ La zona, le proprietà, le righe proprie che servono, gli stati, le voci del rep
 
 ### 45.4 Per una scelta
 
-Il testo in prima persona, i requisiti, gli effetti, e se è da una volta sola o sempre disponibile. Il resto, compreso quando la scelta si esaurisce, lo ricava il motore.
+Il testo in prima persona, i requisiti, gli effetti, se è da una volta sola o sempre disponibile, e se è uno snodo (§15.5). Il resto, compreso quando la scelta si esaurisce, lo ricava il motore.
 
 ## 46. Il repertorio e i testi
 
@@ -1837,7 +1833,7 @@ Un'osservazione per chi scrive. Nella Santa Rita una prova in vista batte soltan
 
 **La scadenza.** Chi conosce la strada arriva alla fine in sei ore circa, e alla nave che salpa ne restano diciotto: la scadenza non lo preme. Chi esplora è un altro discorso: la nave che salpa chiude 67 partite su 100 del casuale, 40 della scrupolosa e 43 dell'opportunista. La scadenza resta di ventiquattro ore, per una ragione di progetto: accorciarla toglierebbe la notte, e la notte è dove i costi si rovesciano (§19.4). Il suo compito è premere su chi esplora, e lo fa; chi conosce già la strada, in un librogame, finisce sempre presto. Una regola lega la scadenza a ciò che fai: ogni allarme del porto fa salpare la nave tre ore prima (§15.4), e il rumore costa anche tempo.
 
-**Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100. Lo stesso giorno sono arrivate le routine delle persone (§11.6): con loro le simulazioni escono identiche, cifra per cifra, a quelle con la sola mappa.
+**Con la mappa, il 16 dicembre 2026.** La mappa dei luoghi (§11.5) non cambia nessuna regola: scrive al posto dell'autore le scelte per spostarsi. Per controllarlo le simulazioni sono state rifatte, con gli stessi dadi. Se le strade stanno in cima alla lista delle scelte, il giocatore con un obiettivo dà esattamente i numeri della tabella: 79 vittorie, 5,9 ore, 18,4 ore di margine. Nel gioco però le strade stanno in fondo, dopo ciò che si può fare nel luogo. Con quell'ordine vince le stesse 79 partite, ma spende in media 7,0 ore invece di 5,9 e arriva alla nave con 17 ore di margine. Quando due scelte gli valgono lo stesso prende la prima, e adesso la prima è un'altra. Gli altri giocatori cambiano entro il caso. Tutti e sei i criteri restano superati: dalla guardia del porto, con nove ore o meno, chi convince l'ufficiale vince 77 partite e chi aspetta 47, e la temeraria è colpita in 69 partite su 100. Lo stesso giorno sono arrivate le routine delle persone (§11.6): con loro le simulazioni escono identiche, cifra per cifra, a quelle con la sola mappa. Lo stesso vale per gli snodi e per il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1): dicono di più a chi gioca, e non cambiano niente di ciò che succede.
 
 ### 54.3 Le persone
 
@@ -2086,7 +2082,7 @@ Le righe proprie della sera: *di sera, fra gente che beve, chi resta sobrio a gu
 | difendersi da un soldato | Ardua (10) | — |
 | la serratura della dogana reale | Estrema (12) | — |
 
-**13. Il tempo.** L'unità è l'ora. Il giorno ha ventiquattro ore, in quattro momenti. Fare le cose con calma costa tre ore.
+**13. Il tempo.** L'unità è l'ora. Il giorno ha ventiquattro ore, in quattro momenti.
 
 **14. Il logorio.**
 

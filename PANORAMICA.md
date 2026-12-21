@@ -44,6 +44,7 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 - **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco.
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
 - **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
+- **Le scelte senza ritorno e i ricordi:** il gioco segnala le scelte che non si disfano, e il quadro dice chi verrà a sapere che cosa («se riesci, Bressan lo saprà»), calcolandolo da come agisci.
 - **Quarantuno controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
 - **Giocatori automatici** con tredici strategie, fra cui uno che gioca per vincere e che ha già trovato, e fatto correggere, una strada che vinceva sempre.
 - **Sulla carta** le notizie sono voci in fondo al libro, che si leggono solo quando le segni: la scheda non racconta la storia prima del tempo.

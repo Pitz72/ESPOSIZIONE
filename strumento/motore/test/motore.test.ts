@@ -971,3 +971,41 @@ test("la mappa nel librogame: le strade sono scelte come le altre", () => {
   assert.ok(md.includes("Affronto Teodoro *(solo se non hai la parola chiave PESCE)*"));
   assert.ok(md.includes("Vado da Matteo *(solo se hai la parola chiave PESCE)*"));
 });
+
+// ---------------------------------------------------------------------------
+// Gli snodi (§15.5) e il ricordo nel quadro (§30.1)
+// ---------------------------------------------------------------------------
+
+test("gli snodi: una scelta senza ritorno lo dice, nella vista e sul librogame (§15.5)", () => {
+  const scelte = vista(g, in_("guardia", 7)).scelte;
+  assert.equal(scelte.find((s) => s.id === "consegna")!.snodo, true, "lasciare la bolla e aspettare non si disfa");
+  assert.equal(scelte.find((s) => s.id === "convinci")!.snodo, undefined, "una prova che può fallire si ritenta");
+  const md = libro(amb, storia);
+  assert.ok(md.includes("Una scelta segnata *senza ritorno* non si disfa"));
+  assert.ok(md.includes("*Ripiego, non si tira, senza ritorno:* Gli lascio la bolla"));
+  assert.ok(md.includes("*Senza ritorno:* Lo accuso davanti a tutti di coprire Grimani"), "anche una fine del confronto può esserlo");
+});
+
+test("il ricordo nel quadro: chi ti vede prendere il registro lo dice a Bressan (§30.1)", () => {
+  const persone = (p: Partita) => vista(g, p).scelte.find((s) => s.id === "sottrarre" || s.id === "armadio")!.quadro!.dopo.persone;
+  // All'alba, al coperto, nessuno ti ha ancora notato: la riga non c'è.
+  assert.deepEqual(persone(in_("archivio", 0)), []);
+  // Di giorno si prende in vista: la Traccia sale, e Bressan, che è lì, se lo ricorda.
+  assert.deepEqual(persone(in_("archivio", 7)), ["se riesci, Bressan se lo ricorderà"]);
+  // Al coperto, ma qualcuno ti aveva già notato.
+  const notato = in_("archivio", 0);
+  notato.traccia.archivio = 1;
+  assert.deepEqual(persone(notato), ["se riesci, Bressan se lo ricorderà"]);
+  // Di notte Bressan non c'è: lo saprà.
+  assert.deepEqual(persone(in_("archivio_notte", 19)), ["se riesci, Bressan lo saprà"]);
+  // Una reazione già scattata non si annuncia più.
+  const gia = in_("archivio", 7);
+  gia.reazioniFatte["bressan:furto"] = true;
+  assert.deepEqual(persone(gia), []);
+});
+
+test("le reazioni sul librogame: fra le regole, e dove si segna ciò che le fa scattare (§30.2)", () => {
+  const md = libro(amb, storia);
+  assert.ok(md.includes("Bressan, se hai la parola chiave REGISTRO e la Traccia dell'archivio della capitaneria è almeno 1: fiducia −2, rancore +1"));
+  assert.ok(md.includes("*Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.*"));
+});

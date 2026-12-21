@@ -9,6 +9,7 @@ import { intero } from "./dadi.ts";
 import { fascePercento } from "./dadi.ts";
 import { completa } from "./completa.ts";
 import { esplicita, presenza } from "./routine.ts";
+import { condizioni } from "./controlli.ts";
 
 /**
  * Il librogame non può chiedere al motore dove sta una persona: in ogni scena la condizione
@@ -216,11 +217,25 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     if ("riconosci" in e) return `adesso riconosci ${cosa(e.riconosci).toLowerCase()}`;
     return "";
   };
+  // Chi può reagire a ciò che segni (§30.1–30.2): le persone con una reazione che nomina una
+  // parola chiave appena segnata, o la Traccia di un luogo che sale.
+  const reagiscono = (effetti: Effetto[]): string[] => {
+    const fatti = new Set(effetti.flatMap((e) => ("fatto" in e ? [e.fatto] : [])));
+    const tracce = new Set(effetti.flatMap((e) => ("traccia" in e && e.piu > 0 ? [e.traccia] : [])));
+    const nomina = (c: Condizione) => ("fatto" in c && fatti.has(c.fatto)) || ("traccia" in c && tracce.has(c.traccia));
+    return storia.persone.filter((x) => (x.reazioni ?? []).some((r) => [...condizioni(r.se)].some(nomina))).map((x) => persona(x.id));
+  };
   const segna = (effetti: Effetto[] | undefined) => {
     const utili = (effetti ?? []).filter((e) => effetto(e));
-    return utili.length ? ` *Segna: ${utili.map(effetto).join("; ")}.*` : "";
+    if (!utili.length) return "";
+    const chi = reagiscono(utili);
+    const guarda = chi.length ? `; poi guarda se ${chi.join(" o ")} ${chi.length === 1 ? "reagisce" : "reagiscono"}` : "";
+    return ` *Segna: ${utili.map(effetto).join("; ")}${guarda}.*`;
   };
   const testo = (t: Testo) => (typeof t === "string" ? t : t.map((b) => (b.se ? `*Se ${frase(b.se)}:* ${b.testo}` : b.testo)).join("\n\n"));
+  // Gli snodi (§15.5): le scelte senza ritorno, che il libro segnala come tali.
+  const haSnodi = storia.scene.some((s) => (s.scelte ?? []).some((c) => c.snodo) || (s.confronto?.fini ?? []).some((f) => f.snodo));
+  const senzaRitorno = (snodo: boolean | undefined) => (snodo ? "*Senza ritorno:* " : "");
 
   // I momenti in cui una scelta è possibile, guardando solo le condizioni sul momento.
   const momentiAmmessi = (c: Condizione | undefined): string[] => {
@@ -352,7 +367,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p();
   p(`Ti servono due dadi a sei facce, una matita e la scheda che trovi più avanti. Comincia dal paragrafo **1**. Ogni paragrafo racconta una situazione e ti offre delle scelte: scegline una e vai al paragrafo indicato.`);
   p();
-  p(`**Le scelte chiuse.** Alcune scelte dicono «solo se…». Se la condizione non vale, non puoi sceglierle, ma ti dicono che cosa ti manca. Se una scelta non ti darebbe niente che non hai già, non serve sceglierla.`);
+  p(`**Le scelte chiuse.** Alcune scelte dicono «solo se…». Se la condizione non vale, non puoi sceglierle, ma ti dicono che cosa ti manca. Se una scelta non ti darebbe niente che non hai già, non serve sceglierla.${haSnodi ? " Una scelta segnata *senza ritorno* non si disfa: dopo averla presa, non si torna indietro." : ""}`);
   p();
   p(`**Il tempo.** Il tempo si misura in ore. Quando un paragrafo ti dice di segnare delle ore, annerisci le caselle del tempo sulla scheda e fai, in quest'ordine, le cose della sezione «Quando passa il tempo».`);
   p();
@@ -401,6 +416,13 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   }
   p(`**Le persone.** Sulla scheda ogni persona ha le sue caselle: fiducia, debito, paura, affetto, rancore. Chi si fida di te almeno 2 ti aiuta, se glielo chiedi; chi ce l'ha con te almeno 2 non ti aiuta. Quando un paragrafo ti dice di cambiare una casella, fallo.`);
   p();
+  const conReazioni = storia.persone.filter((x) => x.reazioni?.length);
+  if (conReazioni.length) {
+    const reazione = (x: (typeof conReazioni)[number], r: NonNullable<(typeof x)["reazioni"]>[number]) =>
+      `${persona(x.id)}, se ${frase(r.se)}: ${Object.entries(r.cambia).map(([d, v]) => `${d} ${segno(v!)}`).join(", ")} (${r.testo}).`;
+    p(`**Le reazioni.** Alcune persone reagiscono da sole a quello che fai, una volta sola, appena vale ciò che le fa reagire. Controlla qui quando un paragrafo ti dice di guardare se qualcuno reagisce, e ogni volta che segni qualcosa che una reazione nomina, come la Traccia di un luogo. Se una reazione scatta, cambia le caselle e fai un segno accanto, qui: non scatta più. ${conReazioni.flatMap((x) => x.reazioni!.map((r) => reazione(x, r))).join(" ")}`);
+    p();
+  }
   p(`**Crescere.** Ogni prova finita in «in pieno» o «riesci» dà una tacca alla capacità usata (una per paragrafo). Con ${amb.crescita.tacche[0]} tacche un Inesperto diventa Pratico, con altre ${amb.crescita.tacche[1]} un Pratico diventa Esperto. Maestro non si diventa senza un maestro.`);
   p();
   for (const s of storia.scadenze) {
@@ -604,7 +626,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     const extra = [pr.unColpoSolo ? "Una volta sola." : "", pr.prezzo ? `Il prezzo, allo scoperto o prendendo tutto nel Quasi: ${pr.prezzo.testo}${segna(pr.prezzo.effetti)}` : ""].filter(Boolean).join(" ");
     const sogliaBase = amb.catalogo.find((x) => x.id === pr.soglia)!.soglia;
     const sogliaTesto = `${nomeSoglia} (${sogliaBase})${sog === String(sogliaBase) ? "" : `, qui ${sog}`}`;
-    return `- **Prova: ${c.testo}**${req}. ${c_.nome} (${c_.ambito}, Fondo ${c_.fondo}). Soglia ${sogliaTesto}${vari.length ? ` (${vari.join("; ")})` : ""}. Costo di partenza: ${cost}${(pr.righe ?? []).map((r) => ` (compresa la riga «${r.testo}», ${segno(r.valore)})`).join("")}${costoStati.length ? ` (${costoStati.join("; ")})` : ""}. *${pr.posta}* **In pieno**: ${n(pr.riesci.vai)}, e ${dono} · **Riesci**: ${n(pr.riesci.vai)}${segna(pr.riesci.effetti)} · **Quasi**: scegli fra ${quasi} · **Non riesci**: segna ${notizia(pr.nonRiesci.notizia)}, vai al ${n(pr.nonRiesci.vai)}${segna(pr.nonRiesci.effetti)}${pr.rovescio ? `; allo scoperto, rovescio: ${n(pr.rovescio.vai)}${segna(pr.rovescio.effetti)}` : ""}.${extra ? ` ${extra}` : ""}`;
+    return `- ${senzaRitorno(c.snodo)}**Prova: ${c.testo}**${req}. ${c_.nome} (${c_.ambito}, Fondo ${c_.fondo}). Soglia ${sogliaTesto}${vari.length ? ` (${vari.join("; ")})` : ""}. Costo di partenza: ${cost}${(pr.righe ?? []).map((r) => ` (compresa la riga «${r.testo}», ${segno(r.valore)})`).join("")}${costoStati.length ? ` (${costoStati.join("; ")})` : ""}. *${pr.posta}* **In pieno**: ${n(pr.riesci.vai)}, e ${dono} · **Riesci**: ${n(pr.riesci.vai)}${segna(pr.riesci.effetti)} · **Quasi**: scegli fra ${quasi} · **Non riesci**: segna ${notizia(pr.nonRiesci.notizia)}, vai al ${n(pr.nonRiesci.vai)}${segna(pr.nonRiesci.effetti)}${pr.rovescio ? `; allo scoperto, rovescio: ${n(pr.rovescio.vai)}${segna(pr.rovescio.effetti)}` : ""}.${extra ? ` ${extra}` : ""}`;
   };
   for (const s of ordinate) {
     const lu = luogo(s.luogo);
@@ -630,7 +652,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     for (const c of s.scelte ?? []) {
       const req = c.requisito ? ` *(solo se ${frase(c.requisito)})*` : "";
       if (c.prova) p(provaInRiga(s, c, c.prova, req));
-      else p(`- ${c.ripiego ? "*Ripiego, non si tira:* " : ""}${c.testo}${req}.${segna(c.effetti)} Vai al ${n(c.vai ?? s.id)}.`);
+      else p(`- ${c.ripiego ? `*Ripiego, non si tira${c.snodo ? ", senza ritorno" : ""}:* ` : senzaRitorno(c.snodo)}${c.testo}${req}.${segna(c.effetti)} Vai al ${n(c.vai ?? s.id)}.`);
     }
     if (lu.tranquillo && !s.confronto) p(`- *Luogo tranquillo:* qui puoi ripensare a una convinzione o mettere insieme le voci del taccuino (un'ora), poi torni a questo paragrafo.`);
     if (s.confronto) {
@@ -646,7 +668,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
       }
       if (conf.parlare) p(`- **Parlare, una volta sola: ${conf.parlare.testo}**${conf.parlare.requisito ? ` *(solo se ${frase(conf.parlare.requisito)})*` : ""}. ${cap(conf.parlare.capacita).nome}, soglia ${sogliaDi(conf.parlare.capacita, conf.parlare.soglia, s.luogo, "giorno")}, costo di partenza ${cost(conf.parlare.capacita)}. Se riesci, vai al ${n(conf.parlare.riesci.vai)}.${segna(conf.parlare.riesci.effetti)} Se non riesci, reagisce.`);
       p(`- *Ripiego, non si tira:* ${conf.andarsene.testo}.${segna(conf.andarsene.effetti)} Vai al ${n(conf.andarsene.vai)}.`);
-      p(`- **Finestra** (quando è allo scoperto, senza tirare): ${conf.fini.map((f) => `${f.testo}${segna(f.effetti)} → ${n(f.vai)}`).join(" · ")}.`);
+      p(`- **Finestra** (quando è allo scoperto, senza tirare): ${conf.fini.map((f) => `${senzaRitorno(f.snodo)}${f.testo}${segna(f.effetti)} → ${n(f.vai)}`).join(" · ")}.`);
     }
     p();
   }

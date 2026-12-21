@@ -4,9 +4,10 @@
  * testuale, un librogame o un gioco grafico usano le stesse due funzioni.
  */
 
-import type { Condizione, Effetto, Fascia, Grado, Prova, Scelta, Scena, Spostamento } from "./tipi.ts";
+import type { Condizione, Effetto, Esito, Fascia, Grado, Prova, Scelta, Scena, Spostamento } from "./tipi.ts";
 import { componi, NOMI_GRADO, NOMI_GRADO_MINUSCOLI, riuscita, type Composizione, type Parte, type Ragione, type Riuscita } from "./quadro.ts";
 import { fasciaDi, NOMI_FASCIA, tiraDueDadi } from "./dadi.ts";
+import { condizioni } from "./controlli.ts";
 import {
   applica,
   aggiungiTraccia,
@@ -98,6 +99,8 @@ export interface VistaScelta {
   varianti?: VistaScelta[];
   /** Per le strade della mappa: il luogo dove porta, perché un gioco grafico lo indichi sulla sua mappa (§11.5, §48.4). */
   luogo?: string;
+  /** Uno snodo (§15.5): una scelta senza ritorno. Il gioco lo dice prima che la si prenda. */
+  snodo?: boolean;
 }
 
 export interface Vista {
@@ -240,6 +243,8 @@ export interface SpecProva {
   attore?: string;
   /** Un compagno che ti aiuta. */
   aiutoCompagno?: string;
+  /** Per le prove senza `prova`, come parlare in un confronto: dove porta e che cosa cambia se riesci (§30.1). */
+  esitoRiesci?: Esito;
 }
 
 /** Il quadro di una prova nello stato attuale: le quattro domande (§17–20). */
@@ -359,6 +364,7 @@ export function quadroProva(g: Gioco, p0: Partita, spec: SpecProva): Quadro {
   const persone: string[] = [];
   for (const x of [spec.aiuto, spec.aiutoCompagno]) if (x && puoAiutare(p, x)) persone.push(dim(p, x, "debito") > 0 ? `${nomePersona(g, x)} non ti dovrà più un favore` : `dovrai un favore a ${nomePersona(g, x)}`);
   if (spec.attore) persone.push(`se va male, ci va di mezzo ${nomePersona(g, spec.attore)}`);
+  persone.push(...ricordi(g, p0, spec, grado));
   const nonRiesci = ["scopri qualcosa sull'ostacolo", grado === 1 ? "e la scena si complica" : grado === 2 ? "e arriva il rovescio" : ""].filter(Boolean).join(", ");
 
   return {
@@ -382,6 +388,78 @@ export function quadroProva(g: Gioco, p0: Partita, spec: SpecProva): Quadro {
     ritento: (p.tentativi[spec.chiave] ?? 0) > 0,
     unColpoSolo: !!spec.unColpoSolo,
   };
+}
+
+/**
+ * Il ricordo nel quadro (§30.1): chi reagirà a ciò che fai. Per il Riesci e per il Non riesci
+ * il motore prova l'esito su una copia della partita, con gli effetti, la scena di arrivo e la
+ * Traccia che il grado lascia (§28.6), e guarda quali reazioni scatterebbero (§30.2).
+ * «Se riesci, Bressan lo saprà»; chi è lì, invece, «se lo ricorderà».
+ */
+function ricordi(g: Gioco, p: Partita, spec: SpecProva, grado: Grado): string[] {
+  const zona = luogoDi(g, p).zona;
+  const attese = g.storia.persone.flatMap((x) => (x.reazioni ?? []).filter((r) => !p.reazioniFatte[`${x.id}:${r.id}`] && !vale(g, p, r.se)).map((r) => ({ id: x.id, se: r.se, legge: lette(r.se, zona) })));
+  if (!attese.length) return [];
+  const chi = (esito: Esito | undefined, altri: Effetto[]): Set<string> => {
+    if (!esito) return new Set();
+    const effetti = [...(esito.effetti ?? []), ...altri, ...(scenaDi(g, esito.vai).entrando ?? [])];
+    const tocca = toccate(effetti, zona, grado >= 1);
+    // La copia della partita si fa solo se l'esito tocca qualcosa che una reazione legge.
+    const forse = attese.filter((a) => tocca.has("*") || [...a.legge].some((k) => tocca.has(k)));
+    if (!forse.length) return new Set();
+    const q = clona(p);
+    applica(g, q, effetti, []);
+    if (grado >= 1) aggiungiTraccia(g, q, zona, 1, []);
+    return new Set(forse.filter((a) => vale(g, q, a.se)).map((a) => a.id));
+  };
+  const pr = spec.prova;
+  const riesci = chi(pr?.riesci ?? spec.esitoRiesci, grado === 2 ? pr?.prezzo?.effetti ?? [] : []);
+  const non = pr ? (grado === 2 ? chi(pr.rovescio, []) : chi(pr.nonRiesci, [])) : new Set<string>();
+  return [...new Set([...riesci, ...non])].map((id) => {
+    const quando = riesci.has(id) && non.has(id) ? "comunque vada" : riesci.has(id) ? "se riesci" : "se non riesci";
+    const qui = spec.persona === id || doveSta(g, p, id) === p.scena;
+    return `${quando}, ${nomePersona(g, id).split(",")[0]} ${qui ? "se lo ricorderà" : "lo saprà"}`;
+  });
+}
+
+/** Ciò che una condizione legge: «fatto:x» e «traccia:zona» per nome, il resto per genere. */
+function lette(c: Condizione, zona: string): Set<string> {
+  const out = new Set<string>();
+  for (const x of condizioni(c)) {
+    if ("tutte" in x || "una" in x || "non" in x) continue;
+    if ("fatto" in x) out.add(`fatto:${x.fatto}`);
+    else if ("nonFatto" in x) out.add(`fatto:${x.nonFatto}`);
+    else if ("traccia" in x) out.add(`traccia:${x.traccia}`);
+    else if ("tracciaQui" in x) out.add(`traccia:${zona}`);
+    else out.add(Object.keys(x)[0]);
+  }
+  return out;
+}
+
+/** I generi di condizione che ogni effetto può cambiare. Un effetto che manca qui li tocca tutti. */
+const TOCCA: Record<string, string[]> = {
+  misura: ["misura"], cosa: ["cosa", "cosaProprieta"], rompi: ["cosa", "cosaProprieta"], trova: ["cosa"], riconosci: ["cosa"],
+  notizia: ["notizia", "nonNotizia"], verifica: ["notizia", "nonNotizia"], convinzione: ["convinzione"], togliConvinzione: ["convinzione"],
+  tratto: ["tratto", "trattoCompagno"], togliTratto: ["tratto", "trattoCompagno"], persona: ["persona", "tradisce"], conosci: ["conosci"],
+  compagno: ["compagno", "qui", "trattoCompagno"], congeda: ["compagno", "qui", "trattoCompagno"], statoAnimo: ["statoAnimo"], passaStatoAnimo: ["statoAnimo"],
+  logorio: ["logorio", "logorioSuAmbito"], rimedio: ["logorio", "logorioSuAmbito"], ferita: ["ferita"], cura: ["ferita"],
+  filo: ["filo"], scadenza: ["scadenza"], stato: ["stato", "proprieta"], preparazione: [], tacca: [], tempo: [],
+};
+
+/** Ciò che degli effetti, e la Traccia che il grado lascia, possono cambiare, detto come in `lette`. */
+function toccate(effetti: Effetto[], zona: string, traccia: boolean): Set<string> {
+  const out = new Set<string>(traccia ? [`traccia:${zona}`] : []);
+  for (const e of effetti) {
+    if ("fatto" in e) out.add(`fatto:${e.fatto}`);
+    else if ("togliFatto" in e) out.add(`fatto:${e.togliFatto}`);
+    else if ("traccia" in e) out.add(`traccia:${e.traccia === "qui" ? zona : e.traccia}`);
+    else {
+      const generi = TOCCA[Object.keys(e)[0]];
+      if (generi) for (const k of generi) out.add(k);
+      else out.add("*");
+    }
+  }
+  return out;
 }
 
 function testoMeta(g: Gioco, scena: Scena, pr: Prova): string | undefined {
@@ -473,7 +551,7 @@ function varianti(g: Gioco, p: Partita, scena: Scena, s: Scelta): VistaScelta[] 
       const imp = impedimento(g, p, pr.capacita, attore);
       const richiede = !aperta ? s.richiede : imp ?? (!quadro.puoi.aperta ? quadro.puoi.richiede : undefined);
       const testo = attore ? `Lascio fare a ${nome}: «${s.testo}»` : `${s.testo}, con l'aiuto di ${nome}`;
-      out.push({ id: `${s.id}@${modo}`, testo, tipo: "prova", disponibile: !richiede && !p.usate[`${scena.id}:${s.id}`], richiede, quadro });
+      out.push({ id: `${s.id}@${modo}`, testo, tipo: "prova", disponibile: !richiede && !p.usate[`${scena.id}:${s.id}`], richiede, quadro, ...(s.snodo ? { snodo: true } : {}) });
     }
   }
   return out;
@@ -494,14 +572,14 @@ function sceltaNormale(g: Gioco, p: Partita, scena: Scena, s: Scelta): VistaScel
     const quadro = quadroProva(g, p, specDi(scena, s));
     const altro = perRequisito ?? (imp ? chiusa(imp, "ferita") : !quadro.puoi.aperta ? chiusa(quadro.puoi.richiede, quadro.riesci.troppoDifficile ? "difficile" : "forza") : undefined);
     const v = varianti(g, p, scena, s);
-    return { id: s.id, testo: s.testo, tipo: "prova", disponibile: !altro, ...(altro ?? {}), quadro, ...(v.length ? { varianti: v } : {}) };
+    return { id: s.id, testo: s.testo, tipo: "prova", disponibile: !altro, ...(altro ?? {}), quadro, ...(v.length ? { varianti: v } : {}), ...(s.snodo ? { snodo: true } : {}) };
   }
   if (s.strada) {
     // Una strada della mappa: ci «torni» se ci sei già stato (§11.5).
     const testo = p.visitati?.[s.strada.luogo] ? s.strada.torno : s.strada.vado;
     return { id: s.id, testo, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), luogo: s.strada.luogo };
   }
-  return { id: s.id, testo: s.testo, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), ripiego: s.ripiego };
+  return { id: s.id, testo: s.testo, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), ripiego: s.ripiego, ...(s.snodo ? { snodo: true } : {}) };
 }
 
 function postaAvversario(g: Gioco, avvId: string, grado: Grado): string {
@@ -793,7 +871,7 @@ export function vista(g: Gioco, p: Partita): Vista {
         scelte.push({ id: "subisci", testo: `Non posso difendermi: subisco il colpo. ${postaAvversario(g, avv.id, c.ultimoGrado)}`, tipo: "difesa", disponibile: true });
       }
     } else if (c.esposizione === 2) {
-      for (const f of scena.confronto.fini) scelte.push({ id: `fine:${f.id}`, testo: f.testo, tipo: "finestra", disponibile: true });
+      for (const f of scena.confronto.fini) scelte.push({ id: `fine:${f.id}`, testo: f.testo, tipo: "finestra", disponibile: true, ...(f.snodo ? { snodo: true } : {}) });
     } else {
       for (const pd of avv.puntiDeboli) {
         const aperta = !pd.requisito || vale(g, p, pd.requisito);
@@ -806,7 +884,7 @@ export function vista(g: Gioco, p: Partita): Vista {
       const parl = scena.confronto.parlare;
       if (parl && !c.parlato) {
         const aperta = !parl.requisito || vale(g, p, parl.requisito);
-        const quadro = quadroProva(g, p, { azione: parl.testo, capacita: parl.capacita, soglia: parl.soglia, persona: avv.persona, posta: "Se non riesci, questa porta si chiude per tutto il confronto.", chiave: `${scena.id}:parlare`, unColpoSolo: true });
+        const quadro = quadroProva(g, p, { azione: parl.testo, capacita: parl.capacita, soglia: parl.soglia, persona: avv.persona, posta: "Se non riesci, questa porta si chiude per tutto il confronto.", chiave: `${scena.id}:parlare`, unColpoSolo: true, esitoRiesci: parl.riesci });
         scelte.push({ id: "parlare", testo: parl.testo, tipo: "parlare", disponibile: aperta, richiede: aperta ? undefined : parl.richiede, chiusaDa: aperta ? undefined : "requisito", quadro });
       }
       scelte.push({ id: "andarsene", testo: scena.confronto.andarsene.testo, tipo: "andarsene", disponibile: true, ripiego: true });

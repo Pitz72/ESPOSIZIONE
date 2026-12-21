@@ -206,7 +206,7 @@
     { "id": "dogana", "cosa": "la serratura della dogana reale", "soglia": 12, "generi": ["serratura", "precisione"] },
     { "id": "confessione", "cosa": "far confessare chi rischia la forca", "soglia": 12, "generi": ["convincere"] }
   ],
-  "tempo": { "unita": "ora", "plurale": "ore", "conCalma": 3 },
+  "tempo": { "unita": "ora", "plurale": "ore" },
   "logorii": [
     {
       "id": "fatica", "nome": "Fatica", "stadi": ["leggera", "pesante", "allo stremo"],

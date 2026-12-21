@@ -79,7 +79,7 @@ function mostra(v: Vista, eventi: Evento[]): string {
   for (const s of scelteInElenco(v)) {
     if (s.disponibile) {
       i++;
-      out.push(`  ${i}. ${s.ripiego ? "[ripiego] " : ""}${s.testo}${s.costa ? `  (${s.costa})` : ""}`);
+      out.push(`  ${i}. ${s.ripiego ? "[ripiego] " : ""}${s.snodo ? "[senza ritorno] " : ""}${s.testo}${s.costa ? `  (${s.costa})` : ""}`);
     } else out.push(`   · ${s.testo}  (chiusa: ${s.richiede ?? "non disponibile"})`);
     if (s.quadro && s.disponibile) out.push(quadro(s.quadro));
   }

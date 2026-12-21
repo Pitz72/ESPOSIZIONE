@@ -328,7 +328,7 @@
         "parlare": { "testo": "Gli prometto che il suo nome non verrà mai fuori", "capacita": "persuadere", "soglia": "archivista", "riesci": { "vai": "bressan_parla", "effetti": [{ "persona": "bressan", "cambia": { "fiducia": 1 } }] } },
         "fini": [
           { "id": "parla", "testo": "Lo faccio parlare, adesso che non può più tirarsi indietro", "effetti": [{ "persona": "bressan", "cambia": { "fiducia": 1 } }], "vai": "bressan_parla" },
-          { "id": "rovina", "testo": "Lo accuso davanti a tutti di coprire Grimani", "effetti": [{ "traccia": "archivio", "piu": 2 }, { "persona": "bressan", "cambia": { "rancore": 3 } }], "vai": "bressan_rovinato" }
+          { "id": "rovina", "testo": "Lo accuso davanti a tutti di coprire Grimani", "snodo": true, "effetti": [{ "traccia": "archivio", "piu": 2 }, { "persona": "bressan", "cambia": { "rancore": 3 } }], "vai": "bressan_rovinato" }
         ],
         "seTiPrende": "sorpreso"
       }
@@ -787,7 +787,7 @@
             "rovescio": { "vai": "ripresi" }
           }
         },
-        { "id": "arrenditi", "testo": "Alzo le mani", "ripiego": true, "vai": "ripresi" }
+        { "id": "arrenditi", "testo": "Alzo le mani", "ripiego": true, "snodo": true, "vai": "ripresi" }
       ]
     },
     {
@@ -795,7 +795,7 @@
       "testo": "Matteo scivola sul ponte bagnato e tu lo trattieni per il braccio: il parapetto è ancora lì, e il nostromo non vi ha ancora raggiunti. La lancia della nave è a due passi, appesa alle sue cime.",
       "scelte": [
         { "id": "cime", "testo": "Taglio le cime e ci lasciamo cadere in acqua con la lancia", "ripiego": true, "effetti": [{ "logorio": "fatica", "piu": 1 }, { "logorio": "nervi", "piu": 1 }, { "traccia": "nave", "piu": 1 }], "vai": "finale_lancia" },
-        { "id": "arrenditi", "testo": "Alzo le mani", "vai": "ripresi" }
+        { "id": "arrenditi", "testo": "Alzo le mani", "snodo": true, "vai": "ripresi" }
       ]
     },
     {
@@ -819,7 +819,7 @@
           }
         },
         { "id": "testimone", "testo": "Torno con Bressan come testimone (tre ore)", "requisito": { "tutte": [{ "notizia": "ufficiale_testimone" }, { "persona": "bressan", "dimensione": "fiducia", "almeno": 1 }] }, "richiede": "un testimone della capitaneria che si fidi di te", "effetti": [{ "tempo": 3 }], "vai": "finale_legge" },
-        { "id": "consegna", "testo": "Gli lascio la bolla e spero che si muova in tempo (sei ore)", "ripiego": true, "effetti": [{ "cosa": "bolla", "piu": -1 }, { "tempo": 6 }], "vai": "finale_legge" },
+        { "id": "consegna", "testo": "Gli lascio la bolla e spero che si muova in tempo (sei ore)", "ripiego": true, "snodo": true, "effetti": [{ "cosa": "bolla", "piu": -1 }, { "tempo": 6 }], "vai": "finale_legge" },
         { "id": "via", "testo": "Torno sulla banchina", "vai": "banchina" }
       ]
     },

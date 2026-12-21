@@ -8,7 +8,7 @@
 
 Ti servono due dadi a sei facce, una matita e la scheda che trovi più avanti. Comincia dal paragrafo **1**. Ogni paragrafo racconta una situazione e ti offre delle scelte: scegline una e vai al paragrafo indicato.
 
-**Le scelte chiuse.** Alcune scelte dicono «solo se…». Se la condizione non vale, non puoi sceglierle, ma ti dicono che cosa ti manca. Se una scelta non ti darebbe niente che non hai già, non serve sceglierla.
+**Le scelte chiuse.** Alcune scelte dicono «solo se…». Se la condizione non vale, non puoi sceglierle, ma ti dicono che cosa ti manca. Se una scelta non ti darebbe niente che non hai già, non serve sceglierla. Una scelta segnata *senza ritorno* non si disfa: dopo averla presa, non si torna indietro.
 
 **Il tempo.** Il tempo si misura in ore. Quando un paragrafo ti dice di segnare delle ore, annerisci le caselle del tempo sulla scheda e fai, in quest'ordine, le cose della sezione «Quando passa il tempo».
 
@@ -44,6 +44,8 @@ Il paragrafo ti dice dove andare in ogni caso. Poi segni il costo del tuo grado,
 **I compagni.** Qualcuno può venire con te. Finché è con te, in ogni prova in cui conosce la capacità puoi chiedergli di **aiutarti** (+1 al tiro, se si fida di te almeno 2 o ti deve un favore; poi il debito scende di 1) oppure di **farla al posto tuo**: usa il suo livello e i suoi tratti al posto dei tuoi, e se finisce in un rovescio le ferite sono sue e il suo rancore sale di 1. Se il rancore di un compagno arriva a 3, se ne va. Le sue ferite guariscono e peggiorano come le tue. Lucia: Muoversi Pratica, Mentire Esperta, Sapere Pratica; SA NUOTARE.
 
 **Le persone.** Sulla scheda ogni persona ha le sue caselle: fiducia, debito, paura, affetto, rancore. Chi si fida di te almeno 2 ti aiuta, se glielo chiedi; chi ce l'ha con te almeno 2 non ti aiuta. Quando un paragrafo ti dice di cambiare una casella, fallo.
+
+**Le reazioni.** Alcune persone reagiscono da sole a quello che fai, una volta sola, appena vale ciò che le fa reagire. Controlla qui quando un paragrafo ti dice di guardare se qualcuno reagisce, e ogni volta che segni qualcosa che una reazione nomina, come la Traccia di un luogo. Se una reazione scatta, cambia le caselle e fai un segno accanto, qui: non scatta più. Bressan, se hai la parola chiave REGISTRO e la Traccia dell'archivio della capitaneria è almeno 1: fiducia −2, rancore +1 (ha saputo che hai preso il registro). Teodoro il Pesce, se hai la parola chiave PESCE: paura +2, rancore +2 (l'hai battuto).
 
 **Crescere.** Ogni prova finita in «in pieno» o «riesci» dà una tacca alla capacità usata (una per paragrafo). Con 3 tacche un Inesperto diventa Pratico, con altre 5 un Pratico diventa Esperto. Maestro non si diventa senza un maestro.
 
@@ -255,7 +257,7 @@ Ti servono per capire perché la soglia e il costo cambiano. I paragrafi li hann
 
 **L'archivio della capitaneria** (tira un dado; se la voce non vale o il dado supera le voci, non succede niente):
 
-1. Un capitano ti chiede chi sei e per chi lavori. Rispondi, ma lui ti guarda come chi si ricorderà della tua faccia. *Segna: +1 Traccia (l'archivio della capitaneria).*
+1. Un capitano ti chiede chi sei e per chi lavori. Rispondi, ma lui ti guarda come chi si ricorderà della tua faccia. *Segna: +1 Traccia (l'archivio della capitaneria); poi guarda se Bressan reagisce.*
 2. Passa una guardia della capitaneria. Aspetti che se ne vada. *Segna: un'ora.*
 - *Prezzo:* un capitano ti trattiene con le sue domande, e perdi un'ora a rispondere. *Segna: un'ora.*
 
@@ -305,7 +307,7 @@ La guardia del porto ha il suo corpo di guardia in una torre in fondo alla banch
 
 - **Prova: Lo convinco ad abbordare la Santa Rita stanotte**. Persuadere (voce, Fondo 1). Soglia Ardua (10) (+2 alla soglia se sei furioso; −2 alla soglia se sei sicuro di sé; +1 al tiro se hai un moschetto; −2 alla soglia: sai che nelle casse ci sono moschetti). Costo di partenza: l'alba 0 · il giorno 1 · la sera 0 · la notte 2 (compresa la riga «hai la bolla firmata da Grimani e dal capitano», −1). *Se va male: ti fa arrestare per aver rubato una bolla di carico.* **In pieno**: **57**, e segna anche la voce 3 del taccuino · **Riesci**: **57** · **Quasi**: scegli fra tutto (**57**, e paghi il prezzo), lasci perdere (segna la voce 3 del taccuino e resta qui) · **Non riesci**: segna la voce 3 del taccuino, vai al **49**; allo scoperto, rovescio: **45** *Segna: −1 La bolla di carico di Grimani.*.
 - Torno con Bressan come testimone (tre ore) *(solo se hai segnato la voce 3 del taccuino, e non l'hai cancellata e Bressan ha fiducia almeno 1)*. *Segna: tre ore.* Vai al **57**.
-- *Ripiego, non si tira:* Gli lascio la bolla e spero che si muova in tempo (sei ore). *Segna: −1 La bolla di carico di Grimani; sei ore.* Vai al **57**.
+- *Ripiego, non si tira, senza ritorno:* Gli lascio la bolla e spero che si muova in tempo (sei ore). *Segna: −1 La bolla di carico di Grimani; sei ore.* Vai al **57**.
 - Torno sulla banchina. Vai al **59**.
 
 ### 3
@@ -321,9 +323,9 @@ Teodoro si alza, senza fretta. «Lo sapevo che saresti venuto», dice. Il coltel
 - **Punto debole: Gli rovescio addosso quello che ho a portata di mano**. Muoversi, soglia 6, costo di partenza −1. Se riesci, lo scopri di un grado.
 - **Punto debole: Gli dico che il capitano Serra non vuole morti sulla sua nave** *(solo se hai segnato la voce 23 del taccuino, e non l'hai cancellata)*. Sapere, soglia 8, costo di partenza l'alba 1 · il giorno 1 · la sera 2 · la notte 1. Se riesci, lo scopri di due gradi.
 - **Punto debole: Lo colpisco per primo**. Battersi, soglia 8, costo di partenza 1. Se riesci, lo scopri di un grado.
-- **Parlare, una volta sola: Gli offro più di quanto lo paga Grimani (quattro monete)** *(solo se hai almeno 4 monete e non hai la parola chiave COMPRATO)*. Persuadere, soglia 8, costo di partenza l'alba 1 · il giorno 2 · la sera 1 · la notte 3. Se riesci, vai al **32**. *Segna: −4 Monete; la parola chiave PESCE.* Se non riesci, reagisce.
+- **Parlare, una volta sola: Gli offro più di quanto lo paga Grimani (quattro monete)** *(solo se hai almeno 4 monete e non hai la parola chiave COMPRATO)*. Persuadere, soglia 8, costo di partenza l'alba 1 · il giorno 2 · la sera 1 · la notte 3. Se riesci, vai al **32**. *Segna: −4 Monete; la parola chiave PESCE; poi guarda se Teodoro il Pesce reagisce.* Se non riesci, reagisce.
 - *Ripiego, non si tira:* Risalgo la scala di corsa e lascio la nave. *Segna: +1 Traccia (la Santa Rita).* Vai al **8**.
-- **Finestra** (quando è allo scoperto, senza tirare): Lo metto fuori combattimento *Segna: la parola chiave PESCE; Nervi sale di uno stadio.* → **32** · Lo lascio lì e risalgo → **8**.
+- **Finestra** (quando è allo scoperto, senza tirare): Lo metto fuori combattimento *Segna: la parola chiave PESCE; Nervi sale di uno stadio; poi guarda se Teodoro il Pesce reagisce.* → **32** · Lo lascio lì e risalgo → **8**.
 
 ### 4
 
@@ -470,7 +472,7 @@ Bressan non alza gli occhi dal foglio. «Non so di chi parli. Qui passano cento 
 - **Punto debole: Nomino il debito di suo figlio con l'usuraio** *(solo se hai la parola chiave FIGLIO)*. Minacciare, soglia 8, costo di partenza l'alba 1 · il giorno 2 · la sera 1 · la notte 3. Se riesci, lo scopri di due gradi.
 - **Parlare, una volta sola: Gli prometto che il suo nome non verrà mai fuori**. Persuadere, soglia 8, costo di partenza l'alba 0 · il giorno 1 · la sera 0 · la notte 2. Se riesci, vai al **41**. *Segna: Bressan: fiducia +1.* Se non riesci, reagisce.
 - *Ripiego, non si tira:* Lascio perdere ed esco (un'ora). *Segna: un'ora.* Vai al **59**.
-- **Finestra** (quando è allo scoperto, senza tirare): Lo faccio parlare, adesso che non può più tirarsi indietro *Segna: Bressan: fiducia +1.* → **41** · Lo accuso davanti a tutti di coprire Grimani *Segna: +2 Traccia (l'archivio della capitaneria); Bressan: rancore +3.* → **25**.
+- **Finestra** (quando è allo scoperto, senza tirare): Lo faccio parlare, adesso che non può più tirarsi indietro *Segna: Bressan: fiducia +1.* → **41** · *Senza ritorno:* Lo accuso davanti a tutti di coprire Grimani *Segna: +2 Traccia (l'archivio della capitaneria); Bressan: rancore +3; poi guarda se Bressan reagisce.* → **25**.
 
 ### 15
 
@@ -641,7 +643,7 @@ Dentro, l'archivio è buio e freddo. Trovi il banco a tentoni: il registro non c
 
 *Se hai segnato la voce 29 del taccuino, e non l'hai cancellata:* Il lucchetto è arrugginito: basterebbe far leva nel punto giusto.
 
-- **Prova: Forzo il lucchetto dell'armadio**. Forzare (mano, Fondo 1). Soglia Facile (6), qui l'alba 6 · il giorno 6 · la sera 6 · la notte 8 (−2 alla soglia se hai segnato la voce 29 del taccuino, e non l'hai cancellata; −2 alla soglia se hai segnato la voce 21 del taccuino, e non l'hai cancellata; +2 alla soglia se hai il tratto UNA CICATRICE ALLA MANO; con una luce accesa ignora il buio; +1 al tiro se hai una leva di ferro). Costo di partenza: l'alba 1 · il giorno 2 · la sera 2 · la notte 3. *Se va male: il rumore richiama la ronda.* **In pieno**: **58**, e segna anche la voce 29 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), lasci perdere (segna la voce 29 del taccuino e resta qui) · **Non riesci**: segna la voce 29 del taccuino, vai al **28**; allo scoperto, rovescio: **48**.
+- **Prova: Forzo il lucchetto dell'armadio**. Forzare (mano, Fondo 1). Soglia Facile (6), qui l'alba 6 · il giorno 6 · la sera 6 · la notte 8 (−2 alla soglia se hai segnato la voce 29 del taccuino, e non l'hai cancellata; −2 alla soglia se hai segnato la voce 21 del taccuino, e non l'hai cancellata; +2 alla soglia se hai il tratto UNA CICATRICE ALLA MANO; con una luce accesa ignora il buio; +1 al tiro se hai una leva di ferro). Costo di partenza: l'alba 1 · il giorno 2 · la sera 2 · la notte 3. *Se va male: il rumore richiama la ronda.* **In pieno**: **58**, e segna anche la voce 29 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), lasci perdere (segna la voce 29 del taccuino e resta qui) · **Non riesci**: segna la voce 29 del taccuino, vai al **28**; allo scoperto, rovescio: **48**.
 - *Ripiego, non si tira:* Copio quello che c'è sulla lavagna delle partenze (un'ora). *Segna: un'ora; la voce 2 del taccuino; la voce 15 del taccuino.* Vai al **28**.
 - Esco dalla finestra (un'ora). *Segna: un'ora.* Vai al **59**.
 
@@ -708,7 +710,7 @@ L'archivio della capitaneria è un salone di legno scuro, con i registri in fila
 *Se hai segnato la voce 19 del taccuino, e non l'hai cancellata:* Sai che di notte Bressan chiude il registro nell'armadio.
 
 - Osservo il salone prima di agire (un'ora) *(solo se non è la notte)*. *Segna: preparazione: «hai osservato il posto»; un'ora.* Vai al **31**.
-- **Prova: Prendo il registro di nascosto** *(solo se non è la notte)*. Sottrarre (mano, Fondo 0). Soglia Impegnativa (8) (+2 alla soglia se sei spaventato; +1 al tiro se hai una borsa da facchino). Costo di partenza: l'alba 0 · il giorno 1 · la sera 1. *Se va male: Bressan chiama la guardia.* **In pieno**: **58**, e segna anche la voce 19 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 19 del taccuino e resta qui) · **Non riesci**: segna la voce 19 del taccuino, vai al **37**; allo scoperto, rovescio: **48**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un capitano ti vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo. *Segna: Bressan: rancore +1; «la Santa Rita: avvertita».*
+- **Prova: Prendo il registro di nascosto** *(solo se non è la notte)*. Sottrarre (mano, Fondo 0). Soglia Impegnativa (8) (+2 alla soglia se sei spaventato; +1 al tiro se hai una borsa da facchino). Costo di partenza: l'alba 0 · il giorno 1 · la sera 1. *Se va male: Bressan chiama la guardia.* **In pieno**: **58**, e segna anche la voce 19 del taccuino · **Riesci**: **58** *Segna: la parola chiave REGISTRO; poi guarda se Bressan reagisce.* · **Quasi**: scegli fra tutto (**58**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 19 del taccuino e resta qui) · **Non riesci**: segna la voce 19 del taccuino, vai al **37**; allo scoperto, rovescio: **48**. Il prezzo, allo scoperto o prendendo tutto nel Quasi: un capitano ti vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo. *Segna: Bressan: rancore +1; «la Santa Rita: avvertita».*
 - **Prova: Leggo il registro al contrario, dall'altra parte del banco** *(solo se non è la notte e hai il tratto VISTA ACUTA e hai il tratto SA LEGGERE)*. Osservare (mente, Fondo 0). Soglia Ardua (10) (−2 alla soglia se hai il tratto VISTA ACUTA; con una luce accesa ignora il buio). Costo di partenza: l'alba −1 · il giorno −1 · la sera 0. *Se va male: Bressan si accorge di dove guardi.* **In pieno**: **4**, e segna anche la voce 27 del taccuino · **Riesci**: **4** · **Quasi**: scegli fra tutto (**4**, e paghi il prezzo), la metà (**36**), lasci perdere (segna la voce 27 del taccuino e resta qui) · **Non riesci**: segna la voce 27 del taccuino, vai al **37**; allo scoperto, rovescio: **48**.
 - **Prova: Chiedo a Bressan di Matteo** *(solo se non è la notte)*. Persuadere (voce, Fondo 1). Soglia Impegnativa (8) (+2 alla soglia se sei furioso; −2 alla soglia se sei sicuro di sé; −2 alla soglia se Bressan ha fiducia almeno 2, +2 se ha rancore almeno 2). Costo di partenza: l'alba 0 · il giorno 1 · la sera 0 (+1 se hai la parola chiave REGISTRO; +1 se hai segnato «il portone dell'archivio: forzato» e non è la notte). *Se va male: Bressan chiama la guardia.* **In pieno**: **41**, e segna anche la voce 25 del taccuino · **Riesci**: **41** *Segna: Bressan: fiducia +1.* · **Quasi**: scegli fra tutto (**41**, e paghi il prezzo), la metà (**52**), lasci perdere (segna la voce 25 del taccuino e resta qui) · **Non riesci**: segna la voce 25 del taccuino, vai al **14**; allo scoperto, rovescio: **48**.
 - *Ripiego, non si tira:* Pago un facchino perché legga il registro al posto mio (due monete, un'ora) *(solo se non è la notte e hai almeno 2 monete)*. *Segna: −2 Monete; un'ora.* Vai al **44**.
@@ -853,7 +855,7 @@ Matteo trema e batte i denti, ma è vivo, ed è libero.
 
 - **Prova: Ci buttiamo in acqua, io e Matteo**. Muoversi (corpo, Fondo 0). Soglia Facile (6) (+2 alla soglia se hai il tratto SOFFRE IL MARE). Costo di partenza: −1 (+1 se la Traccia della Santa Rita è almeno 2 (l'equipaggio ti ha notato e ha acceso le lanterne); +1 se hai segnato «il porto: in allarme»; +1 se hai segnato «la Santa Rita: avvertita»). *Se va male: la vita, tua e di Matteo.* **In pieno**: **42**, e segna anche la voce 31 del taccuino · **Riesci**: **42** · **Quasi**: scegli fra tutto (**42**, e paghi il prezzo), lasci perdere (segna la voce 31 del taccuino e resta qui) · **Non riesci**: segna la voce 31 del taccuino, vai al **47**; allo scoperto, rovescio: **13**. Una volta sola.
 - **Prova: Salto con Matteo nella lancia appesa a poppa**. Muoversi (corpo, Fondo 0). Soglia Impegnativa (8) (+2 alla soglia se hai il tratto SOFFRE IL MARE). Costo di partenza: −1 (+1 se la Traccia della Santa Rita è almeno 2 (l'equipaggio ti ha notato e ha acceso le lanterne); +1 se hai segnato «il porto: in allarme»; +1 se hai segnato «la Santa Rita: avvertita»). *Se va male: cadete sul ponte, e vi prendono.* **In pieno**: **7**, e segna anche la voce 31 del taccuino · **Riesci**: **7** · **Quasi**: scegli fra tutto (**7**, e paghi il prezzo), lasci perdere (segna la voce 31 del taccuino e resta qui) · **Non riesci**: segna la voce 31 del taccuino, vai al **47**; allo scoperto, rovescio: **40**. Una volta sola.
-- *Ripiego, non si tira:* Alzo le mani. Vai al **40**.
+- *Ripiego, non si tira, senza ritorno:* Alzo le mani. Vai al **40**.
 
 ### 44
 
@@ -894,7 +896,7 @@ Zeno fa finta di non sentire. Ma ogni volta che la porta si apre ed entra qualcu
 Matteo scivola sul ponte bagnato e tu lo trattieni per il braccio: il parapetto è ancora lì, e il nostromo non vi ha ancora raggiunti. La lancia della nave è a due passi, appesa alle sue cime.
 
 - *Ripiego, non si tira:* Taglio le cime e ci lasciamo cadere in acqua con la lancia. *Segna: Fatica sale di uno stadio; Nervi sale di uno stadio; +1 Traccia (la Santa Rita).* Vai al **7**.
-- Alzo le mani. Vai al **40**.
+- *Senza ritorno:* Alzo le mani. Vai al **40**.
 
 ### 48
 
@@ -960,7 +962,7 @@ Teodoro il Pesce ti sbarra la strada fra due file di barili. Ha in mano un colte
 - **Punto debole: Lo colpisco per primo**. Battersi, soglia 8, costo di partenza l'alba 2 · il giorno 2 · la sera 2 · la notte 1. Se riesci, lo scopri di un grado.
 - **Parlare, una volta sola: Gli offro più di quanto lo pagano (quattro monete)** *(solo se hai almeno 4 monete)*. Persuadere, soglia 8, costo di partenza l'alba 1 · il giorno 2 · la sera 1 · la notte 3. Se riesci, vai al **51**. *Segna: −4 Monete; la parola chiave COMPRATO.* Se non riesci, reagisce.
 - *Ripiego, non si tira:* Gli getto due monete e scappo fra i barili. *Segna: −2 Monete; +1 Traccia (la banchina).* Vai al **59**.
-- **Finestra** (quando è allo scoperto, senza tirare): Lo metto fuori combattimento *Segna: la parola chiave PESCE; +1 Traccia (la banchina); Nervi sale di uno stadio.* → **11** · Lo costringo a dirmi chi paga la taglia → **30** · Me ne vado, adesso che non può seguirmi → **59**.
+- **Finestra** (quando è allo scoperto, senza tirare): Lo metto fuori combattimento *Segna: la parola chiave PESCE; +1 Traccia (la banchina); Nervi sale di uno stadio; poi guarda se Teodoro il Pesce reagisce.* → **11** · Lo costringo a dirmi chi paga la taglia → **30** · Me ne vado, adesso che non può seguirmi → **59**.
 
 ### 54
 

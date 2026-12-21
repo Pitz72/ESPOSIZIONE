@@ -226,6 +226,12 @@ function disegnaDiario(): void {
 // ---------------------------------------------------------------------------
 
 function etichetta(s: VistaScelta): string {
+  const tipo = etichettaTipo(s);
+  // Uno snodo lo si dice sempre, accanto al resto (§15.5).
+  return s.snodo ? (tipo ? `${tipo} · senza ritorno` : "senza ritorno") : tipo;
+}
+
+function etichettaTipo(s: VistaScelta): string {
   if (s.tipo === "finestra") return "finestra";
   if (s.tipo === "difesa") return "difesa";
   if (s.tipo === "parlare" || s.quadro?.unColpoSolo) return "una volta sola";
@@ -260,7 +266,7 @@ function disegnaScelte(v: Vista): void {
       i++;
       const q = s.quadro;
       const tag = etichetta(s);
-      return `<li><button type="button" class="risposta${q ? " prova" : ""}${s.tipo === "quasi" ? " quasi" : ""}" data-scelta="${esc(s.id)}" aria-keyshortcuts="${i}">
+      return `<li><button type="button" class="risposta${q ? " prova" : ""}${s.tipo === "quasi" ? " quasi" : ""}${s.snodo ? " snodo" : ""}" data-scelta="${esc(s.id)}" aria-keyshortcuts="${i}">
         <span class="num">${i}</span>
         <span class="t">${esc(s.testo)}${tag ? `<em class="tag">${tag}</em>` : ""}${s.costa ? `<small>Costa: ${esc(s.costa)}</small>` : ""}${conAltri ? `<small>Da solo no: ${esc(s.richiede ?? "")}. Con un compagno sì.</small>` : s.varianti?.some((x) => x.disponibile) ? "<small>Puoi farti aiutare, o lasciarla fare a chi è con te.</small>" : ""}</span>
         ${q ? `<span class="pill" data-g="${q.grado}">${GRADI[q.grado]}<b>${q.riesci.nonSiTira ? "sicuro" : `${q.riesci.probabilita}%`}</b></span>` : ""}

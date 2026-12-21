@@ -70,7 +70,8 @@ Tutto ciò che serve perché il motore si possa dare ad altri.
 - ~~**Il mondo con uno stato**~~ (§7.3 e §11.4 del documento di design): fatto il 27 settembre 2026. Le cose nei luoghi, i posti e i contenitori, vedere, riconoscere e forza per prendere, lo stato di luoghi e cose, l'ambiente che logora, il meteo.
 - ~~**La mappa dei luoghi**~~ (§11.5): fatta il 16 dicembre 2026. Le strade fra i luoghi con le loro ore, la scena d'ingresso di ogni luogo, le scene con le uscite, le strade chiuse da un requisito; nella Santa Rita quattro strade al posto di dodici scelte scritte a mano.
 - ~~Le **routine delle persone**~~ (§11.6): fatte il 16 dicembre 2026. Dove sta ciascuno, in quali momenti e a quali condizioni; la condizione «è qui»; le prove fatte con una persona che si chiudono da sole quando lei non c'è; chi c'è, nella vista. Nella Santa Rita quattro routine al posto di nove condizioni ripetute.
-- I **dialoghi per argomenti**, per togliere lavoro a chi scrive.
+- ~~Gli **snodi** e il **ricordo nel quadro**~~ (§15.5 e §30.1): fatti il 21 dicembre 2026. Le scelte senza ritorno segnalate in tutti i formati; il quadro che dice chi reagirà a un esito, calcolato dal motore; le reazioni delle persone anche sul librogame. Lo stesso giorno «con calma» (il vecchio §12.3) è uscito dal documento.
+- I **dialoghi per argomenti**, per togliere lavoro a chi scrive. Gli argomenti sono le notizie che hai (deciso il 21 dicembre 2026).
 - **I salvataggi con una versione**, perché una partita salvata sopravviva a una storia corretta.
 - **I testi separati dalle regole**, per poter tradurre una storia senza toccarne la logica.
 - **La documentazione dell'interfaccia del motore** (`vista`, `agisci`, gli eventi con i loro dati) per chi costruisce giochi grafici.
