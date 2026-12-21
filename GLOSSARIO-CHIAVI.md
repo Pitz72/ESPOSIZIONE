@@ -303,7 +303,7 @@ Dalle parole fissate nel vecchio concept inglese restano, perché il concetto è
 
 - **Cambiano i nomi che un gioco usa**: le funzioni e le costanti di `src/index.ts`, i nomi dei tipi, le chiavi della vista, della memoria, del quadro e degli eventi, i loro valori fissi, e le sigle delle azioni.
 - **Non cambia la partita dentro.** È del motore, nessun gioco la legge, e i suoi nomi restano quelli di prima, come le chiavi interne dei tentativi. Cambia soltanto l'involucro del salvataggio, che passa al formato 3; `load` apre anche i salvataggi di prima, e porta al formato nuovo le fasce e le sigle che la partita conservava.
-- **Non cambiano i testi.** Quello che la vista dice a parole («Ci riprovo (mi costa un'ora)», «La Santa Rita salpa: 3 su 8») resta in italiano. Le traduzioni arriveranno con i testi con un id (DA-FARE, §1).
+- **Non cambiano i testi.** Quello che la vista dice a parole («Ci riprovo (mi costa un'ora)», «La Santa Rita salpa: 3 su 8») resta nella lingua in cui si gioca. Dal 22 dicembre 2026 le frasi del motore ci sono in italiano e in inglese, e i testi hanno una chiave (§48.5): i nomi sono più sotto, in «I testi e le lingue».
 - **Non cambiano gli id scelti dall'autore**: `archivio`, `lanterna`, `bressan`.
 - Valgono le sei regole della prima parte, e una in più: **la stessa cosa ha lo stesso nome nei dati e nell'interfaccia.** La notizia è `clue` nella storia e nella vista, la prova `check`, il logorio `strain`, la Traccia `trace`, il momento `period`, il luogo `place`.
 
@@ -321,7 +321,7 @@ Dalle parole fissate nel vecchio concept inglese restano, perché il concetto è
 - `parolePersona` → `describePerson`: come chi gioca vede una persona, a parole.
 - `quadroProva` → `checkFrame`; `provaUccide` → `checkCanKill`
 
-Le costanti: `NOMI_FASCIA` → `BAND_NAMES`, `NOMI_GRADO` → `GRADE_NAMES`, `NOMI_GRADO_MINUSCOLI` → `GRADE_NAMES_LOWER`, `NOMI_GRAVITA` → `SEVERITY_NAMES`, `FORMATO` → `SAVE_FORMAT`.
+La costante `FORMATO` → `SAVE_FORMAT`. I nomi delle fasce, dei gradi e della gravità erano costanti (`BAND_NAMES`, `GRADE_NAMES`, `SEVERITY_NAMES`); dal 22 dicembre 2026 dipendono dalla lingua, e li dà `wordsOf`.
 
 Gli strumenti per chi scrive, che un gioco di solito non chiama: `controlla` → `audit`; `simula` → `simulate`, con `POLITICHE` → `STRATEGIES`; `libro` → `gamebook`; `validaSchema` → `validateSchema`. I conti del quadro e dei dadi: `componi` → `composeCost`, `riuscita` → `computeOdds`, `tieni` → `gradeOf`, `almeno` → `chanceAtLeast`, `probabilita` → `chance`, `fasce` → `bands`, `fascePercento` → `bandsPercent`, `fasciaDi` → `bandOf`, `tiraDueDadi` → `rollTwoDice`.
 
@@ -418,6 +418,15 @@ Dal 21 dicembre 2026, dopo la revisione, ogni evento porta i suoi dati (`src/eve
 - `result`, l'esito: in sospeso, riuscito, non riuscito, il rovescio, tutto, tutto con il rovescio, la metà, lasciato perdere, evitato, colpito, di striscio, terreno perso → `pending`, `success`, `failure`, `reversal`, `all`, `allReversal`, `half`, `giveUp`, `avoided`, `hit`, `graze`, `loseGround`.
 - `because`, perché: l'ambiente, la sosta, il crollo → `environment`, `rest`, `collapse`; ti ha aiutato, ci è finito dentro con te, ha pagato al posto tuo, l'hai minacciato → `helped`, `dragged`, `paid`, `threatened`.
 - Il cambio di scena è un evento, `scene`, con `from`, `to`, `fromPlace`, `toPlace`.
+
+## I testi e le lingue
+
+Aggiunti il 22 dicembre 2026, con i testi che hanno una chiave (§48.5). Da approvare.
+
+- Nei dati: `language`, la lingua in cui sono scritte l'ambientazione e la storia; `id`, facoltativo, in un pezzo di testo di una scena.
+- In `prepare`: `language`, la lingua delle frasi del motore; `texts`, le traduzioni; `phrases`, le frasi che il gioco cambia. I tipi sono `PrepareOptions`, `Translation` (`of`, `part`, `language`, `texts`), `TranslatedText` (`source`, `text`, `review`) e `Phrases`.
+- Nella vista e negli eventi, le chiavi dei testi: `textKey`, `titleKey`, `textKeys`, `stakeKey`. Nel quadro, `skillId`: l'id della capacità, accanto al nome.
+- Le funzioni: `wordsOf` (le etichette fisse nella lingua in cui si gioca), `textsOf` (tutti i testi con la loro chiave), `translationFor` (il file di una traduzione, nuovo o aggiornato), `translationReport` (`total`, `missing`, `review`, `unused`). La costante `LANGUAGES`: le frasi del motore in ogni lingua.
 
 ## Il salvataggio
 

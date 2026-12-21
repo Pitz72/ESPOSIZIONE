@@ -202,6 +202,9 @@
   .vista b { font: 1.15em 'IM Fell English SC', Georgia, serif; font-weight: 400; }
   .vista.o0 { color: #9CCBA9; } .vista.o1 { color: #E8C06A; } .vista.o2 { color: #EE8E80; }
   .p-poste { position: absolute; left: 26%; right: 26%; top: 61%; text-align: center; }
+  /* col conto aperto ci sono anche le fasce e le strade del «quasi»: le poste partono più in alto, o «se va male» finirebbe dietro la banda */
+  #prova.conto .p-poste { top: 50%; }
+  #prova.conto.esito .p-poste p { visibility: hidden; }
   .p-poste p { margin: 0 0 .25em; line-height: 1.3; }
   .p-poste p > span { font: .88em 'IM Fell English SC', Georgia, serif; color: #CBBB95; margin-right: .5em; }
   .p-poste em { font-style: italic; }
@@ -508,7 +511,7 @@
 <script src="sr/torre.js"></script>
 <script src="sr/luoghi.js"></script>
 <script src="sr/messa-in-scena.js"></script>
-<script src="sr/annotazioni.js"></script>
+<script src="sr/prima-persona.js"></script>
 <script src="sr/interfaccia.js"></script>
 <script src="sr/regia.js"></script>
 </body>

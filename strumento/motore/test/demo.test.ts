@@ -9,9 +9,10 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { act, audit, newGame, prepare, view, type ChoiceView, type Condition, type Event } from "../src/index.ts";
+import { audit, LANGUAGES, prepare, textsOf, type ChoiceView, type Condition, type Translation } from "../src/index.ts";
+import { daLeggere, partite } from "../aiuti/leggere.ts";
 // @ts-ignore: moduli JavaScript della demo, senza tipi
-import { DEMO, dati, messaInScena, paroleDellaDemo } from "../../../demo/strumenti/allineamento.mjs";
+import { DEMO, dati, gestiDellaDemo, messaInScena, primaPersona } from "../../../demo/strumenti/allineamento.mjs";
 // @ts-ignore
 import { avanti, pagina, respiro } from "../../../demo/strumenti/pagina-finta.mjs";
 
@@ -132,44 +133,26 @@ test("la demo chiede al motore condizioni che esistono, con id che esistono", ()
   }
 });
 
-test("ogni testo dell'autore che arriva con un evento ha la sua versione in prima persona", () => {
-  const P = paroleDellaDemo();
-  const chiavi = (o: object) => Object.keys(o).sort();
-  const prove = storia.scenes.flatMap((s: any) => (s.choices ?? []).filter((c: any) => c.check).map((c: any) => [`${s.id}:${c.id}`, c.check]));
-  assert.deepEqual(chiavi(P.imprevisti), amb.repertoire.map((x: any) => x.id).sort(), "gli imprevisti");
-  assert.deepEqual(chiavi(P.prezzi), prove.filter(([, c]: any) => c.price).map(([k]: any) => k).sort(), "i prezzi scritti nelle prove");
-  assert.deepEqual(chiavi(P.doni), prove.filter(([, c]: any) => c.bonus).map(([k]: any) => k).sort(), "i doni scritti nelle prove");
-  assert.deepEqual(chiavi(P.perdite), amb.opponents.filter((x: any) => x.loss).map((x: any) => x.id).sort(), "il terreno perso");
-  assert.deepEqual(chiavi(P.crolli), amb.strains.map((x: any) => x.id).sort(), "i crolli");
-  assert.deepEqual(chiavi(P.ambiente), amb.properties.filter((x: any) => x.drains).map((x: any) => x.id).sort(), "l'ambiente che logora");
-  assert.deepEqual(chiavi(P.preparazioni), amb.preparations.map((x: any) => x.id).sort(), "le preparazioni");
-  assert.deepEqual(chiavi(P.reazioni), storia.people.flatMap((x: any) => (x.reactions ?? []).map((r: any) => `${x.id}:${r.id}`)).sort(), "le reazioni");
-  assert.deepEqual(chiavi(P.bugie), (storia.lies ?? []).map((x: any) => x.id).sort(), "le bugie");
-});
-
-test("le annotazioni della demo si compongono dai dati, e nessuna parla in seconda persona", () => {
-  const { scrivi } = pagina(1).w.Annotazioni as { scrivi: (e: Event) => string };
-  const g = prepare(amb, storia), tipi = new Set<string>();
-  for (let seme = 1; seme <= 400; seme++) {
-    let p = newGame(g, seme), n = seme * 7919;
-    for (let i = 0; i < 90; i++) {
-      const aperte = view(g, p).choices.flatMap((s) => [s, ...(s.variants ?? [])]).filter((s) => s.available);
-      if (!aperte.length) break;
-      n = (n * 1103515245 + 12345) % 2147483648;
-      const r = act(g, p, aperte[(n >> 8) % aperte.length].id);
-      for (const e of r.events) {
-        const t = scrivi(e);
-        if (e.kind === "answer" || e.kind === "roll" || e.kind === "noRoll") continue; // la risposta la dice la persona, il tiro lo dicono i dadi
-        assert.equal(typeof t, "string", `${e.kind}: ${JSON.stringify(e)}`);
-        assert.ok(!/undefined|NaN/.test(t), `${e.kind}: ${t}`);
-        assert.equal(!!t, !!e.text, `${e.kind}: «${e.text}» → «${t}»`);
-        assert.ok(!/\b(ti|tu|tuo|tua|tuoi|tue|te|hai|puoi|devi|credi|riesci|ottieni)\b/i.test(t), `${e.kind}: «${t}»`);
-        tipi.add(e.kind);
-      }
-      p = r.game;
-    }
+test("la demo parla in prima persona: il quadro, il diario, gli avvisi, e i testi dell'autore che ci finiscono dentro", () => {
+  const opzioni = primaPersona();
+  // Se l'autore corregge un testo, la versione della demo va rivista: qui si vede quale.
+  for (const [t, tutti] of [[opzioni.texts[0], textsOf(amb, "setting")], [opzioni.texts[1], textsOf(storia, "story")]] as Array<[Translation, Map<string, string>]>) {
+    const ora = new Set(tutti.values());
+    for (const [chiave, x] of Object.entries(t.texts)) assert.ok(ora.has(x.source), `${chiave}: nella storia non c'è più «${x.source}», ora è «${tutti.get(chiave)}». Rivedi demo/sr/prima-persona.js.`);
   }
-  assert.ok(tipi.size >= 20, [...tipi].join(", "));
+  for (const k of Object.keys(opzioni.phrases)) assert.ok(k in LANGUAGES.it, `prima-persona.js cambia una frase che il motore non ha: «${k}»`);
+  const g = prepare(amb, storia, opzioni);
+  const seconda = /(?<!\p{L})(ti|tu|tuo|tua|tuoi|tue|te|hai|sai|puoi|devi|vuoi|credi|riesci|ottieni|perdi|prendi|trovi|scopri|paghi|scegli|occupi|dovrai|avrai|volevi|sei(?! (ore|posti|monete)))(?!\p{L})/iu;
+  let letti = 0;
+  for (const { v, events } of partite(g, 400)) for (const [dove, testo] of daLeggere(v, events)) {
+    // Le scene le racconta la messa in scena, con parole sue; una risposta la dice la persona, e a chi chiede dà del tu; com'è
+    // andata una prova, nella demo, lo dice il timbro.
+    if (!testo || dove === "scene.text" || dove === "evento answer" || dove === "evento outcome, come") continue;
+    letti++;
+    assert.ok(!seconda.test(testo.replace(/«[^»]*»/g, "")), `${dove}: «${testo}». Va detto in prima persona in demo/sr/prima-persona.js.`);
+    assert.ok(!/undefined|NaN/.test(testo), `${dove}: «${testo}»`);
+  }
+  assert.ok(letti > 100_000, String(letti));
 });
 
 test("la messa in scena nomina soltanto scelte, cose e persone della storia, anche fuori dai punti", () => {
@@ -180,9 +163,18 @@ test("la messa in scena nomina soltanto scelte, cose e persone della storia, anc
     if (!scena) continue; // lo dice il test di allineamento
     const scelte = new Set<string>((scena.choices ?? []).map((x: { id: string }) => x.id));
     if (typeof sc.auto === "string" && !scelte.has(sc.auto)) errori.push(`${id}, auto: «${sc.auto}»`);
-    for (const g of Object.keys(sc.gesti ?? {})) if (!scelte.has(g)) errori.push(`${id}, gesti: «${g}»`);
     const presi = [...Object.keys(sc.dove ?? {}), ...Object.values(typeof sc.punti === "object" ? sc.punti : {}).flat()].filter((x): x is string => typeof x === "string" && x.startsWith("take:"));
     for (const t of presi) if (!(scena.items ?? []).some((x: { item: string }) => `take:${x.item}` === t)) errori.push(`${id}: «${t}» non è fra le cose della scena`);
+  }
+  // I gesti: una scelta della scena, o una parte del suo confronto.
+  const noti = new Set(["guarda", "parla", "prendi", "paga", "vai", "aspetta", "colpisci"]);
+  for (const [id, gesti] of Object.entries(gestiDellaDemo()) as Array<[string, Record<string, string>]>) for (const [scelta, gesto] of Object.entries(gesti)) {
+    if (!noti.has(gesto)) errori.push(`${id}, gesti: «${gesto}» non è un gesto`);
+    if (id === "*") continue;
+    const scena = storia.scenes.find((x: { id: string }) => x.id === id), scontro = scena?.confrontation;
+    const punti = amb.opponents.find((x: { id: string }) => x.id === scontro?.opponent)?.weakPoints ?? [];
+    const ci = [...(scena?.choices ?? []).map((x: { id: string }) => x.id), ...(scontro ? ["talk", "leave", ...punti.map((x: { id: string }) => `weak:${x.id}`), ...scontro.endings.map((x: { id: string }) => `end:${x.id}`)] : [])];
+    if (!ci.includes(scelta)) errori.push(`${id}, gesti: «${scelta}»`);
   }
   assert.deepEqual(errori, []);
 });

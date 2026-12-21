@@ -1,9 +1,11 @@
 /**
  * Lo schema dei dati (JSON Schema 2020-12), ricavato dai tipi del motore (src/tipi.ts): così
  * non può dire cose diverse da quelle che il motore legge. Le descrizioni sono i commenti dei
- * tipi. Scrive schema/ambientazione.schema.json e schema/storia.schema.json.
+ * tipi. Scrive schema/ambientazione.schema.json e schema/storia.schema.json, e la mappa dei testi,
+ * schema/testi.json: dove, nei dati, ci sono parole da leggere (§48.5). La mappa va dentro ogni gioco, e per
+ * questo tiene soltanto le strade che portano a un testo.
  *
- *   node schema/costruisci.mjs            scrive i due file
+ *   node schema/costruisci.mjs            scrive i file
  *   node schema/costruisci.mjs --stampa   li stampa, senza scriverli (per i test)
  *
  * Vuole TypeScript, che è fra le dipendenze di sviluppo: la prima volta, `npm install`.
@@ -147,12 +149,40 @@ function schema(radice) {
   };
 }
 
+/** Dello schema, soltanto ciò che porta a un testo. Le alternative si riconoscono dalle chiavi: di quelle restano tutti i nomi. */
+function mappaDeiTesti(s) {
+  const nomeDi = (x) => x.$ref?.split("/").pop();
+  const porta = new Set(["Words"]);
+  const arriva = (x) => (x.$ref ? porta.has(nomeDi(x)) : [...Object.values(x.properties ?? {}), ...(x.prefixItems ?? []), ...(x.anyOf ?? []), x.items, typeof x.additionalProperties === "object" ? x.additionalProperties : undefined].some((y) => y && arriva(y)));
+  for (let n = -1; n !== porta.size; ) { n = porta.size; for (const [nome, d] of Object.entries(s.$defs)) if (arriva(d)) porta.add(nome); }
+  const variante = new Set();
+  const segna = (x) => { for (const y of x.anyOf ?? []) if (y.$ref) variante.add(nomeDi(y)); for (const y of [...Object.values(x.properties ?? {}), ...(x.prefixItems ?? []), ...(x.anyOf ?? []), x.items, x.additionalProperties]) if (y && typeof y === "object") segna(y); };
+  for (const x of [s, ...Object.values(s.$defs)]) segna(x);
+  const sfronda = (x, intero) => {
+    if (x.$ref) return { $ref: nomeDi(x) };
+    if (x.anyOf) return { anyOf: x.anyOf.filter(arriva).map((y) => sfronda(y, true)) };
+    const o = intero ? { type: x.type } : {};
+    if (x.properties) o.properties = Object.fromEntries(Object.entries(x.properties).filter(([, y]) => intero || arriva(y)).map(([k, y]) => [k, arriva(y) ? sfronda(y) : {}]));
+    if (intero && x.required) o.required = x.required;
+    if (x.items && arriva(x.items)) o.items = sfronda(x.items);
+    if (x.prefixItems?.some(arriva)) o.prefixItems = x.prefixItems.map((y) => (arriva(y) ? sfronda(y) : {}));
+    if (typeof x.additionalProperties === "object" && arriva(x.additionalProperties)) o.additionalProperties = sfronda(x.additionalProperties);
+    return o;
+  };
+  const $defs = Object.fromEntries(Object.entries(s.$defs).filter(([k]) => porta.has(k)).map(([k, d]) => [k, k === "Words" ? { type: "string" } : sfronda(d, variante.has(k))]));
+  return { ...sfronda(s), $defs };
+}
+
 const stampa = process.argv.includes("--stampa");
-const uscite = {};
+const uscite = {}, testi = {};
 for (const r of RADICI) {
-  const testo = JSON.stringify(schema(r), null, 2) + "\n";
+  const s = schema(r);
+  testi[r.tipo === "Setting" ? "setting" : "story"] = mappaDeiTesti(s);
+  const testo = JSON.stringify(s, null, 2) + "\n";
   uscite[r.file] = testo;
   if (!stampa) writeFileSync(join(QUI, r.file), testo);
 }
+uscite["testi.json"] = JSON.stringify(testi) + "\n";
+if (!stampa) writeFileSync(join(QUI, "testi.json"), uscite["testi.json"]);
 if (stampa) process.stdout.write(JSON.stringify(uscite));
-else console.log(`Schema scritti: ${RADICI.map((r) => r.file).join(", ")}`);
+else console.log(`Schema scritti: ${Object.keys(uscite).join(", ")}`);

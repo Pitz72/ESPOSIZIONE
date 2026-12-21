@@ -7,7 +7,8 @@
   var E = Esposizione, K = Palco, MS = MessaInScena, $ = function (id) { return document.getElementById(id); };
   var lerp = Rig.lerp, ease = Rig.ease, clamp = Rig.clamp;
 
-  var gioco = E.prepare(SR_DATI.ambientazione, SR_DATI.storia);
+  /* la demo parla in prima persona: le frasi del motore e i testi dell'autore li cambia prima-persona.js, come una traduzione */
+  var gioco = E.prepare(SR_DATI.ambientazione, SR_DATI.storia, PrimaPersona.opzioni(SR_DATI.ambientazione, SR_DATI.storia));
   var semeUrl = /[?&]seme=(\d+)/.exec(location.search);
   var seme = semeUrl ? +semeUrl[1] : Math.floor(Math.random() * 1e9);
   /* La partita è del motore: la demo la conserva e la passa ad agisci, e del mondo sa soltanto
@@ -29,7 +30,7 @@
   }
   function tieni(p) { partita = p; mem = E.view(gioco, p).memory; salva(); }
   tieni(E.newGame(gioco, seme));
-  var MOMENTI = { alba: 'Alba', giorno: 'Giorno', sera: 'Sera', notte: 'Notte' };
+  var MOMENTI = { alba: 'Alba', giorno: 'Giorno', sera: 'Sera', notte: 'Notte' }, QUANDO = { alba: 'all\'alba', giorno: 'di giorno', sera: 'di sera', notte: 'di notte' };
 
   K.monta($('scena'));
   var io = new K.Attore('io', Costumi.io);
@@ -195,7 +196,7 @@
     eventi.forEach(function (e) {
       if (e.kind === 'roll' || e.kind === 'noRoll') { tiro = true; return; }
       if (e.kind === 'answer' && MS.persone[e.data.person]) { racconto.push.apply(racconto, battute(e)); return; }
-      var t = Annotazioni.scrivi(e);
+      var t = e.text;
       if (!t) return;
       if (e.kind === 'mishap' || e.kind === 'death' || e.kind === 'text') racconto.push({ did: t });
       else if (e.kind !== 'outcome' || !tiro) UI.avviso(t, e.kind);
@@ -235,7 +236,7 @@
     }
     return p.then(function () {
       if (vista.ending) return recita(ms && ms.testo ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo) : [], c).then(function () { return finale(ms, c); });
-      if (!ms) { UI.lettura({ luogo: vista.scene.place, momento: vista.scene.period.split(',')[0], titolo: vista.scene.title, testo: vista.scene.text, nota: 'Questo luogo non è ancora disegnato: la scena si legge.' }); return libero(); }
+      if (!ms) { UI.lettura({ luogo: vista.scene.place, momento: MOMENTI[mem.period], titolo: vista.scene.title, testo: vista.scene.text, nota: 'Questo luogo non è ancora disegnato: la scena si legge.' }); return libero(); }
       var righe = ms.sempre || cambio ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo || []) : [];
       return recita(righe, c).then(function () {
         if (!vista.pending && ms.auto && sceglibile(scelta(ms.auto))) return avvia(scelta(ms.auto));
@@ -256,7 +257,7 @@
   /* le scelte in fila sopra la scena: per un «quasi», un confronto, un luogo che si legge */
   function chiedi(lista, o) {
     modo = 'scelta'; K.punti(null); UI.nome(''); UI.altre(0);
-    return UI.scelte(lista, o);
+    return UI.scelte(lista.map(gestoMs), o);
   }
 
   /* ---------- muoversi liberamente ---------- */
@@ -300,14 +301,14 @@
    * cosa da fare: così prima di agire si legge che cosa si farà. Il personaggio si muove solo dopo la scelta.
    * Le porte e le uscite (un solo gesto, «vai») restano dirette; un punto senza niente da fare si guarda.
    * Lo sguardo non diventa un gesto: in messa-in-scena.js «guarda» è ciò che si vede quando non resta niente da fare. */
-  function gestoMs(s) { var ms = corrente.ms, g = ms && ms.gesti && ms.gesti[s.id.split('@')[0]]; return g ? Object.assign({}, s, { gesto: g }) : s; }
+  function gestoMs(s) { var id = s.id.split('@')[0], g = (MS.gesti[corrente.id] || {})[id] || MS.gesti['*'][id]; return g ? Object.assign({}, s, { gesto: g }) : s; }
   function punto(pid) {
     if (modo !== 'libero') return Promise.resolve();
     var mio = ++giro, P = K.attivo, def = P.punti[pid], ms = corrente.ms, c = contesto();
     var lista = idsDi(pid, c).map(scelta).filter(Boolean), aperte = lista.filter(sceglibile), guarda = guardaDi(pid, c);
     var verso = def.dir || (def.x + def.w / 2 >= def.sta ? 1 : -1);
     function doveDi(s) { var b = s.id.split('@')[0]; return ms.dove && ms.dove[b] != null ? ms.dove[b] : def.sta; }
-    function chiusaDi(s) { return (ms.chiusa && ms.chiusa[s.id]) || (s.requiresText ? 'Mi serve: ' + s.requiresText + '.' : ''); }
+    function chiusaDi(s) { return (ms.chiusa && ms.chiusa[s.id]) || (s.requiresText ? UI.richiede(s) + '.' : ''); }
     if (!lista.length || (lista.length === 1 && UI.gestoDi(gestoMs(lista[0])) === 'vai')) {
       return cammina(aperte.length ? doveDi(aperte[0]) : def.sta, verso).then(function (ok) {
         if (!ok || mio !== giro || modo !== 'libero') return;
@@ -545,7 +546,7 @@
     requestAnimationFrame(giroFoto);
   }
 
-  UI.avvia({ attendi: attendi });
+  UI.avvia({ attendi: attendi, parole: E.wordsOf(gioco) });
   UI.velo(true);
   /* si comincia: da dove si era rimasti, se c'è una partita e chi gioca lo vuole */
   function comincia() {
@@ -563,7 +564,7 @@
       });
     }
     var v = E.view(gioco, c.aperta.game);
-    return UI.cartello({ titolo: 'Il registro della Santa Rita', testo: 'Eri qui: ' + v.scene.place + ', ' + v.scene.period.split(',')[0] + '.' + (c.aperta.notices.length ? '\n\n' + c.aperta.notices.join(' ') : ''), pulsante: 'Riprendo', altro: 'Comincio da capo' }).then(function (r) {
+    return UI.cartello({ titolo: 'Il registro della Santa Rita', testo: 'Eri qui: ' + v.scene.place + ', ' + QUANDO[v.memory.period] + '.' + (c.aperta.notices.length ? '\n\n' + c.aperta.notices.join(' ') : ''), pulsante: 'Riprendo', altro: 'Comincio da capo' }).then(function (r) {
       if (r === 'altro') return dacapo();
       conserva = true; primaVolta = false; K.palchi.stiva.pagato = c.stiva;
       seme = v.memory.seed; $('prova-seme').textContent = 'seme ' + seme;

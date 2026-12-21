@@ -3,8 +3,7 @@
 window.UI = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var GRADI = ['al coperto', 'in vista', 'allo scoperto'];
-  var FASCE = { full: 'In pieno', success: 'Riesci', almost: 'Quasi', failure: 'Non riesci' };
+  var GRADI = {}, FASCE = {};   // come si dicono i gradi e le fasce: lo dice il motore alla regia, e la regia lo passa ad avvia
   var attendi = null;   // l'attesa a tempo di gioco, data dalla regia
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -59,22 +58,12 @@ window.UI = (function () {
     aspetta: '<path d="M9 5H23M9 27H23M10.5 5C10.5 12 21.5 12 21.5 16S10.5 20 10.5 27M21.5 5C21.5 12 10.5 12 10.5 16S21.5 20 21.5 27"/>',
     colpisci: '<path d="M8 13.5a2.5 2.5 0 0 1 5 0V16M13 12.5a2.5 2.5 0 0 1 5 0V16M18 13a2.5 2.5 0 0 1 5 0V16M8 13.5V20c0 4 3 7 7 7h2c4 0 6-3 6-7V15"/><path d="M8 17.5H14.5"/>'
   };
-  var GESTO_CAPACITA = { Battersi: 'colpisci', Persuadere: 'parla', Mentire: 'parla', Minacciare: 'parla', Osservare: 'guarda', Sapere: 'guarda', Muoversi: 'vai', Forzare: 'prendi', Sottrarre: 'prendi', Curare: 'prendi', Resistere: 'aspetta' };
+  var GESTO_CAPACITA = { battersi: 'colpisci', persuadere: 'parla', mentire: 'parla', minacciare: 'parla', osservare: 'guarda', sapere: 'guarda', muoversi: 'vai', forzare: 'prendi', sottrarre: 'prendi', curare: 'prendi', resistere: 'aspetta' };
+  var GESTO_TIPO = { go: 'vai', ask: 'parla', defend: 'colpisci', leave: 'vai' };
   function icona(g) { return '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (GESTI[g] || GESTI.prendi) + '</g></svg>'; }
-  /* il gesto di una scelta: lo dice la messa in scena, se vuole; altrimenti il verbo, se è chiaro,
-   * poi la capacità della prova, poi il suo ambito */
-  function gestoDi(s) {
-    if (s.gesto) return s.gesto;
-    var t = s.text.toLowerCase(), q = s.frame;
-    if (/^(offro|pago|compro|gli offro|lascio una moneta|gli lascio)/.test(t)) return 'paga';
-    if (/^(chiedo|le chiedo|gli chiedo|parlo|convinco|lo convinco|dico|gli dico|le dico|la saluto|lo ringrazio|mi offro|racconto)/.test(t)) return 'parla';
-    if (/^(lo colpisco|colpisco|affronto|gli rovescio|mi difendo|lo affronto)/.test(t)) return 'colpisci';
-    if (q) return GESTO_CAPACITA[q.skill] || { voce: 'parla', mente: 'guarda', mano: 'prendi', corpo: 'vai' }[q.domain] || 'prendi';
-    if (/^(leggo|osservo|guardo|lo guardo|copio|cerco|giro fra|esamino)/.test(t)) return 'guarda';
-    if (/^(aspetto|dormo|mi siedo|mi nascondo|riprendo fiato|resto)/.test(t)) return 'aspetta';
-    if (/^(vado|torno|esco|entro|salgo|risalgo|scendo|salto|corro|scappo|usciamo|ci buttiamo|mi avvicino|mi allontano|mi arrampico|mi infilo|lascio perdere)/.test(t)) return 'vai';
-    return 'prendi';
-  }
+  /* il gesto di una scelta: lo dice la messa in scena, se vuole; altrimenti la capacità della prova, o il tipo
+   * della scelta. Mai le parole: quelle possono cambiare. */
+  function gestoDi(s) { return s.gesto || GESTO_TIPO[s.kind] || (s.frame && GESTO_CAPACITA[s.frame.skillId]) || 'prendi'; }
   /* uno snodo si dice sempre, accanto al resto (§15.5) */
   function etichetta(s) { var t = etichettaTipo(s); return s.noReturn ? (t ? t + ' · senza ritorno' : 'senza ritorno') : t; }
   function conEtichetta(s) { var t = etichetta(s); return t ? '<em' + (s.noReturn ? ' class="snodo"' : '') + '>' + t + '</em>' : ''; }
@@ -87,7 +76,8 @@ window.UI = (function () {
     return '';
   }
   function sceglibile(s) { return s.available || !!(s.variants && s.variants.some(function (x) { return x.available; })); }
-  function richiede(s) { return s.closedBy === 'belief' ? inPrima(s.requiresText || '') : 'Mi serve: ' + inPrima(s.requiresText || 'qualcosa che non ho'); }
+  /* perché una scelta è chiusa: un requisito è una cosa che serve; il resto (una ferita, una convinzione, la forza) è già una frase */
+  function richiede(s) { return s.closedBy && s.closedBy !== 'requirement' ? s.requiresText || '' : 'Mi serve: ' + (s.requiresText || 'qualcosa che non ho'); }
   /* il dado piccolo e l'occhio di una prova */
   function segnoProva(q) { return q ? '<span class="rischio o' + q.grade + '"><i class="dadino"></i>' + occhio(q.grade) + '</span>' : ''; }
   function apri(e, voci, o, fatto) {
@@ -105,7 +95,7 @@ window.UI = (function () {
       var testi = voci.map(function (v) {
         if (v === 'guarda') return '<b>' + esc(o.guarda) + '</b>';
                 return '<b>' + esc(v.text) + '</b>' + (v.frame ? '<span class="rischio-testo o' + v.frame.grade + '">' + occhio(v.frame.grade) + GRADI[v.frame.grade] + (v.frame.odds.noRoll ? ', sicuro' : '') + '</span>' : '') +
-          conEtichetta(v) + (v.cost ? '<small>' + esc(inPrima(v.cost)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
+          conEtichetta(v) + (v.cost ? '<small>' + esc(v.cost) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
       });
       e.innerHTML = '<div class="g-fondo"></div><div class="g-gruppo" style="left:' + (cx * 100).toFixed(2) + '%;top:' + (cy * 100).toFixed(2) + '%"><p class="cartiglio" id="cartiglio">' + testi[0] + '</p><div class="g-tondi">' +
         voci.map(function (v, i) {
@@ -132,12 +122,12 @@ window.UI = (function () {
         html += '<div class="confronto"><b>' + esc(c.opponent) + '</b> <span>' + esc(c.nature) + '</span><div class="vista o' + c.grade + '">' + occhio(c.grade) + '<b>' + esc(c.cover) + '</b></div>' +
           (c.defending ? '<p class="allarme">Mi attacca. Devo difendermi.</p>' : c.window ? '<p class="allarme">È il momento: decido io come finisce.</p>' : '') + '</div>';
       }
-      if (o.capo) html += '<p class="capo">' + esc(inPrima(o.capo)) + '</p>';
+      if (o.capo) html += '<p class="capo">' + esc(o.capo) + '</p>';
       var aperte = lista.filter(sceglibile), chiuse = lista.filter(function (s) { return !sceglibile(s); });
       html += '<ol>' + aperte.map(function (s, i) {
         var q = s.frame;
         return '<li><button type="button" data-i="' + i + '"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.text) +
-          conEtichetta(s) + (s.cost ? '<small>' + esc(inPrima(s.cost)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
+          conEtichetta(s) + (s.cost ? '<small>' + esc(s.cost) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
       }).join('') + chiuse.map(function (s) {
         return '<li class="chiusa"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.text) + '<small>' + esc(richiede(s)) + '</small></span></li>';
       }).join('') + '</ol>' + (o.chiudibile ? '<button type="button" class="via" data-i="-1">Niente, per ora</button>' : '') + '</div>';
@@ -176,16 +166,14 @@ window.UI = (function () {
   }
   /* le righe del «ci riesci?» divise fra contro e a favore, in parole */
   function parteDi(x) { return x.kind === 'threshold' ? 'contro' : x.kind === 'step' ? (x.value < 0 ? 'favore' : 'contro') : (x.value > 0 ? 'favore' : 'contro'); }
-  function rigaR(x) {
-    var t = x.text, liv = '';
-    if (x.kind === 'threshold' && t.indexOf(': ') > 0) { liv = t.split(': ')[0].toLowerCase(); t = t.slice(t.indexOf(': ') + 2); }
-    return '<li class="' + (x.counts ? '' : 'spenta') + '"><span class="n">' + esc(x.shown) + '</span>' + esc(t) + (liv ? ' <small>' + esc(liv) + '</small>' : '') + (x.note ? ' <small class="n">' + esc(x.note) + '</small>' : '') + '</li>';
+  function rigaR(x, soglia) {
+    var liv = x.kind === 'threshold' ? soglia.toLowerCase() : '';
+    return '<li class="' + (x.counts ? '' : 'spenta') + '"><span class="n">' + esc(x.shown) + '</span>' + esc(x.text) + (liv ? ' <small>' + esc(liv) + '</small>' : '') + (x.note ? ' <small class="n">' + esc(x.note) + '</small>' : '') + '</li>';
   }
-  function senzaPrefisso(t) { return String(t || '').replace(/^Se va male:\s*/, '').replace(/\.$/, ''); }
   function htmlDubbio(s) {
     var q = s.frame, r0 = q.odds, c = q.cost, d = q.outcomes, f = r0.bands;
     var contro = r0.lines.filter(function (x) { return parteDi(x) === 'contro'; }), favore = r0.lines.filter(function (x) { return parteDi(x) === 'favore'; });
-    var colonna = function (titolo, righe) { return righe.length ? '<h4>' + titolo + '</h4><ul>' + righe.map(rigaR).join('') + '</ul>' : ''; };
+    var colonna = function (titolo, righe) { return righe.length ? '<h4>' + titolo + '</h4><ul>' + righe.map(function (x) { return rigaR(x, r0.thresholdName); }).join('') + '</ul>' : ''; };
     var costo = c.lines.map(function (x) { return '<li class="' + (x.counts ? '' : 'spenta') + '"><span class="n">' + (x.kind === 'base' ? x.value : segno(x.value)) + '</span>' + esc(x.text) + '</li>'; }).join('');
     var serve = r0.noRoll ? '<div class="anello sicuro"><b>&#10003;</b></div><span>non serve tirare</span>' : '<div class="anello" id="anello"><b>' + r0.diceNeeded + '</b></div><span>mi serve</span>';
     var fasce = r0.noRoll ? '' : '<div class="fasce n">' + ['full', 'success', 'almost', 'failure'].map(function (k) { return '<span class="f-' + k + '" style="flex-grow:' + Math.max(f[k], 0.001) + '"><b>' + f[k] + '%</b><i>' + FASCE[k] + '</i></span>'; }).join('') + '</div>';
@@ -196,7 +184,7 @@ window.UI = (function () {
       '<div class="p-poste">' + fasce +
         '<p><span>se riesce</span>' + esc(d.success) + (f.full ? '<em class="n">; in pieno, ' + esc(d.full) + '</em>' : '') + '</p>' +
         '<p class="n"><span>quasi</span>scelgo io: ' + esc(d.almost.join(' · ')) + '</p>' +
-        '<p class="male' + (d.deadly ? ' mortale' : '') + '"><span>' + (d.deadly ? 'può uccidermi' : 'se va male') + '</span>' + esc(senzaPrefisso(d.stake || d.failure)) + '</p>' +
+        '<p class="male' + (d.deadly ? ' mortale' : '') + '"><span>' + (d.deadly ? 'può uccidermi' : 'se va male') + '</span>' + esc(d.stake || d.failure) + '</p>' +
         d.people.map(function (x) { return '<p class="n"><span>persone</span>' + esc(x) + '</p>'; }).join('') +
         (q.oneShot ? '<p class="avverti">Una volta sola: non potrò ritentare.</p>' : '') + (q.isRetry ? '<p class="avverti">Ritentare mi costa un\'ora.</p>' : '') +
       '</div>';
@@ -279,15 +267,9 @@ window.UI = (function () {
   }
 
   /* ---------- le annotazioni: ciò che il motore annota dopo un'azione ----------
-   * Ogni evento finisce nel diario, detto in prima persona (annotazioni.js); intanto dal diario esce un
+   * Ogni evento finisce nel diario, detto in prima persona (prima-persona.js); intanto dal diario esce un
    * bigliettino che lo dice, e poi rientra. Solo l'esito di una prova non esce: l'ha già detto il timbro. */
   var momentoOra = '', note = [];
-  /* le parole della vista che il motore dice ancora in seconda persona (ciò che manca, i costi, le persone): qui si girano alla
-   * meglio. Se ne andranno quando i testi avranno un id (DA-FARE, §1). Gli eventi non passano di qui. */
-  var PRIMA = [[/\bAdesso sei\b/g, 'Adesso sono'], [/(?<!\b(?:magazzino|numero|alle|le)\s)\bsei\b(?!\s+(?:ore|ora|giorni|monete|casse|volte|passi|minuti|uomini|navi|barili|dadi|scudi|punti|su|mesi|anni|tacche|caselle)\b)/g, 'sono'], [/\bhai\b/g, 'ho'], [/\bsai\b/g, 'so'], [/\bpuoi\b/g, 'posso'], [/\bdevi\b/g, 'devo'],
-    [/\bcredi\b/g, 'credo'], [/\bTrovi\b/g, 'Trovo'], [/\bPrendi\b/g, 'Prendo'], [/\bporti\b/g, 'porto'], [/\bti\b/g, 'mi'], [/\bte\b/g, 'me'],
-    [/\bTi\b/g, 'Mi'], [/\b([Ss])cegli tu\b/g, '$1celgo io'], [/\btuo\b/g, 'mio'], [/\btua\b/g, 'mia'], [/\btuoi\b/g, 'miei'], [/\btue\b/g, 'mie']];
-  function inPrima(t) { t = String(t == null ? '' : t); PRIMA.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
   var coda = [], inCorso = false;
   function avviso(t, tipo) {
     if (!t) return;
@@ -345,7 +327,7 @@ window.UI = (function () {
   var LIVELLI = [[3, 'Nessuno è meglio di me a'], [2, 'Sono bravo a'], [1, 'Me la cavo a'], [0, 'Non ho pratica di']];
   function capacita(m) {
     var per = {};
-    SR_DATI.ambientazione.skills.forEach(function (c) { var l = m.levels[c.id] || 0; (per[l] = per[l] || []).push(c.name.toLowerCase().replace(/rsi$/, 'rmi')); });
+    SR_DATI.ambientazione.skills.forEach(function (c) { var l = m.levels[c.id] || 0; (per[l] = per[l] || []).push(PrimaPersona.capacita[c.id] || c.name.toLowerCase()); });
     return LIVELLI.filter(function (l) { return per[l[0]]; }).map(function (l) {
       var v = per[l[0]], fr = v.length > 1 ? v.slice(0, -1).join(', ') + ' e ' + v[v.length - 1] : v[0];
       return '<p>' + l[1] + ' ' + esc(fr) + '.</p>';
@@ -368,18 +350,18 @@ window.UI = (function () {
     ];
     if (pagina === 'persone') {
       var gente = st.companions.map(function (c) { return { id: c.id, name: c.name || c, words: 'è con me', con: true }; }).concat(st.people);
-      var schede = gente.map(function (p) { return '<li>' + ritrattoDi(p.id) + '<span><b>' + esc(p.name) + '</b>' + esc(inPrima(p.words)) + '</span></li>'; });
+      var schede = gente.map(function (p) { return '<li>' + ritrattoDi(p.id) + '<span><b>' + esc(p.name) + '</b>' + esc(p.words) + '</span></li>'; });
       if (!schede.length) return [voce('Le persone', vuoto('Nessuno, per ora.')), ''];
       var meta = 6;   // la pagina di sinistra si riempie per prima
       return [voce('Le persone', '<ul class="gente">' + schede.slice(0, meta).join('') + '</ul>'), schede.length > meta ? '<h4 class="spazio">&nbsp;</h4><ul class="gente">' + schede.slice(meta).join('') + '</ul>' : ''];
     }
-    var come = st.strains.concat(st.wounds, st.moods, st.protections || []).map(function (x) { return esc(inPrima(x)); });
+    var come = st.strains.concat(st.wounds, st.moods, st.protections || []).map(esc);
     var ultime = note.slice(-9).reverse();
     return [
       voce('Io', capacita(v.memory)) +
-        voce('Come sono fatto', '<ul class="tratti">' + st.traits.map(function (t) { return '<li><b>' + esc(t.name) + '</b> <small>' + esc(inPrima(t.effectsText)) + '</small></li>'; }).join('') + '</ul>') +
+        voce('Come sono fatto', '<ul class="tratti">' + st.traits.map(function (t) { return '<li><b>' + esc(t.name) + '</b> <small>' + esc(t.effectsText) + '</small></li>'; }).join('') + '</ul>') +
         (come.length ? voce('Come sto', '<p>' + come.join(' · ') + '</p>') : ''),
-      voce('Adesso', SR_DATI.storia.deadlines.map(function (d) { return tacche(d, v.memory); }).join('') + (st.traceHere ? '<p>Qui mi hanno già notato.</p>' : '') + (st.world.length ? '<p>' + st.world.map(function (x) { return esc(inPrima(x)); }).join(' · ') + '</p>' : '')) +
+      voce('Adesso', SR_DATI.storia.deadlines.map(function (d) { return tacche(d, v.memory); }).join('') + (st.traceHere ? '<p>Qui mi hanno già notato.</p>' : '') + (st.world.length ? '<p>' + st.world.map(esc).join(' · ') + '</p>' : '')) +
         voce('Le ultime note', ultime.length ? '<ul class="note">' + ultime.map(function (n) { return '<li>' + (n.quando ? '<small>' + esc(n.quando.toLowerCase()) + '</small> ' : '') + esc(n.testo) + '</li>'; }).join('') + '</ul>' : vuoto('Niente ancora.'))
     ];
   }
@@ -424,7 +406,7 @@ window.UI = (function () {
 
   /* ---------- i clic sui fogli ---------- */
   function avvia(o) {
-    attendi = o.attendi;
+    attendi = o.attendi; GRADI = o.parole.grades; FASCE = o.parole.bands;
     $('scelte').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (b) scegli(+b.getAttribute('data-i')); });
     $('gesti').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); scegli(b ? +b.getAttribute('data-i') : -1); });
     $('diario').addEventListener('click', function (ev) {
@@ -440,7 +422,7 @@ window.UI = (function () {
 
   return {
     avvia: avvia, nome: nome, riga: riga, tempo: tempo, dialogo: dialogo, scelte: scelte, gesti: gesti, altre: altre, gestoDi: gestoDi, scegli: scegli, quadro: quadro, avviso: avviso, cose: cose, diario: diario, sfoglia: sfoglia,
-    lettura: lettura, cartello: cartello, velo: velo, GRADI: GRADI, FASCE: FASCE,
+    lettura: lettura, cartello: cartello, velo: velo, richiede: richiede,
     get sceltaAperta() { return !!sceltaAperta; }, get foglioAperto() { return !!foglio; }, get foglio() { return foglio; }, get diarioAperto() { return !!vistaDiario; }, get note() { return note.slice(); }, get chiudibile() { return !!(sceltaAperta && sceltaAperta.chiudibile); }
   };
 })();

@@ -72,6 +72,8 @@ export interface Frame {
   /** Chi fa la prova: il personaggio, oppure un compagno (§33). */
   actor?: string;
   skill: string;
+  /** L'id della capacità: il nome cambia con la lingua, l'id no. */
+  skillId: string;
   domain: string;
   level: string;
   can: { open: boolean; lines: string[]; requiresText?: string };
@@ -462,6 +464,7 @@ export function checkFrame(g: Engine, p0: Game, spec: SpecProva): Frame {
     action: spec.azione,
     actor: spec.attore,
     skill: cap.name,
+    skillId: cap.id,
     domain: cap.domain,
     level: nomeLivello(g, livello, spec.attore),
     can: { open: !richiede, lines: puoiRighe, requiresText: richiede },

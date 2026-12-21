@@ -8,11 +8,12 @@
  * partenza serve a due cose. Chi traduce lo ha sotto gli occhi; e quando l'autore corregge una frase, la
  * traduzione rimasta indietro si riconosce, invece di dire una cosa vecchia.
  *
- * Quali campi sono testi lo dice lo schema: quelli di tipo `Words` in src/tipi.ts.
+ * Quali campi sono testi lo dice schema/testi.json, ricavato dai tipi: sono quelli di tipo `Words` in src/tipi.ts.
  */
 
 import type { Setting, Story } from "./tipi.ts";
-import { schemaDi, type Schema } from "./schema.ts";
+import mappa from "../schema/testi.json" with { type: "json" };
+import type { Schema } from "./schema.ts";
 
 /** Una traduzione di un'ambientazione o di una storia. */
 export interface Translation {
@@ -45,13 +46,12 @@ function nomeElemento(x: unknown, i: number, visti: Map<string, number>): string
   return n === 1 ? base : `${base}-${n}`;
 }
 
-/** Percorre i dati seguendo lo schema, e per ogni testo chiama `f` con la sua chiave. Restituisce i dati con i testi che `f` risponde. */
+/** Percorre i dati seguendo la mappa dei testi, e per ogni testo chiama `f` con la sua chiave. Restituisce i dati con i testi che `f` risponde. */
 function percorri<T>(dati: T, parte: Parte, f: (chiave: string, testo: string) => string): T {
-  const radice = schemaDi(parte === "setting" ? "ambientazione" : "storia");
+  const radice = mappa[parte] as unknown as Schema;
   const definizione = (s: Schema): { s: Schema; nome?: string } => {
     if (!s.$ref) return { s };
-    const nome = s.$ref.split("/").pop()!;
-    return { s: radice.$defs![nome], nome };
+    return { s: radice.$defs![s.$ref], nome: s.$ref };
   };
   const passo = (v: unknown, s0: Schema, chiave: string): unknown => {
     const { s, nome } = definizione(s0);

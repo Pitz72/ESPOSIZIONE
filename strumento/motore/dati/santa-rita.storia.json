@@ -37,7 +37,7 @@
     { "id": "serra_no_morti", "text": "Il capitano Serra non vuole morti sulla sua nave.", "truth": "true", "topic": "serra" },
     { "id": "ufficiale_testimone", "text": "L'ufficiale della guardia vuole un testimone della capitaneria.", "truth": "true" },
     { "id": "bressan_armadio", "text": "Di notte Bressan chiude il registro nell'armadio, e la chiave la porta alla cintura.", "truth": "true" },
-    { "id": "bressan_paura", "text": "Bressan ha paura: quando senti il nome di Grimani, la penna gli si ferma.", "truth": "true" },
+    { "id": "bressan_paura", "text": "Bressan ha paura: quando sente il nome di Grimani, la penna gli si ferma.", "truth": "true" },
     { "id": "registro_riga", "text": "Nel registro della Santa Rita, in fondo all'equipaggio, c'è una riga aggiunta dopo.", "truth": "true" },
     { "id": "cortile_finestra", "text": "La finestra del cortile dell'archivio ha il chiavistello rotto.", "truth": "true" },
     { "id": "portone_catenaccio", "text": "Il portone dell'archivio ha anche un catenaccio interno: da fuori non si apre.", "truth": "true" },

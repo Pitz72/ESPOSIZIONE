@@ -27,9 +27,9 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 ## Che cosa è provato e che cosa no
 
-*Lo stato al 21 dicembre 2026.*
+*Lo stato al 22 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 131 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 136 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
 
 I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 78 partite su 100, chi si prepara sempre 33, chi sceglie a caso 15. Nel *Quasi* scegliere con giudizio vince 78 partite, prendere sempre tutto 63. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
@@ -1588,6 +1588,20 @@ Per chi costruisce il gioco valgono tre regole in più.
 - **Il gioco non decide niente.** I dadi li tira il motore: l'animazione mostra un tiro che è già avvenuto. Il momento del giorno, le ore, le probabilità, i gradi e le fasce li calcola il motore, e il gioco non li rifà. Ciò che si legge e ciò che si ascolta, voci comprese, l'ha scritto l'autore (§48.3, punto 10).
 - **Esplorare liberamente è gratis, agire costa.** Il giocatore può muoversi in una stanza, guardare, avvicinarsi, senza che il tempo del motore avanzi.
 - **Nessuna abilità di mani.** Il risultato di un'azione lo decidono il quadro e i dadi, mai la mira o i riflessi di chi gioca.
+
+### 48.5 I testi e le lingue
+
+Chi scrive una storia mette le parole accanto alle regole, nella sua lingua, e non deve pensare ad altro. A ogni testo che chi gioca legge o ascolta il motore dà una **chiave**, ricavata dagli id: la posta di «Prendo il registro di nascosto» è `story.scenes.archivio.choices.sottrarre.check.stake`. Alla chiave si legano la traduzione e il file della voce, e la vista e gli eventi la dicono accanto a ogni testo che si può recitare.
+
+**La traduzione è un file a parte**, uno per l'ambientazione e uno per la storia. Per ogni chiave ha il testo di partenza e quello tradotto. Chi traduce ha sotto gli occhi la frase dell'autore. E se più avanti l'autore la corregge, la traduzione rimasta indietro si riconosce, e va rivista: fino ad allora chi gioca legge la frase dell'autore, che è in un'altra lingua ma dice la cosa giusta. Se una frase cambia posto senza cambiare parole, la sua traduzione la segue.
+
+**Le frasi del motore** sono quelle che l'autore non scrive: «Vado alla taverna (un'ora)», «Ci riprovo», «al coperto», le righe del quadro, gli avvisi. Stanno in un file per lingua, con la grammatica di quella lingua: in italiano «alla taverna» e «al magazzino», in inglese «to the tavern». Ci sono l'italiano e l'inglese. Una lingua nuova è un file nuovo, e il motore non cambia.
+
+**Un gioco può dire le stesse cose a modo suo.** Il libro parla in seconda persona, la demo grafica in prima: è il protagonista che pensa. Le basta passare al motore le sue frasi e la sua versione di qualche testo dell'autore, con lo stesso meccanismo di una traduzione.
+
+**La lingua non tocca le regole.** I dadi, il quadro e la memoria sono gli stessi, e una partita salvata in una lingua si riapre nell'altra. Restano nella lingua in cui sono nati soltanto il nome di una ferita e l'origine di un tratto, che la partita conserva già scritti.
+
+Il librogame, per ora, esce soltanto in italiano.
 
 ---
 ---

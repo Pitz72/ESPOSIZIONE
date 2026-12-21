@@ -18,6 +18,8 @@ node src/cli.ts gioca            # gioca nel terminale (scrivi "scheda" per vede
 node src/cli.ts gioca --seme 11  # la stessa partita, con gli stessi dadi
 node src/cli.ts controlla        # lo schema e i controlli del §47 sui dati
 node src/cli.ts libro            # rigenera libro/santa-rita.md
+node src/cli.ts testi --lingua en   # i file per tradurre l'ambientazione e la storia, in testi/, nuovi o da aggiornare
+node src/cli.ts gioca --lingua en   # la stessa partita con quella traduzione, e le frasi del motore in inglese
 node src/cli.ts simula           # 500 partite per ciascuna delle tredici strategie automatiche, e i bivi rigiocati (--partite 1000 per il §54.2)
 node --test                      # i test
 ```
@@ -37,8 +39,10 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 | File | Che cosa fa |
 |---|---|
 | `src/tipi.ts` | il formato dei dati: l'ambientazione (la scheda del §43) e la storia. Le chiavi sono in inglese, con i nomi di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md); i testi restano nella lingua di chi scrive |
-| `schema/` | lo schema dei dati, in JSON Schema 2020-12: `ambientazione.schema.json` e `storia.schema.json`, ricavati dai tipi con `costruisci.mjs` (`npm run schema`); le descrizioni sono i commenti dei tipi. I file dei dati lo nominano con `$schema`, così un editor completa le chiavi e segna gli errori |
+| `schema/` | lo schema dei dati, in JSON Schema 2020-12: `ambientazione.schema.json` e `storia.schema.json`, ricavati dai tipi con `costruisci.mjs` (`npm run schema`); le descrizioni sono i commenti dei tipi. `testi.json`, dallo stesso script, dice soltanto dove stanno i testi, e va dentro ogni gioco al posto dello schema intero. I file dei dati nominano lo schema con `$schema`, così un editor completa le chiavi e segna gli errori |
 | `src/schema.ts` | lo schema letto per chi scrive: dice dove e che cosa non va, in italiano, e suggerisce la chiave giusta, anche a chi scrive quella di prima, in italiano |
+| `src/testi.ts` | le chiavi dei testi e le traduzioni (§48.5): i testi di una storia con la loro chiave, il file di una traduzione nuovo o da aggiornare, i dati con le parole tradotte |
+| `src/lingue/` | tutte le frasi che scrive il motore, un file per lingua (`it.ts`, `en.ts`), ciascuno con la sua grammatica: gli articoli, le preposizioni, gli accordi |
 | `src/salvataggi.ts` | i salvataggi con una versione: `save` mette la partita in un involucro con il formato, la storia e la sua impronta, e il luogo; `load` migra i formati vecchi, rifiuta le partite di un'altra storia o di un gioco più nuovo, e ripara una partita salvata prima di una correzione della storia, con gli avvisi per chi gioca. L'app lo usa per il salvataggio nel browser |
 | `src/condizioni.ts` | le condizioni, anche quelle annidate dentro «all», «any» e «not», per chi le deve leggere tutte |
 | `src/dadi.ts` | due dadi a sei facce, con un generatore riproducibile, e le quattro fasce |
@@ -60,7 +64,7 @@ Poi, dalla cartella `typst/` del repository, `.\build.ps1` impagina il documento
 
 ESPOSIZIONE è il motore narrativo di un videogioco: un'interactive fiction, un'avventura grafica, un gioco di ruolo narrativo, con la grafica, gli effetti, la musica e le voci che il gioco vuole. Il motore non disegna e non scrive niente: tiene le regole e la memoria della storia, e il gioco le mette in scena. Le regole per chi costruisce un gioco, persona o intelligenza artificiale, sono in una pagina, [`AGENTS.md`](../../AGENTS.md); qui c'è come si usa il motore. Due giochi interi costruiti così sono l'app (`web/gioco.ts`) e la demo, in [`demo/`](../../demo/README.md): usano il motore soltanto da `src/index.ts` e non leggono la partita, e `test/interfaccia.test.ts` lo controlla.
 
-L'interfaccia è in inglese, come le chiavi dei dati, con i nomi della seconda parte di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md). I testi della storia restano nella sua lingua; le frasi che aggiunge il motore, per ora, sono in italiano.
+L'interfaccia è in inglese, come le chiavi dei dati, con i nomi della seconda parte di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md). I testi della storia restano nella sua lingua; le frasi che aggiunge il motore sono in italiano o in inglese.
 
 ```ts
 import { prepare, newGame, view, act, save, load, holds } from "./src/index.ts";
@@ -105,7 +109,22 @@ I tipi stanno in [`src/eventi.ts`](src/eventi.ts), commentati uno per uno; TypeS
 
 Presi in ordine raccontano tutto ciò che cambia nella `memory` della vista: `test/eventi.test.ts` parte dalla memoria di prima, applica i dati degli eventi, e arriva a quella di dopo. I dadi li tira il motore: l'animazione di un gioco mostra un tiro già fatto. Ogni scena può portare un campo `presentation` con indicazioni libere per la grafica, che il motore ignora.
 
-**Il resto dell'interfaccia.** `save` e `load` per i salvataggi con la loro versione (formato 3; `load` apre anche quelli di prima, e dice in `notices` che cosa è cambiato; se un salvataggio non si può aprire lancia un errore con il perché: il gioco lo dice a chi gioca e non ci scrive sopra una partita nuova, come fa l'app in `web/custodia.ts`); `paragraphNumbers` per i numeri dei paragrafi del librogame; i nomi che il gioco usa per le fasce, i gradi e la gravità delle ferite (`BAND_NAMES`, `GRADE_NAMES`, `SEVERITY_NAMES`). Per le prove di chi costruisce un gioco, e solo per quelle: `passHours` fa passare delle ore come se il personaggio aspettasse, `jumpTo` porta la partita in una scena senza passare dalle regole. Gli strumenti per chi scrive: `audit` (i controlli), `simulate` (i giocatori automatici, `STRATEGIES`), `gamebook` (il librogame), `validateSchema`.
+**Le lingue e le voci.** Ogni testo dell'autore ha una chiave ricavata dagli id (§48.5). `prepare` prende un terzo valore, tutto facoltativo: `language`, la lingua delle frasi del motore (se manca, quella delle traduzioni o quella della storia); `texts`, le traduzioni dell'ambientazione e della storia; `phrases`, le frasi del motore che il gioco vuole dire a modo suo.
+
+```ts
+const engine = prepare(setting, story, { language: "en", texts: [portoEn, santaRitaEn] });
+const v = view(engine, game);
+suonaVoce(v.scene.textKeys);                       // i pezzi di testo della scena, nell'ordine in cui si leggono
+for (const e of events) if (e.textKey) suonaVoce([e.textKey]);
+```
+
+La vista dice `titleKey` e `textKeys` nella scena, `textKey` in ogni scelta scritta dall'autore, `stakeKey` per la posta di una prova; un evento ha `textKey` quando le sue parole, o una loro parte, sono dell'autore. Le frasi composte dal motore non hanno chiave, e nemmeno le parole dell'autore che la vista mette dentro un elenco (le righe del quadro, ciò che manca a una scelta): arrivano già tradotte, ma non sono battute da recitare. `wordsOf(engine)` dà le etichette fisse nella lingua in cui si gioca: `bands`, `grades`, `severities`, `levels`, `itemStates`, `dimensions`.
+
+Il file di una traduzione si fa e si aggiorna con `node src/cli.ts testi --lingua en`, oppure con `translationFor`; `translationReport` dice che cosa manca e che cosa è da rivedere, e `controlla` lo ricorda. `textsOf` dà tutti i testi con la loro chiave: è l'elenco delle battute per chi registra le voci. Una frase non tradotta, o da rivedere, si legge nella lingua dell'autore.
+
+Una storia in una lingua diversa dall'italiano lo dice con `"language": "en"`, nell'ambientazione e nella storia. In inglese i nomi si scrivono come all'inizio di una frase, «The quay», «An iron bar», e il motore mette la minuscola quando serve; un argomento è «about Grimani», una bugia «that Grimani sent you», ciò che serve a una proprietà comincia con «you need».
+
+**Il resto dell'interfaccia.** `save` e `load` per i salvataggi con la loro versione (formato 3; `load` apre anche quelli di prima, e dice in `notices` che cosa è cambiato; se un salvataggio non si può aprire lancia un errore con il perché: il gioco lo dice a chi gioca e non ci scrive sopra una partita nuova, come fa l'app in `web/custodia.ts`); `paragraphNumbers` per i numeri dei paragrafi del librogame; `LANGUAGES`, le frasi del motore in ogni lingua che c'è. Per le prove di chi costruisce un gioco, e solo per quelle: `passHours` fa passare delle ore come se il personaggio aspettasse, `jumpTo` porta la partita in una scena senza passare dalle regole. Gli strumenti per chi scrive: `audit` (i controlli), `simulate` (i giocatori automatici, `STRATEGIES`), `gamebook` (il librogame), `validateSchema`.
 
 La partita (`Game`) dentro ha ancora le chiavi italiane: è del motore, e nessun gioco la legge.
 
@@ -130,6 +149,6 @@ Il 16 dicembre, con la mappa dei luoghi, le simulazioni sono state rifatte. Con 
 ## Che cosa manca
 
 - Le storie con più protagonisti non sono ancora nel motore.
-- I testi non hanno ancora un id stabile, per tradurre una storia e per doppiarla (DA-FARE).
+- Il librogame esce soltanto in italiano, e la Santa Rita non è ancora tradotta: il motore è pronto, le parole no.
 - L'editor per chi scrive non c'è: è la Fase 4. Il vecchio editor di InteractiveWriter è uscito dal repository il 31 ottobre 2026, e la sua scheda è in `archivio/interactivewriter/`.
 - Nessuna persona ha ancora giocato il librogame, né l'app del 3.0.

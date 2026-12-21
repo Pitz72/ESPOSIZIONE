@@ -226,7 +226,6 @@ window.MessaInScena = (function () {
       return m;
     },
     dove: { lucia: 236, dormi: 556, calma: 556, medico: 1366 },
-    gesti: { medico: 'paga' },
     guarda: {
       fonte: 'L\'acqua santa è torbida. Ci bagnano le dita anche i marinai che non credono a niente.',
       lucia: 'Prega a mezza voce, con gli occhi chiusi.',
@@ -287,7 +286,6 @@ window.MessaInScena = (function () {
     },
     punti: { vicolo: [AL_PORTO], porte: ['cerca'], guardiano: ['osserva'], sette: ['forza'], grondaia: ['tetto'], servizio: ['aspetta'] },
     dove: { forza: 1110, tetto: 1300, aspetta: 1370, osserva: 860, cerca: 680 },
-    gesti: { cerca: 'guarda', osserva: 'guarda', tetto: 'vai' },
     guarda: {
       porte: 'Il sei: corde e catrame. Non è quello che cerco.',
       carro: 'Un carro a mano, con due barili. Lo spinge chi non ha un mulo.',
@@ -408,7 +406,6 @@ window.MessaInScena = (function () {
     },
     punti: { teodoro: ['affronta'], matteo: ['libera'], casse: ['aspetta'] },
     dove: { affronta: 600, libera: 1075, aspetta: 520 },
-    gesti: { affronta: 'colpisci', libera: 'vai' },
     guarda: {
       scala: 'La scala del boccaporto. Di sopra, il ponte.',
       ascia: 'L\'ascia del carpentiere, appesa a un chiodo.',
@@ -452,7 +449,6 @@ window.MessaInScena = (function () {
     },
     punti: { matteo: ['forza', 'strappa'], teodoro: ['chiave'], ascia: ['ascia'] },
     dove: { forza: 1075, strappa: 1075, chiave: 660, ascia: 330 },
-    gesti: { strappa: 'prendi', ascia: 'prendi' },
     guarda: { scala: 'Prima Matteo. Poi la scala.', casse: 'Le casse di Grimani.', barili: 'Acqua e gallette.', teodoro: 'Teodoro.' },
     pensa: {
       forza: 'Un lucchetto vecchio, mangiato dalla ruggine. Se faccio troppo rumore, mi sentono di sopra.',
@@ -580,7 +576,6 @@ window.MessaInScena = (function () {
     },
     punti: { passerella: ['serra', 'attendi'], nostromo: ['mentire'], fila: ['facchini', 'lavora'], portello: ['portello'], cima: ['nuota'], torre: ['guardia'], indietro: ['via'] },
     dove: { serra: 3822, attendi: 3822, mentire: 3822, facchini: 3700, lavora: 3700, portello: 4160, nuota: 4170, guardia: 2040, via: 2190 },
-    gesti: { facchini: 'prendi', lavora: 'prendi', mentire: 'parla', attendi: 'aspetta', portello: 'vai', nuota: 'vai' },
     guarda: {
       passerella: 'Tavole e due cime per corrimano. Sale fino al ponte.',
       nostromo: function (c) { return c.momento === 'notte' ? 'La guardia. Sta piantata ai piedi della passerella e guarda il molo.' : 'Il nostromo conta le casse una per una, e non alza mai la testa.'; },
@@ -904,53 +899,45 @@ window.MessaInScena = (function () {
     tenta: { armadio: function () { return function (tempo, k) { return SRPose.forza(0.5 * k, tempo, [39, 120]); }; } }
   };
 
-  /* ---------------- i testi del motore, detti dal protagonista ----------------
-   * Il libro parla in seconda persona. Qui ogni testo dell'autore che può arrivare con un evento ha la sua
-   * versione in prima, legata allo stesso id: se la storia ne aggiunge uno, test/demo.test.ts lo chiede. */
-  var PAROLE = {
-    imprevisti: {
-      doganiere: 'Un doganiere mi ferma e vuole sapere che cosa faccio sulla banchina. Mi lascia andare dopo un bel po\' di domande.',
-      rete: 'Una rete di carico si sgancia dalla gru e mi cade a un palmo dai piedi. Mezza banchina si volta a guardarmi.',
-      ragazzo: 'Un ragazzo scalzo mi fissa, poi corre via verso il Gallo.',
-      agguato_banchina: 'Fra due file di barili, qualcuno mi sbarra la strada.',
-      prezzo_banchina: 'Un facchino mi ha visto, e vuole una moneta per stare zitto.',
-      rissa: 'Scoppia una rissa a due tavoli dal mio. Una panca vola, qualcuno sanguina dal naso.',
-      ubriaco: 'Un ubriaco mi si attacca al braccio e vuole offrirmi da bere. Ci metto un\'ora a liberarmene.',
-      agguato_gallo: 'Teodoro il Pesce si alza dal suo tavolo e mi fa cenno di seguirlo fuori. Non è un invito.',
-      prezzo_gallo: 'Per farmi coprire devo offrire da bere a mezza taverna.',
-      capitano: 'Un capitano mi chiede chi sono e per chi lavoro. Rispondo, ma lui mi guarda come chi si ricorderà della mia faccia.',
-      guardia_archivio: 'Passa una guardia della capitaneria. Aspetto che se ne vada.',
-      prezzo_archivio: 'Un capitano mi trattiene con le sue domande, e perdo un\'ora a rispondere.',
-      cane: 'Un cane da guardia si lancia contro un cancello, abbaiando. Mi si stringe lo stomaco.',
-      guardiano: 'Il guardiano fa il giro con la lanterna. Resto fermo nell\'ombra finché non passa.',
-      prezzo_magazzini: 'Mi strappo la mano su un chiodo, uscendo.',
-      offerta: 'Il sagrestano mi tende la cassetta delle offerte e non si sposta finché non ci metto qualcosa.',
-      vedova: 'Una vedova vestita di nero mi chiede se ho notizie di una nave. Non ne ho, e lei torna a pregare.',
-      prezzo_chiesa: 'Il sagrestano ha visto tutto, e la cassetta delle offerte vuole una moneta.',
-      marinaio: 'Un marinaio mi chiede che cosa faccio lì. Borbotto qualcosa, e lui mi guarda allontanarmi.',
-      scricchiolio: 'La nave scricchiola, e sopra di me qualcuno si ferma ad ascoltare. Trattengo il fiato finché i passi non si allontanano.',
-      prezzo_nave: 'Mi sbuccio le mani su una cima ruvida.'
-    },
-    /* i prezzi e i doni scritti in una prova: «scena:scelta» */
-    prezzi: {
-      'archivio:sottrarre': 'Un capitano mi vede infilare il registro nella borsa e lo dice a Bressan, che manda un ragazzo da Grimani. Sulla Santa Rita adesso sanno che qualcuno cerca Matteo.',
-      'passerella:facchini': 'Il nostromo mi guarda un momento di troppo. Quando sono sotto, lo sento dire alla guardia di tenere d\'occhio la stiva.',
-      'passerella:mentire': 'Il nostromo mi lascia passare, ma manda un mozzo a chiedere a Grimani se è vero.',
-      'passerella:portello': 'Un marinaio vede le mie gambe sparire nel portello, e avverte la guardia.'
-    },
-    doni: {},
-    /* il terreno perso difendendosi, per avversario */
-    perdite: { teodoro: 'Mi butto contro le casse: il coltello va a vuoto, ma il fracasso si sente lontano.' },
-    crolli: {
-      fatica: 'Mi addormento in piedi, appoggiato a un muro. Quando riapro gli occhi sono passate due ore.',
-      nervi: 'Mi tremano le mani e non riesco a pensare. Mi fermo finché non passa.'
-    },
-    ambiente: { freddo: 'Il freddo della notte mi entra nelle ossa.' },
-    preparazioni: { osservato: 'Ho osservato il posto.', travestimento: 'Ho un travestimento adatto.', complice: 'Qualcuno mi copre.', diversivo: 'Ho creato un diversivo.' },
-    /* le reazioni, «persona:reazione», e le bugie */
-    reazioni: { 'bressan:furto': 'ha saputo che ho preso il registro', 'teodoro:battuto': 'l\'ho battuto' },
-    bugie: { mandato_da_grimani: 'che mi manda Grimani' }
+  /* ---------------- i gesti ----------------
+   * Con che gesto si fa una scelta: 'guarda', 'parla', 'prendi', 'paga', 'vai', 'aspetta', 'colpisci'. Di solito basta la
+   * capacità della prova, o il tipo della scelta (gestoDi, in interfaccia.js); qui ci sono le altre, scena per scena.
+   * Sotto '*' quelle che valgono dappertutto. */
+  var GESTI = {
+    '*': { 'almost:giveUp': 'vai', takeHit: 'prendi' },
+    banchina: { facchini: 'paga', guardia: 'prendi' },
+    facchini: { torna: 'parla' },
+    archivio: { osserva: 'guarda', facchino: 'paga', aspetta: 'aspetta' },
+    registro_letto: { torna: 'prendi' },
+    sorpreso: { cella: 'prendi' },
+    cella: { paga: 'paga', aspetta: 'aspetta' },
+    cella_attesa: { torna: 'aspetta' },
+    bressan_parla: { esci: 'parla' },
+    archivio_notte: { lavagna: 'guarda' },
+    gallo: { ascolta_zeno: 'parla', compra: 'paga', lavandaia: 'parla' },
+    voci_vere: { torna: 'prendi' },
+    notato: { torna: 'prendi' },
+    oste: { torna: 'paga' },
+    oste_muto: { torna: 'prendi' },
+    agguato: { 'weak:addosso': 'colpisci', 'weak:capitano': 'parla', talk: 'paga', leave: 'prendi' },
+    teodoro_comprato: { via: 'guarda' },
+    magazzini: { cerca: 'guarda', osserva: 'guarda', tetto: 'vai', aspetta: 'aspetta' },
+    guardiano: { cella: 'prendi' },
+    chiesa: { lucia: 'parla', dormi: 'aspetta', calma: 'aspetta', medico: 'paga' },
+    lucia: { vieni: 'parla', torna: 'parla' },
+    passerella: { facchini: 'prendi', mentire: 'parla', portello: 'vai', nuota: 'vai', serra: 'parla', lavora: 'prendi', attendi: 'aspetta' },
+    serra: { paga: 'paga', via: 'parla' },
+    scoperto_a_bordo: { giu: 'prendi' },
+    acqua_gelida: { torna: 'prendi' },
+    stiva: { affronta: 'colpisci', aspetta: 'aspetta' },
+    stiva_teodoro: { 'weak:addosso': 'colpisci', 'weak:capitano': 'parla', talk: 'paga' },
+    liberare: { strappa: 'prendi', ascia: 'prendi' },
+    liberare_fallito: { torna: 'aspetta' },
+    allarme: { tuffo: 'vai', salta: 'vai', arrenditi: 'prendi' },
+    lancia: { cime: 'prendi', arrenditi: 'prendi' },
+    guardia: { consegna: 'paga' },
+    guardia_dubbia: { via: 'prendi' }
   };
 
-  return { scene: S, persone: PERSONE, parole: PAROLE };
+  return { scene: S, persone: PERSONE, gesti: GESTI };
 })();

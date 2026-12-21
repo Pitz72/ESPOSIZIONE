@@ -21,8 +21,8 @@ La partita si salva da sola nel browser a ogni scelta, e quando riapri la pagina
 - `santa-rita.html` è la pagina.
 - `sr/motore.js` e `sr/dati.js` sono il motore e i dati di `strumento/motore`, impacchettati in due file. Si rigenerano, non si toccano a mano.
 - `sr/regia.js` tiene insieme motore e scena: chiede a `view` la scena e le scelte, manda ad `act` quella del giocatore, fa camminare il personaggio, apre il quadro, cambia luogo.
-- `sr/messa-in-scena.js` dice, per ogni scena del motore, su quale palco si recita, quali punti portano a quali scelte e con quali parole. Il testo è riscritto per il gioco: il libro parla in seconda persona, qui il protagonista pensa in prima e le persone parlano con la loro voce. Una scena senza messa in scena si recita sul sipario, col testo del libro.
-- `sr/annotazioni.js` dice in prima persona ciò che è successo dopo una scelta, componendo le frasi dagli id e dai numeri degli eventi. I testi dell'autore che arrivano con un evento (gli imprevisti, i prezzi, i crolli) hanno la loro versione in `messa-in-scena.js`, fra le `parole`, legata all'id.
+- `sr/messa-in-scena.js` dice, per ogni scena del motore, su quale palco si recita, quali punti portano a quali scelte, con quali parole e con che gesto. Il testo è riscritto per il gioco: il libro parla in seconda persona, qui il protagonista pensa in prima e le persone parlano con la loro voce. Una scena senza messa in scena si recita sul sipario, col testo del libro.
+- `sr/prima-persona.js` fa parlare il motore in prima persona. Contiene le frasi del motore che cambiano (dal «Riesci» del quadro a «Bressan si fida di te») e, per ogni testo dell'autore che dà del tu a chi gioca, com'è nel libro e come si dice qui. La regia li passa a `prepare`, con lo stesso meccanismo di una traduzione (§48.5): così il quadro, il diario e gli avvisi arrivano già in prima persona, e la demo non tocca le parole. Se l'autore corregge un testo, un test chiede di rivedere la versione della demo.
 - `sr/interfaccia.js` è il quadro coi dadi, i gesti che si aprono sopra un punto, il diario.
 - `sr/palco.js` è ciò che hanno in comune i luoghi; ogni luogo ha il suo file (`banchina.js`, `archivio.js`, `gallo.js`, `chiesa.js`, `magazzini.js`, `nave.js`, `torre.js`, e `luoghi.js` per cortile, cella e sipario). Le figure sono in `costumi.js`, `teste.js`, `pose.js`, sopra lo scheletro di `js/rig.js` e `js/poses.js`.
 - `teste.html` mette una accanto all'altra le teste dei personaggi.
@@ -37,7 +37,7 @@ La demo usa il motore e i dati di questo repository, così come sono adesso. Qua
 - ogni punto della scena porta a una scelta che il motore offre davvero (un id sbagliato non dà errori nel gioco: il punto non fa niente);
 - ogni scena della storia ha la stessa impronta di quando la sua messa in scena è stata rivista, in `impronte.json`. Se una scena cambia nel motore, il test la elenca.
 
-Poi c'è `test/demo.test.ts`, che la demo la gioca, senza browser: `strumenti/pagina-finta.mjs` è un documento finto, quanto basta perché la pagina giri in Node. Controlla che partite intere arrivino in fondo senza errori, che ogni scelta offerta dal motore si raggiunga dalla scena, che le condizioni chieste al motore esistano, che la partita si salvi e si riprenda. L'aspetto no: quello si guarda.
+Poi c'è `test/demo.test.ts`, che la demo la gioca, senza browser: `strumenti/pagina-finta.mjs` è un documento finto, quanto basta perché la pagina giri in Node. Controlla che partite intere arrivino in fondo senza errori, che ogni scelta offerta dal motore si raggiunga dalla scena, che le condizioni chieste al motore esistano, che il motore parli sempre in prima persona, che la partita si salvi e si riprenda. L'aspetto no: quello si guarda.
 
 Quando cambi il motore o la storia, dalla radice del repository:
 

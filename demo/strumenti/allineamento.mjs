@@ -33,7 +33,7 @@ export function dati() {
 /** Il testo di sr/motore.js e di sr/dati.js come devono essere adesso. */
 export async function fileDellaDemo(eb) {
   const ingresso = `
-export { prepare, newGame, view, act, save, load, describePerson, holds, passHours, jumpTo } from "./src/index.ts";
+export { prepare, newGame, view, act, save, load, describePerson, holds, wordsOf, passHours, jumpTo } from "./src/index.ts";
 `;
   const r = await eb.build({
     stdin: { contents: ingresso, resolveDir: MOTORE, loader: "ts", sourcefile: "ingresso.ts" },
@@ -66,16 +66,21 @@ export async function impronte() {
 
 /** La messa in scena della demo, letta senza browser: definisce le scene, e i suoi gesti non vengono chiamati. */
 export function messaInScena() {
-  return leggiMessaInScena().scene;
+  return leggi("messa-in-scena").MessaInScena.scene;
 }
-/** I testi dell'autore che la demo dice in prima persona, legati agli id (sr/messa-in-scena.js, «parole»). */
-export function paroleDellaDemo() {
-  return leggiMessaInScena().parole;
+/** I gesti legati agli id delle scelte, scena per scena; sotto «*» quelli che valgono dappertutto. */
+export function gestiDellaDemo() {
+  return leggi("messa-in-scena").MessaInScena.gesti;
 }
-function leggiMessaInScena() {
+/** Ciò che la demo passa a `prepare` per parlare in prima persona: le frasi del motore e i testi dell'autore (sr/prima-persona.js). */
+export function primaPersona() {
+  const { amb, storia } = dati();
+  return leggi("prima-persona").PrimaPersona.opzioni(amb, storia);
+}
+function leggi(file) {
   const finestra = {};
-  vm.runInNewContext(readFileSync(join(DEMO, "sr/messa-in-scena.js"), "utf8"), { window: finestra });
-  return finestra.MessaInScena;
+  vm.runInNewContext(readFileSync(join(DEMO, `sr/${file}.js`), "utf8"), { window: finestra });
+  return finestra;
 }
 
 /**

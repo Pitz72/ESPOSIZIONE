@@ -1128,7 +1128,7 @@ La banchina corre lungo tutto il porto, fra le gru, le reti stese ad asciugare e
 
 **24.** Il portello delle ancore dà sul deposito delle vele, accanto alla stiva.
 
-**25.** Bressan ha paura: quando senti il nome di Grimani, la penna gli si ferma.
+**25.** Bressan ha paura: quando sente il nome di Grimani, la penna gli si ferma.
 
 **26.** Matteo è stato imbarcato sulla Santa Rita. *Se hai segnato la voce 14, cancellala: non era vera. Puoi chiedere di Matteo.*
 

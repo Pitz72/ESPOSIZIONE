@@ -234,11 +234,6 @@ class Lettore {
   }
 }
 
-/** Lo schema dell'ambientazione, o della storia. */
-export function schemaDi(quale: "ambientazione" | "storia"): Schema {
-  return (quale === "ambientazione" ? schemaAmbientazione : schemaStoria) as unknown as Schema;
-}
-
 /** Ogni condizione, o ogni effetto, di un'ambientazione o di una storia, anche annidati, con il punto in cui sta. I dati devono essere in regola con lo schema. */
 export function trovaNeiDati<T>(dati: unknown, quale: "ambientazione" | "storia", che: "Condition" | "Effect"): Array<{ dove: string; valore: T }> {
   const schema = (quale === "ambientazione" ? schemaAmbientazione : schemaStoria) as unknown as Schema;

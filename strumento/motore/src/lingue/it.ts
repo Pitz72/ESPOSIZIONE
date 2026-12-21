@@ -234,7 +234,8 @@ export const it = {
   // --- Gli eventi: il mondo e il tempo ---------------------------------------
   worldChanged: (state: string, value: string, hours?: string) => `${maiuscola(state)}: ${value}${hours ? `, per ${hours}` : ""}.`,
   timePassed: (n: number, hours: string, period: string) => `Passa${n === 1 ? "" : "no"} ${hours} (${period}).`,
-  traceNow: (place: string, trace: number) => `Traccia (${place}): ${trace}`,
+  /** `change` dice se la Traccia è salita o scesa. */
+  traceNow: (place: string, trace: number, _change: number) => `Traccia (${place}): ${trace}`,
 
   // --- Gli eventi: il corpo e la testa ----------------------------------------
   strainFixed: "a posto",

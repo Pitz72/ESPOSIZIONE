@@ -45,6 +45,7 @@ ESPOSIZIONE è il **motore narrativo di un videogioco**: interactive fiction, av
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
 - **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
 - **Uno schema dei dati, con chiavi in inglese:** i file si controllano mentre si scrivono, e gli errori si leggono in italiano, con il punto esatto e la chiave giusta.
+- **I testi con una chiave, in due lingue:** l'autore scrive nella sua lingua, la traduzione è un file a parte che si accorge quando una frase è cambiata, e alla stessa chiave si lega la voce. Le frasi che scrive il motore ci sono in italiano e in inglese, ciascuna con la sua grammatica.
 - **Le domande per argomento e le bugie:** il gioco offre da solo «Chiedo a Zeno di Grimani» a chi c'è, per ogni argomento delle notizie che sai, e la risposta dipende da quanto si fida di te; una bugia riuscita resta creduta finché la persona non la scopre.
 - **Le scelte senza ritorno e i ricordi:** il gioco segnala le scelte che non si disfano, e il quadro dice chi verrà a sapere che cosa («se riesci, Bressan lo saprà»), calcolandolo da come agisci.
 - **Quarantuno controlli automatici** sui dati: ogni ostacolo ha un ripiego, nessuna prova uccide senza avviso, nessuna notizia falsa sposta una difficoltà, e così via.
@@ -54,7 +55,7 @@ ESPOSIZIONE è il **motore narrativo di un videogioco**: interactive fiction, av
 
 ## Che cosa farà
 
-- **I testi separati dalle regole**, per fare i giochi in italiano e in inglese con la stessa storia.
+- ***Il registro della Santa Rita* in inglese**, la prima storia giocabile in due lingue.
 - **Lo strumento per autori**, ESPOSIZIONE Studio: mappa delle scene, quadro in anteprima, «gioca da qui», «simula mille partite».
 - **La prova dei generi:** sei storie brevi (giallo, horror, fantasy, dramma sociale, fantascienza, racconto per ragazzi) per scoprire che cosa manca; tre sono già abbozzate nel documento.
 - **Altri formati:** EPUB, kit per il tavolo, esportazione per Godot e Ren'Py.

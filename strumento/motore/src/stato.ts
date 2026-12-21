@@ -682,8 +682,9 @@ export function cambiaPersona(g: Engine, p: Game, persona: string, cambia: Parti
     const min = d === "debt" ? -3 : 0;
     const prima = st.dim[d] ?? 0;
     st.dim[d] = Math.max(min, Math.min(3, prima + v));
-    if (st.dim[d] !== prima) legame[d] = st.dim[d]! - prima;
-    if (st.dim[d] !== prima) mosse.push([d, v]);
+    // Quanto è cambiato davvero: un legame già al massimo non sale, e le parole non devono dire di sì.
+    const mossa = st.dim[d]! - prima;
+    if (mossa) { legame[d] = mossa; mosse.push([d, mossa]); }
   }
   if (mosse.length) eventi.push({ kind: "person", text: g.frasi.bondChanged(nomePersona(g, persona), mosse, perche), data: { person: persona, change: "bond", bond: legame, ...da }, textKey });
 }
@@ -847,7 +848,7 @@ export function aggiungiTraccia(g: Engine, p: Game, zona: string, piu: number, e
   if (piu > 0) p.quiete[zona] = 0;
   if (p.traccia[zona] !== prima) {
     const nome = g.amb.places.find((l) => l.zone === zona)?.name ?? zona;
-    eventi.push({ kind: "trace", text: g.frasi.traceNow(nome, p.traccia[zona]), data: { zone: zona, trace: p.traccia[zona], change: p.traccia[zona] - prima } });
+    eventi.push({ kind: "trace", text: g.frasi.traceNow(nome, p.traccia[zona], p.traccia[zona] - prima), data: { zone: zona, trace: p.traccia[zona], change: p.traccia[zona] - prima } });
   }
 }
 
