@@ -40,7 +40,7 @@ Lo diciamo, perché chi costruisce un gioco non lo scopra a metà strada.
 - **I testi non hanno ancora un id stabile.** Per tradurre una storia e per doppiarla, ogni testo che il giocatore legge o ascolta deve avere una chiave a cui legare la traduzione e il file della voce. È il prossimo lavoro grosso (DA-FARE).
 - **Gli eventi hanno i loro dati soltanto in parte.** Il tiro, l'esito e la risposta di una persona portano i dati; gli altri eventi (una notizia, una cosa presa, la Traccia che sale, una ferita) per ora portano solo il testo. Per gli effetti e i suoni, intanto, si confronta la memoria di prima con quella di dopo.
 - **La documentazione completa dei tipi** della vista e degli eventi non è ancora scritta: oggi la guida è il README del motore, con i commenti dei tipi in `src/motore.ts` e `src/stato.ts`.
-- **Le chiavi della vista e degli eventi sono in italiano**, mentre quelle dei dati sono in inglese.
+- **Le chiavi della vista e degli eventi sono ancora in italiano**, mentre quelle dei dati sono in inglese. Passeranno all'inglese anche loro, con le funzioni e i tipi: Simone l'ha deciso il 21 dicembre, e i nomi sono nella seconda parte di [`GLOSSARIO-CHIAVI.md`](GLOSSARIO-CHIAVI.md), in attesa di approvazione.
 
 ## In English, in short
 

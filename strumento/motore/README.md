@@ -83,7 +83,7 @@ Le strade della mappa sono scelte `strada:magazzini`, di tipo `vai`, con il camp
 
 **Il resto dell'interfaccia.** `salva` e `apri` per i salvataggi con la loro versione; `numerazione` per i numeri dei paragrafi del librogame; i nomi che il gioco usa per le fasce, i gradi e la gravità delle ferite (`NOMI_FASCIA`, `NOMI_GRADO`, `NOMI_GRAVITA`). Per le prove di chi costruisce un gioco, e solo per quelle: `passaOre` fa passare delle ore come se il personaggio aspettasse, `saltaA` porta la partita in una scena senza passare dalle regole.
 
-Le chiavi della vista, degli eventi e della partita sono ancora in italiano: il glossario vale per ora soltanto per i file dei dati, e l'interfaccia avrà il suo passaggio quando la si documenta per intero (DA-FARE).
+Le chiavi della vista e degli eventi, come i nomi delle funzioni e dei tipi, sono ancora in italiano. Passeranno all'inglese, come i dati: Simone l'ha deciso il 21 dicembre, e la proposta è nella seconda parte di [`GLOSSARIO-CHIAVI.md`](../../GLOSSARIO-CHIAVI.md). La partita resta com'è: è del motore, e nessun gioco la legge.
 
 ## La storia di prova
 

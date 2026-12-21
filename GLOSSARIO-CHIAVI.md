@@ -1,6 +1,6 @@
 # Il glossario delle chiavi
 
-*Il 21 dicembre 2026 Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave italiana di prima, il nome inglese che ha preso. Simone l'ha approvato lo stesso giorno, prima le quattro parole più pesanti e poi tutto il resto, e lo stesso giorno i dati, il motore e lo schema (`strumento/motore/schema/`) sono passati a questi nomi. Le chiavi della vista, degli eventi e della partita restano per ora in italiano: avranno il loro passaggio con la documentazione dell'interfaccia.*
+*Il 21 dicembre 2026 Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave italiana di prima, il nome inglese che ha preso. Simone l'ha approvato lo stesso giorno, prima le quattro parole più pesanti e poi tutto il resto, e lo stesso giorno i dati, il motore e lo schema (`strumento/motore/schema/`) sono passati a questi nomi. Lo stesso giorno Simone ha deciso che passa all'inglese anche l'interfaccia, cioè quello che il motore dà al gioco e che il gioco gli chiede: la proposta è la seconda parte di questo foglio, in fondo, e aspetta la sua approvazione.*
 
 ## Come si legge
 
@@ -291,3 +291,172 @@ Approvate con il resto del foglio, lo stesso giorno:
 - **Le fasce: full, success, almost, failure.** *In pieno*, *Riesci*, *Quasi*, *Non riesci*: il *Quasi* come `almost`, che dice la stessa cosa.
 
 Dalle parole fissate nel vecchio concept inglese restano, perché il concetto è lo stesso: *Exposure* per l'esposizione, `floor` per il Fondo, `trace` per la Traccia, `reversal` per il rovescio, `confrontation`, `window` per la finestra, `aggravators` per le aggravanti, `growth` per la crescita.
+
+---
+---
+
+# Seconda parte: l'interfaccia
+
+*Il 21 dicembre 2026, dopo aver fissato che ESPOSIZIONE è il motore narrativo di un videogioco, Simone ha deciso che passa all'inglese anche l'interfaccia: le funzioni che un gioco chiama, la vista che riceve, gli eventi, le azioni che passa ad `agisci`. Questa parte è la proposta, da approvare prima di cambiare il codice. Le parole più pesanti sono raccolte in fondo: conviene deciderle per prime, perché il resto ne dipende.*
+
+## Che cosa cambia e che cosa no
+
+- **Cambiano i nomi che un gioco usa**: le funzioni e le costanti di `src/index.ts`, i nomi dei tipi, le chiavi della vista, della memoria, del quadro e degli eventi, i loro valori fissi, e le sigle delle azioni.
+- **Non cambia la partita dentro.** È del motore, nessun gioco la legge, e i suoi nomi restano quelli di adesso. Cambia soltanto l'involucro del salvataggio, che passa al formato 3; `load` apre anche i salvataggi di prima.
+- **Non cambiano i testi.** Quello che la vista dice a parole («Ci riprovo (mi costa un'ora)», «La Santa Rita salpa: 3 su 8») resta in italiano. Le traduzioni arriveranno con i testi con un id (DA-FARE, §1).
+- **Non cambiano gli id scelti dall'autore**: `archivio`, `lanterna`, `bressan`.
+- Valgono le sei regole della prima parte, e una in più: **la stessa cosa ha lo stesso nome nei dati e nell'interfaccia.** La notizia è `clue` nella storia e nella vista, la prova `check`, il logorio `strain`, la Traccia `trace`, il momento `period`, il luogo `place`.
+
+## Le funzioni
+
+- `prepara` → `prepare`: prepara il motore per un'ambientazione e una storia.
+- `nuovaPartita` → `newGame`
+- `vista` → `view`
+- `agisci` → `act`
+- `salva` → `save`; `apri` → `load`
+- `vale` → `holds`: se una condizione dei dati vale adesso.
+- `passaOre` → `passHours`; `saltaA` → `jumpTo`: gli strumenti di prova.
+- `numerazione` → `paragraphNumbers`: i numeri dei paragrafi del librogame.
+- `parolePersona` → `describePerson`: come chi gioca vede una persona, a parole.
+- `quadroProva` → `checkFrame`; `provaUccide` → `checkCanKill`
+
+Le costanti: `NOMI_FASCIA` → `BAND_NAMES`, `NOMI_GRADO` → `GRADE_NAMES`, `NOMI_GRADO_MINUSCOLI` → `GRADE_NAMES_LOWER`, `NOMI_GRAVITA` → `SEVERITY_NAMES`, `FORMATO` → `SAVE_FORMAT`.
+
+Gli strumenti per chi scrive, che un gioco di solito non chiama: `controlla` → `audit`; `simula` → `simulate`, con `POLITICHE` → `STRATEGIES`; `libro` → `gamebook`; `validaSchema` → `validateSchema`. I conti del quadro e dei dadi: `componi` → `composeCost`, `riuscita` → `computeOdds`, `tieni` → `gradeOf`, `almeno` → `chanceAtLeast`, `probabilita` → `chance`, `fasce` → `bands`, `fascePercento` → `bandsPercent`, `fasciaDi` → `bandOf`, `tiraDueDadi` → `rollTwoDice`.
+
+## I nomi dei tipi
+
+Quelli che un gioco usa:
+
+- `Gioco` → `Engine`; `Partita` → `Game` (vedi in fondo)
+- `Vista` → `View`; `Memoria` → `Memory`; `VistaScelta` → `ChoiceView`
+- `Quadro` → `Frame`; `Riuscita` → `Odds`, `RigaRiuscita` → `OddsLine`; `Composizione` → `Cost`, `Riga` → `CostLine`
+- `Fascia` → `Band`, `Fasce` → `Bands`; `Grado` → `Grade`
+- `Evento` → `Event`; `DatiTiro` → `RollData`, `DatiEsito` → `OutcomeData`, `DatiRisposta` → `AnswerData`
+- `Salvataggio` → `Save`; `Apertura` → `Loaded`
+- per gli strumenti: `Rilievo` → `Finding`, `Resoconto` → `Report`, `Politica` → `Strategy`, `ProblemaDiSchema` → `SchemaProblem`
+
+I tipi dei dati prendono il nome delle loro chiavi: `Ambientazione` → `Setting`, `Storia` → `Story`, `Scena` → `Scene`, `Scelta` → `Choice`, `Prova` → `Check`, `Esito` → `Outcome`, `Condizione` → `Condition`, `Effetto` → `Effect`, `Testo` → `Text`, `Luogo` → `Place`, `Strada` → `Route`, `Momento` → `Period`, `Capacita` → `Skill`, `Tratto` → `Trait`, `Proprieta` → `Property`, `RigaPropria` → `DomainLine`, `Valore` → `Value`, `Spostamento` → `Shift`, `Aggravante` → `Aggravator`, `Preparazione` → `Preparation`, `VoceCatalogo` → `CatalogEntry`, `StatoAnimo` → `Mood`, `Logorio` → `Strain`, `Arma` → `Weapon`, `Protezione` → `Protection`, `Gravita` → `Severity`, `Dimensione` → `Dimension`, `PuntoDebole` → `WeakPoint`, `Avversario` → `Opponent`, `VoceRepertorio` → `RepertoireEntry`, `Confronto` → `Confrontation`, `CosaDelLuogo` → `PlacedItem`, `Notizia` → `Clue`, `Argomento` → `Topic`, `Risposta` → `Answer`, `Bugia` → `Lie`, `Convinzione` → `Belief`, `Deduzione` → `Deduction`, `Cosa` → `Item`, `Combinazione` → `Combination`, `Persona` → `Person`, `VoceRoutine` → `RoutineEntry`, `ValoreStato` → `StateValue`, `StatoMondo` → `WorldState`, `Scadenza` → `Deadline`.
+
+## La vista
+
+`view(engine, game)` restituisce:
+
+- `scena` → `scene`, con `id`, `titolo` → `title`, `testo` → `text`, `luogo` → `place` e `momento` → `period` (i nomi, a parole), `presentazione` → `presentation`.
+- `stato` → `status`: la situazione e la scheda, a parole.
+- `memoria` → `memory`: la stessa partita in id e numeri.
+- `confronto` → `confrontation`
+- `sospeso` → `pending`
+- `scelte` → `choices`
+- `finale` → `ending`, con i valori dei dati: `victory`, `defeat`, `death`.
+
+## Lo stato, a parole
+
+- `ora` → `hours`; `momento` → `period`
+- `scadenze` → `deadlines`; `mondo` → `world`; `qui` → `here`; `tracciaQui` → `traceHere`
+- `logorio` → `strains`; `ferite` → `wounds`; `statiAnimo` → `moods`; `protezioni` → `protections`
+- `cose` → `items`, e in ogni cosa `nome` → `name`, `quante` → `count`, `posti` → `slots`, `stato` → `state` (intatta, rovinata, rotta)
+- `posti` → `slots`, con `occupati` → `used` e `capienza` → `capacity`
+- `parole` → `keywords`: le parole chiave dei fatti.
+- `notizie` → `clues`, e in ognuna `testo` → `text`, `stato` → `status`, `contrasto` → `conflictsWith`
+- `convinzioni` → `beliefs`, con `inDubbio` → `inDoubt`
+- `tratti` → `traits`, con `effetti` → `effectsText` e `origine` → `origin`
+- `capacita` → `skills`
+- `persone` → `people` e `presenti` → `present`, con `parole` → `words`: come chi gioca vede la persona.
+- `compagni` → `companions`, con `capacita` → `skills`, `tratti` → `traits`, `ferite` → `wounds`, `cose` → `items`
+- `bugie` → `lies`
+
+## La memoria
+
+- `scena` → `scene`; `luogo` → `place`; `zona` → `zone`
+- `ora` → `hours`; `momento` → `period`; `oraNelMomento` → `hourInPeriod`; `seme` → `seed`
+- `fatti` → `facts`; `cose` → `items`; `notizie` → `clues`; `convinzioni` → `beliefs`; `tratti` → `traits`; `livelli` → `levels`; `protezioni` → `protections`
+- `persone` → `people`, con `livello` → `level` e `legame` → `bond`
+- `compagni` → `companions`; `presenti` → `present`
+- `mondo` → `world`, con `valore` → `value` e `ore` → `hours`
+- `scadenze` → `deadlines`, con `fatte` → `filled` e `su` → `boxes`
+- `traccia` → `trace`; `logorio` → `strains`; `statiAnimo` → `moods`
+- `ferite` → `wounds`, con `nome` → `name`, `gravita` → `severity`, `ambito` → `domain`
+- `bugie` → `lies`
+
+## Le scelte
+
+- `id`; `testo` → `text`; `tipo` → `kind`
+- `disponibile` → `available`; `richiede` → `requiresText`; `chiusaDa` → `closedBy`
+- `ripiego` → `fallback`; `snodo` → `noReturn`
+- `quadro` → `frame`; `costa` → `cost`; `varianti` → `variants`
+- `luogo` → `place`: dove porta una strada.
+- `persona` → `person`, `argomento` → `topic`: per le domande.
+- `ripete` → `retries`: la scelta che «Ci riprovo» ritenta.
+
+## Il quadro
+
+- `azione` → `action`; `chi` → `actor`; `capacita` → `skill`; `ambito` → `domain`; `livello` → `level`
+- Le quattro sezioni, nell'ordine in cui si mostrano: `puoi` → `can`, con `aperta` → `open`, `righe` → `lines`, `richiede` → `requiresText`; `riesci` → `odds`; `costo` → `cost`; `dopo` → `outcomes`.
+- `grado` → `grade`; `ritento` → `isRetry`; `unColpoSolo` → `oneShot`
+- In `odds`, «Ci riesci?»: `righe` → `lines`, `sogliaBase` → `baseThreshold`, `soglia` → `threshold`, `sogliaNome` → `thresholdName`, `bonus` → `bonus`, `dadi` → `diceNeeded`, `esatte` → `exact` (le fasce in trentaseiesimi), `fasce` → `bands`, `probabilita` → `chance`, `nonSiTira` → `noRoll`, `troppoDifficile` → `tooHard`. In ogni riga: `tipo` → `kind`, `testo` → `text`, `valore` → `value`, `mostra` → `shown`, `parte` → `source` (la parte della scheda da cui viene), `conta` → `counts`, `nota` → `note`.
+- In `cost`, «Quanto ti costa?»: `righe` → `lines`, `somma` → `total`, `fondo` → `floor`, `grado` → `grade`, `nota` → `note`; ogni riga come sopra.
+- In `outcomes`, «Che cosa cambia dopo?»: `pieno` → `full`, `riesci` → `success`, `quasi` → `almost`, `nonRiesci` → `failure`, `posta` → `stake`, `mortale` → `deadly`, `persone` → `people`.
+
+## Il confronto e le scelte sospese
+
+- Nel confronto: `avversario` → `opponent` (il nome), `avversarioId` → `opponentId`, `natura` → `nature`, `copertura` → `cover` (a parole), `grado` → `grade`, `finestra` → `window`, `inDifesa` → `defending`.
+- In `pending`: `tipo` → `kind`, `testo` → `text`, `prova` → `check`, con `scena` → `scene`, `scelta` → `choice`, `azione` → `action`, `grado` → `grade`.
+
+## Gli eventi
+
+- `tipo` → `kind`; `testo` → `text`; `dati` → `data`
+- Nel tiro: `dadi` → `dice`, `bonus`, `totale` → `total`, `soglia` → `threshold`, `margine` → `margin`, `fascia` → `band`, `grado` → `grade`.
+- Nell'esito: `fascia` → `band`, `grado` → `grade`, `come` → `how`.
+- Nella risposta: `persona` → `person`, `argomento` → `topic`.
+
+## Il salvataggio
+
+- `formato` → `format`; `storia` → `story`, con `id` e `impronta` → `fingerprint`; `luogo` → `place`; `partita` → `game`.
+- All'apertura: `partita` → `game`, `avvisi` → `notices`.
+
+## Gli strumenti per chi scrive
+
+- Nei rilievi dei controlli: `controllo` → `rule` (il numero del §47), `grave` → `isError`, `dove` → `where`, `testo` → `text`.
+- Nel resoconto delle simulazioni: `politica` → `strategy`, `partite` → `games`, `esiti` → `outcomes`, `finali` → `endings`, `bloccate` → `stuck`, `errori` → `errors`, `oreMedie` → `averageHours`, `azioniMedie` → `averageActions`, `rovesciMedi` → `averageReversals`, `fasce` → `bands`, `quasi` → `almost` (con `tutto` → `all`, `meta` → `half`, `lascia` → `giveUp`), `margineMedio` → `averageMargin`, `colpite` → `hurt`, `bivi` → `forks` (con `vista` → `inSight`, `coperto` → `covered`), `sceneViste` → `scenesSeen`.
+- Le strategie: `casuale` → `random`, `prudente` → `careful`, `temeraria` → `reckless`, `scrupolosa` → `thorough`, `opportunista` → `opportunist`, `situazione` → `situational`, `obiettivo` → `goal`; e le copie: `sempre-tutto` → `always-all`, `sempre-meta` → `always-half`, `sempre-lascio` → `always-giveUp`, `obiettivo-tutto` → `goal-all`, `obiettivo-meta` → `goal-half`, `obiettivo-lascio` → `goal-giveUp`.
+
+## I valori fissi
+
+- Le fasce: `pieno`, `riesci`, `quasi`, `non` → `full`, `success`, `almost`, `failure`, come già deciso per i dati.
+- I gradi restano numeri: 0 al coperto, 1 in vista, 2 allo scoperto.
+- Il tipo di una scelta: `vai`, `prova`, `riprova`, `difesa`, `finestra`, `parlare`, `andarsene`, `quasi`, `ripensa`, `deduci`, `combina`, `prendi`, `posto`, `chiedi` → `go`, `check`, `retry`, `defend`, `window`, `talk`, `leave`, `almost`, `rethink`, `deduce`, `combine`, `take`, `slot`, `ask`.
+- Perché una scelta è chiusa: `requisito`, `convinzione`, `forza`, `ferita`, `difficile`, `usata` → `requirement`, `belief`, `strength`, `wound`, `tooHard`, `used`.
+- Il tipo di una scelta sospesa: `quasi`, `ripensa`, `posto` → `almost`, `rethink`, `slot`.
+- Lo stato di una notizia: `sentita`, `verificata`, `smentita` → `heard`, `verified`, `disproved`.
+- Una convinzione: `salda`, `in dubbio` → `firm`, `doubted`.
+- Una bugia: `creduta`, `scoperta` → `believed`, `found`.
+- Il tipo di un evento: `testo`, `tiro`, `esito`, `traccia`, `imprevisto`, `ferita`, `tempo`, `logorio`, `crescita`, `protezione`, `scadenza`, `morte`, `confronto`, `memoria`, `notizia`, `convinzione`, `tratto`, `persona`, `statoAnimo`, `cosa`, `mondo`, `risposta` → `text`, `roll`, `outcome`, `trace`, `mishap`, `wound`, `time`, `strain`, `growth`, `protection`, `deadline`, `death`, `confrontation`, `memory`, `clue`, `belief`, `trait`, `person`, `mood`, `item`, `world`, `answer`. L'evento `memory` dice che qualcosa è entrato nella memoria della storia: un fatto, una misura, una tappa di un filo, una preparazione.
+- Le righe di «Ci riesci?»: `soglia`, `scatto`, `livello`, `spinta`, `penalita`, `nota` → `threshold`, `step`, `level`, `boost`, `penalty`, `note`.
+- Le righe di «Quanto ti costa?»: `partenza`, `ambiente`, `scena`, `aggravante`, `preparazione` → `base`, `environment`, `scene`, `aggravator`, `preparation`.
+- La parte della scheda da cui viene una riga: `catalogo`, `tratto`, `notizia`, `proprieta`, `legame`, `stato d'animo`, `scena`, `capacità`, `cosa`, `aiuto`, `ferita`, `logorio` → `catalog`, `trait`, `clue`, `property`, `bond`, `mood`, `scene`, `skill`, `item`, `help`, `wound`, `strain`.
+
+## Le azioni
+
+Sono gli id che il motore dà alle scelte che compone da solo, e che il gioco gli ripassa. Gli id delle scelte scritte dall'autore restano i suoi.
+
+- `strada:magazzini` → `route:magazzini`
+- `prendi:leva` → `take:leva`; `lascia:olio` → `drop:olio`; `combina:accendi` → `combine:accendi`
+- `chiedi:zeno:grimani` → `ask:zeno:grimani`
+- `deduci:armi` → `deduce:armi`; `ripensa:matteo_fedele` → `rethink:matteo_fedele`, e poi `ripensa:lascia`, `ripensa:tieni` → `rethink:letGo`, `rethink:keep`
+- `riprova` → `retry`
+- Nel *Quasi*: `quasi:tutto`, `quasi:meta`, `quasi:lascia` → `almost:all`, `almost:half`, `almost:giveUp`; in difesa `quasi:ferita`, `quasi:perdi` → `almost:graze`, `almost:loseGround`.
+- Senza posto: `posto:lascia:olio` → `slot:drop:olio`, `posto:dai:lucia:olio` → `slot:give:lucia:olio`, `posto:no` → `slot:none`.
+- Nel confronto: `debole:data` → `weak:data`, `difesa:muoversi` → `defend:muoversi`, `fine:parla` → `end:parla`, `parlare` → `talk`, `andarsene` → `leave`, `subisci` → `takeHit`.
+- Con un compagno: `@aiuto:lucia` → `@help:lucia` (ti aiuta), `@fa:lucia` → `@by:lucia` (lo fa lei).
+
+## Le parole più pesanti
+
+Le altre righe sono traduzioni piane. Queste no: scelgono come un programmatore, o un'intelligenza artificiale, legge il motore in inglese.
+
+- **Il motore pronto e la partita: `Engine` e `Game`.** In italiano sono `Gioco` (quello che `prepara` restituisce, la storia pronta da giocare) e `Partita`. Ma nei nostri documenti «il gioco» è ormai il videogioco costruito sopra, e `Game` per la partita è l'inglese di tutti i giorni («a new game», «save the game»). Così si legge `view(engine, game)`, `act(engine, game, choice)`. L'alternativa è `Game` e `Playthrough`, più lunga e meno comune.
+- **Le due funzioni: `view` e `act`.** Corte e piane: «guarda» e «agisci».
+- **Il quadro: `frame`.** La cornice in cui stanno le quattro domande. Le alternative sono `panel`, che dice dove sta e non che cos'è, e `preview`, che fa pensare a un'anteprima facoltativa. Le quattro sezioni: `can` («Puoi?»), `odds` («Ci riesci?»: le probabilità), `cost` («Quanto ti costa?»), `outcomes` («Che cosa cambia dopo?»). Per «Ci riesci?» non va `success`, che nei dati è già l'esito della prova riuscita.
+- **Lo stato, la memoria, il sospeso: `status`, `memory`, `pending`.** `state` è già lo stato del mondo, nei dati; `status` è la situazione del personaggio, detta a parole.
+- **«Lascia perdere» nel *Quasi*: `giveUp`.** `letGo` è già la convinzione che lasci andare.
+- **I controlli: `audit`.** `check` è la prova; `audit` è il controllo di tutti i dati prima di giocare.
