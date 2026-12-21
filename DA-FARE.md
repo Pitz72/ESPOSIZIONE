@@ -64,14 +64,14 @@ I PDF si rifanno da PowerShell, nella cartella `typst/`, con `.\build.ps1`. Serv
 
 ## 1. Subito: il motore di un videogioco
 
-Il 21 dicembre Simone ha fissato che cosa deve essere ESPOSIZIONE: il motore narrativo di un videogioco, con cui si fanno interactive fiction, avventure grafiche e giochi di ruolo narrativi, con la grafica, gli effetti, la musica e le voci; e un'intelligenza artificiale che legge il motore per farci un gioco lo deve capire da sola. Lo stesso giorno sono arrivati `AGENTS.md`, la memoria nella vista e l'interfaccia in inglese. Il resto si fa a pezzi, un gruppo di correzioni alla volta, in quest'ordine:
+Il 21 dicembre Simone ha fissato che cosa deve essere ESPOSIZIONE: il motore narrativo di un videogioco, con cui si fanno interactive fiction, avventure grafiche e giochi di ruolo narrativi, con la grafica, gli effetti, la musica e le voci; e un'intelligenza artificiale che legge il motore per farci un gioco lo deve capire da sola. Lo stesso giorno sono arrivati `AGENTS.md`, la memoria nella vista e l'interfaccia in inglese. Il 21 e il 22 dicembre sono stati fatti i primi due punti del programma, gli eventi con i loro dati e i testi con una chiave; poi ci si è fermati qui. **Si riparte dal punto 1.** Il resto si fa a pezzi, un gruppo di correzioni alla volta, in quest'ordine:
 
 1. **La documentazione dell'interfaccia** (era il secondo punto della 3.1): i tipi della vista, della memoria, del quadro e degli eventi, commentati, e tutte le azioni da passare ad `act`, con i nomi inglesi del glossario.
 2. **Le correzioni del registro di Gemini** (`prova-esterna/gemini/REGISTRO.md`, sul ramo `prova-gemini`). Le descrizioni dello schema rimaste ai valori italiani, e il tipo `Grado` senza la sua spiegazione (voce 1). Le parole riservate che il motore legge dentro i campi liberi: «qui», «piccola», «ingombrante», «luce», «buio», «agguato», «sorvegliato», «maestro:» (voce 2); vanno dichiarate nei dati, o almeno nel glossario. Una guida pratica ai due file JSON, con una scena commentata (voce 3). Gli effetti d'ingresso della scena iniziale, che `newGame` non esegue (voce 6). Nel librogame, «lo scopri» anche per un'avversaria e le condizioni ripetute due volte (voce 11). La scheda di partenza per il confronto finale (§42), che oggi un gioco si procura con una seconda `newGame` (voce 9).
 3. ***Il registro della Santa Rita* in inglese.** Il motore è pronto, le parole no: sono 725 testi, circa settemila parole, più quelle che la demo recita per conto suo in `demo/sr/messa-in-scena.js`, che non hanno ancora una chiave. Serve anche a provare le frasi inglesi del motore, che finora ha letto soltanto un test. Chi traduce, e quando, lo decide Simone (§2).
 4. **Una seconda prova esterna, su un gioco grafico**, quando il punto 1 è fatto: con le regole di `AGENTS.md` e la documentazione dell'interfaccia, chi arriva da fuori non deve più aver bisogno di leggere la partita né le frasi.
 
-Resta a Simone l'approvazione delle parole nuove dei dialoghi e delle bugie (§2). Le parole della mappa e delle routine le ha approvate il 16 dicembre: strada, scena d'ingresso, uscite, «routine», «qui», «chi c'è». La lettura frase per frase del documento (§3) conviene farla quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
+Resta a Simone l'approvazione delle parole nuove dei dialoghi e delle bugie (§2). Le parole della mappa e delle routine le ha approvate il 16 dicembre: strada, scena d'ingresso, uscite, «routine», «qui», «chi c'è». Le criticità medie del §3 conviene chiuderle prima della seconda prova esterna: chi arriva da fuori le incontrerebbe tutte. La lettura frase per frase del documento (§3) si fa quando la 3.1 è finita, prima del manuale: la 3.1 ne cambierà ancora dei pezzi.
 
 ---
 
@@ -86,25 +86,39 @@ Resta a Simone l'approvazione delle parole nuove dei dialoghi e delle bugie (§2
 
 ---
 
-## 3. Piccole cose da sistemare
+## 3. Le criticità rimaste
 
-Dalla revisione del 21 dicembre, ancora aperte:
+La revisione del 21 dicembre ha diviso i difetti in quattro gruppi. Le gravissime e le gravi sono corrette. Restano le medie e le lievi, più quelle notate il 22 dicembre lavorando ai testi. Nessuna ferma il programma del §1.
+
+### Medie: chi gioca, o chi costruisce un gioco, se ne può accorgere
 
 - **Legami scritti e non realizzati** (§29–33). Chi ha rancore 2 o più ti aiuta lo stesso, se ti deve un favore; l'affetto non perdona; chi ha paura di te non parte più scoperto; una minaccia riuscita in un confronto non lascia rancore; la fatica del protagonista pesa anche sulla prova fatta dal compagno. O si realizzano, o escono dal documento.
 - **`canDie: false` non fa niente**: si muore lo stesso, e il racconto per ragazzi (§51) ci conta. Va insieme alla modalità racconto (§4).
 - **Scelte che danno solo un legame o una tappa di un filo** si ripetono all'infinito: un complimento da +1 fiducia, e il filo di Matteo che arriva a «5 su 4».
 - **Nei confronti** una via può essere chiusa nel quadro (`can.open` falso) e restare disponibile: di notte, senza luce, il registro si mostra a Bressan lo stesso.
 - **La resistenza allo stremo non è annunciata** (§34), e nemmeno il rischio di un imprevisto (§37.2).
-- **`closedBy: "strength"`** esce anche quando manca una luce, o qualcuno che si fidi di te.
-- **Il criterio 3 delle simulazioni** (§54.2) è scritto in un modo e misurato in un altro, più giusto: va riscritto.
 - **La Traccia può salire di due tacche in una prova** quando la complicazione ne aggiunge una, contro il §28.6.
 - **Alla vista mancano** i fili, le misure, le preparazioni attive, e le cose che porta un compagno.
 - **Il motore non si installa come pacchetto**: Node non legge TypeScript dentro `node_modules`, e chi vuole usarlo deve impacchettarlo da sé. Serve una versione già compilata.
+- **L'app e il terminale hanno le loro parole soltanto in italiano.** Con `--lingua en` il terminale scrive «La Santa Rita salpa: 0 of 8» accanto a «Traccia qui». Va sistemato insieme alla Santa Rita in inglese (§1, punto 3).
+
+### Lievi
+
+- **`closedBy: "strength"`** esce anche quando manca una luce, o qualcuno che si fidi di te.
+- **Una prova con un compagno, quando è chiusa, non dice perché**: nelle varianti (`@help:`, `@by:`) c'è `requiresText` ma manca `closedBy`.
+- **Il criterio 3 delle simulazioni** (§54.2) è scritto in un modo e misurato in un altro, più giusto: va riscritto.
 - **Il pulsante per riaprire un salvataggio messo da parte** non c'è, né nell'app né nella demo.
-
-E da prima:
-
 - **I ricordi nel quadro provano sempre l'esito su una copia.** In `src/motore.ts` la tabella `TOCCA`, che dice quali condizioni ogni effetto può cambiare, ha ancora le chiavi italiane dei dati di prima del 21 dicembre («notizia», «convinzione»…), e quindi non riconosce più gli effetti che non siano fatti o Traccia: per quelli il motore, per prudenza, prova l'esito su una copia della partita. Il risultato è giusto, ma il quadro costa più del necessario. Va riscritta con le chiavi inglesi (`clue`, `belief`…), con la prova d'identità.
+- **Cambiare i nomi delle fasce in `phrases` non basta**: le frasi intere che li contengono (`rolled`, `outcome`, `compared`, `enduranceRolled`) usano i nomi del loro file, e un gioco deve riscriverle una per una, come fa la demo.
+- **Il nome di una ferita e l'origine di un tratto** restano nella lingua in cui sono nati, se si cambia lingua a metà partita (§48.5).
+- **Il controllo dei tipi non guarda `src/cli.ts` né i test**: un nome tolto dal motore lì si scopre soltanto lanciandoli.
+- **L'app prende tre caratteri da Google Fonts**: senza rete si legge con altri caratteri. La si dà a chi prova come un solo file, e i caratteri dovrebbero starci dentro.
+
+### Da guardare e da rileggere
+
+- **Un confronto nella demo**, dopo il passaggio alla prima persona: a schermo non è ancora stato guardato. Con lui le altre cose mai viste elencate nel [README della demo](demo/README.md).
+- **I due PDF** rifatti il 22 dicembre, il §48.5 in particolare.
+- **Le frasi inglesi del motore** dentro una storia inglese vera.
 - **La lingua del documento di design.** Il 29 ottobre sono stati riscritti i passaggi confusi, non tutte le 32.000 parole. Manca una lettura frase per frase, con `archivio/LINGUA-DEL-MANUALE.md` accanto. Conviene farla prima del manuale.
 
 ---
