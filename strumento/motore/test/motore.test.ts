@@ -1095,6 +1095,33 @@ test("le domande e le bugie sul librogame (§31, §48.1)", () => {
   assert.ok(md.includes("*Segna: la bugia: il nostromo crede che ti manda Grimani; poi guarda se il nostromo scopre la bugia.*"));
 });
 
+test("il librogame non dipende dagli id: con i momenti, il buio e le etichette rinominati esce uguale", () => {
+  // Un'altra ambientazione può chiamare come vuole i suoi momenti (§12.2): gli id non si leggono mai nel libro.
+  const coppie = { alba: "primo", giorno: "secondo", sera: "terzo", notte: "quarto", buio: "oscurita", sorvegliato: "osservato" };
+  const rinomina = <T>(x: T): T => JSON.parse(Object.entries(coppie).reduce((t, [da, a]) => t.replaceAll(`"${da}"`, `"${a}"`), JSON.stringify(x)));
+  const a2 = rinomina(amb);
+  const s2 = rinomina(storia);
+  assert.deepEqual(a2.periods.map((m) => m.id), ["primo", "secondo", "terzo", "quarto"]);
+  assert.equal(controlla(a2, s2).length, 0, "il clone è in regola come la Santa Rita");
+  assert.ok(libro(a2, s2) === libro(amb, storia), "il libro del clone è identico");
+});
+
+test("il librogame di un'altra storia non porta con sé le parole della Santa Rita", () => {
+  // Tolte dai dati le parole del porto, nel libro non può restarne nessuna: se ce n'è una, la scrive il generatore.
+  const parole: Array<[RegExp, string]> = [[/Santa Rita/g, "Brina"], [/Grimani/g, "Ferri"], [/porto/gi, "base"], [/sono in tanti a guardare/g, "ci sono occhi dappertutto"]];
+  const cambia = <T>(x: T): T => JSON.parse(parole.reduce((t, [re, a]) => t.replace(re, a), JSON.stringify(x)));
+  const a2 = cambia(amb);
+  const s2 = cambia(storia);
+  const md = libro(a2, s2);
+  for (const [re] of parole) assert.doesNotMatch(md, new RegExp(re.source, "i"));
+  assert.ok(md.includes("*Qui ci sono occhi dappertutto.*"), "il paragrafo dice l'aggravante con le parole dell'ambientazione");
+  assert.ok(md.includes("se il paragrafo dice «ci sono occhi dappertutto»"));
+  assert.ok(md.includes("per esempio «Puoi chiedere di Matteo»"), "l'esempio di argomento viene dalla storia");
+  // Il travestimento si perde solo dove una preparazione vale finché porti una cosa.
+  assert.ok(md.includes("perdi il travestimento"));
+  assert.ok(!libro({ ...a2, preparations: a2.preparations.filter((x) => x.duration !== "item") }, s2).includes("perdi il travestimento"));
+});
+
 test("i controlli delle domande e delle bugie: rimandi esistenti", () => {
   assert.equal(controlla(amb, storia).length, 0, "la Santa Rita è in regola");
   const s2: Storia = structuredClone(storia);

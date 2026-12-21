@@ -291,6 +291,24 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     for (const id of mo.properties) if (!(lu.suspends ?? []).some((s) => s.property === id && (!s.period || s.period === m))) ids.add(id);
     return [...ids];
   };
+  /** Se una proprietà può esserci in un luogo: in qualche momento, o portata da uno stato del luogo o del mondo. */
+  const puoEsserci = (l: string, id: string): boolean => {
+    const lu = luogo(l);
+    if (amb.periods.some((m) => proprietaIn(l, m.id).includes(id))) return true;
+    if ((lu.states ?? []).some((st) => st.add?.includes(id))) return true;
+    return (storia.states ?? []).some((st) => (!st.where || st.where.places?.includes(l) || (st.where.outdoors && lu.outdoors)) && st.values.some((v) => v.id !== st.initial && v.add?.includes(id)));
+  };
+  /** Chi annulla una proprietà, detto in testa alla frase: «con una luce accesa», «se hai il tratto OCCHI DI GATTO,». */
+  const annullaCon = (c: Condizione): string => ("itemProperty" in c ? (c.itemProperty === "luce" ? "con una luce accesa" : `con una cosa ${c.itemProperty}`) : `se ${frase(c)},`);
+  /**
+   * Il nome di una proprietà con il suo articolo, preso da come l'autore la scrive nella frase che la
+   * annulla («il buio non conta: …» → «il buio»); se la frase non comincia così, il nome fra caporali.
+   */
+  const proprietaInFrase = (pa: (typeof amb.properties)[number]): string => {
+    const nome = pa.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = new RegExp(`^(?:(?:il|lo|la|i|gli|le) |l')${nome}`, "i").exec(pa.cancelledBy?.text ?? "");
+    return m ? m[0].replace(/^./, (x) => x.toLowerCase()) : `«${pa.name}»`;
+  };
   /** Il costo di partenza: capacità e ambiente, per momento. */
   const costoDi = (capId: string, l: string, m: string, righe: number) => {
     const c = cap(capId);
@@ -369,9 +387,10 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     for (const s of v.shifts ?? []) out.push(`${s.steps < 0 ? "−2" : "+2"} alla soglia se ${frase(s.if)}`);
     for (const t of amb.traits) for (const s of t.shifts ?? []) if (s.kinds?.some((x) => generi.includes(x)) || s.skills?.includes(capId)) if (!s.if || !("place" in s.if) || [s.if.place].flat().includes(l)) out.push(`${s.steps < 0 ? "−2" : "+2"} alla soglia se hai il tratto ${t.name.toUpperCase()}`);
     for (const st of amb.moods) for (const s of st.shifts ?? []) if (s.kinds?.some((x) => generi.includes(x)) || s.skills?.includes(capId)) out.push(`${s.steps < 0 ? "−2" : "+2"} alla soglia se sei ${st.name.toLowerCase()}`);
-    if (proprietaIn(l, "notte").includes("buio") || luogo(l).properties.includes("buio")) {
-      const buio = amb.properties.find((x) => x.id === "buio");
-      if (buio?.shifts?.some((s) => s.kinds?.some((x) => generi.includes(x)))) out.push("con una luce accesa ignora il buio");
+    // Le proprietà che una condizione annulla, come il buio con una luce accesa: se qui possono esserci e toccano questa prova.
+    for (const pa of amb.properties) {
+      if (!pa.cancelledBy || !puoEsserci(l, pa.id)) continue;
+      if (pa.shifts?.some((s) => s.kinds?.some((x) => generi.includes(x)) || s.skills?.includes(capId))) out.push(`${annullaCon(pa.cancelledBy.if)} ignora ${proprietaInFrase(pa)}`);
     }
     for (const o of storia.items) if (o.tool && (o.tool.skills?.includes(capId) || o.tool.kinds?.some((x) => generi.includes(x)))) out.push(`+1 al tiro se hai ${o.name.toLowerCase()}`);
     if (pr?.person) {
@@ -422,7 +441,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p();
   p(`**Ritentare.** Se non sei riuscito al coperto o in vista, o se hai lasciato perdere, puoi tornare al paragrafo della prova e ritentare, ma prima segni un'ora. Le prove segnate «una volta sola» non si ritentano.`);
   p();
-  p(`**Il taccuino.** Quando un paragrafo ti dice di segnare una voce del taccuino, scrivi il suo numero nel taccuino della scheda e leggila fra «Le voci del taccuino», in fondo al libro: è una cosa che hai sentito dire. Leggi soltanto le voci che segni. Se un paragrafo te la fa verificare, scrivi una V accanto al numero. Alcune voci ti dicono di cancellarne un'altra: vuol dire che quella non era vera. Non tutto quello che si sente dire al porto è vero.`);
+  p(`**Il taccuino.** Quando un paragrafo ti dice di segnare una voce del taccuino, scrivi il suo numero nel taccuino della scheda e leggila fra «Le voci del taccuino», in fondo al libro: è una cosa che hai sentito dire. Leggi soltanto le voci che segni. Se un paragrafo te la fa verificare, scrivi una V accanto al numero. Alcune voci ti dicono di cancellarne un'altra: vuol dire che quella non era vera. Non tutto quello che si sente dire è vero.`);
   p();
   p(`**Le convinzioni.** Sulla scheda ci sono le cose che credi. Alcune scelte sono chiuse finché ci credi. In un luogo tranquillo, se hai segnato una voce che mette in dubbio una convinzione, puoi ripensarci: segna un'ora, e decidi se lasciarla andare o tenerla.`);
   p();
@@ -459,7 +478,9 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   }
   const parlanti = storia.people.filter((x) => x.answers?.length);
   if (parlanti.length && storia.topics?.length) {
-    p(`**Le domande.** Alcune persone rispondono alle tue domande: ${parlanti.map((x) => personaInFrase(x.id)).join(", ").replace(/, ([^,]*)$/, " e $1")}. Molte voci del taccuino finiscono con un argomento, per esempio «Puoi chiedere di Grimani»: se hai segnato una voce con quell'argomento, puoi chiederne a quelle persone nei paragrafi in cui ci sono, tranne a chi l'argomento riguarda. Una domanda non costa tempo. Cerca la persona fra «Le risposte», in fondo al libro, e leggi la risposta su quell'argomento: quella piena, se si fida di te quanto dice, altrimenti l'altra; se di quell'argomento non sa niente, leggi che cosa dice quando non sa. Se per un argomento ci sono più risposte, vale la prima che fa per te. Fai un segno accanto alla risposta che hai letto: non te la ridice, ma se poi si fida di più puoi tornare a chiedere.`);
+    // L'esempio è il primo argomento, nell'ordine dell'autore, con cui finisce almeno una voce.
+    const esempio = storia.topics.find((a) => storia.clues.some((k) => k.topic === a.id));
+    p(`**Le domande.** Alcune persone rispondono alle tue domande: ${parlanti.map((x) => personaInFrase(x.id)).join(", ").replace(/, ([^,]*)$/, " e $1")}. Molte voci del taccuino finiscono con un argomento${esempio ? `, per esempio «Puoi chiedere ${esempio.text}»` : ""}: se hai segnato una voce con quell'argomento, puoi chiederne a quelle persone nei paragrafi in cui ci sono, tranne a chi l'argomento riguarda. Una domanda non costa tempo. Cerca la persona fra «Le risposte», in fondo al libro, e leggi la risposta su quell'argomento: quella piena, se si fida di te quanto dice, altrimenti l'altra; se di quell'argomento non sa niente, leggi che cosa dice quando non sa. Se per un argomento ci sono più risposte, vale la prima che fa per te. Fai un segno accanto alla risposta che hai letto: non te la ridice, ma se poi si fida di più puoi tornare a chiedere.`);
     p();
   }
   if (storia.lies?.length) {
@@ -593,7 +614,8 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p(`| **In pieno** | ottieni, e qualcosa in più | + una tacca di Traccia | + una tacca di Traccia e il prezzo |`);
   p(`| **Riesci** | ottieni | + una tacca di Traccia | + una tacca di Traccia e il prezzo |`);
   p(`| **Quasi** | tutto (+1 Traccia e il prezzo) · la metà · lasci perdere (la voce) | tutto (+1 Traccia e il prezzo) · la metà (+1 Traccia) · lasci perdere (la voce, +1 Traccia) | tutto (+1 Traccia e il rovescio) · la metà (+1 Traccia e il prezzo) · lasci perdere (la voce, +1 Traccia) |`);
-  p(`| **Non riesci** | segni la voce del taccuino | + una tacca di Traccia e un imprevisto del luogo | + una tacca di Traccia, sale il logorio del suo ambito, perdi il travestimento, vai al paragrafo del rovescio |`);
+  // Il travestimento (§28.5) è la cosa di una preparazione che vale finché la porti: senza, non c'è niente da perdere.
+  p(`| **Non riesci** | segni la voce del taccuino | + una tacca di Traccia e un imprevisto del luogo | + una tacca di Traccia, sale il logorio del suo ambito,${amb.preparations.some((x) => x.duration === "item") ? " perdi il travestimento," : ""} vai al paragrafo del rovescio |`);
   p();
   p(`Il **prezzo** si paga riuscendo allo scoperto, o prendendo tutto nel Quasi. Se il paragrafo non lo dice, è la voce «prezzo» degli imprevisti del luogo. La Traccia non sale mai più di una tacca per prova.`);
   p();
@@ -624,7 +646,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p();
   for (const ag of amb.aggravators) {
     const q = ag.when;
-    const quando = "traceHere" in q ? `la Traccia del luogo in cui sei è almeno ${q.traceHere}` : "strainOnDomain" in q ? "un logorio che tocca l'ambito della capacità è almeno al secondo stadio" : "sceneTag" in q ? "il paragrafo dice «sono in tanti a guardare»" : "itemProperty" in q ? `porti ${storia.items.filter((o) => o.properties?.includes(q.itemProperty)).map((o) => o.name.replace(/^./, (x) => x.toLowerCase())).join(" o ")}` : frase(q);
+    const quando = "traceHere" in q ? `la Traccia del luogo in cui sei è almeno ${q.traceHere}` : "strainOnDomain" in q ? "un logorio che tocca l'ambito della capacità è almeno al secondo stadio" : "sceneTag" in q ? `il paragrafo dice «${ag.text}»` : "itemProperty" in q ? `porti ${storia.items.filter((o) => o.properties?.includes(q.itemProperty)).map((o) => o.name.replace(/^./, (x) => x.toLowerCase())).join(" o ")}` : frase(q);
     p(`- *${ag.text}*: se ${quando}.`);
   }
   p();
@@ -680,7 +702,9 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     const lu = luogo(s.place);
     p(`### ${numero.get(s.id)}`);
     p();
-    p(`*${lu.name}.*${s.tags?.includes("sorvegliato") ? " *Qui sono in tanti a guardare.*" : ""}`);
+    // Le aggravanti che dipendono da un'etichetta della scena le dice il paragrafo: «Qui sono in tanti a guardare».
+    const dette = amb.aggravators.flatMap((ag) => ("sceneTag" in ag.when && s.tags?.includes(ag.when.sceneTag) ? [/^qui /i.test(ag.text) ? maiuscola(ag.text) : `Qui ${ag.text}`] : []));
+    p(`*${lu.name}.*${dette.map((d) => ` *${d}.*`).join("")}`);
     p();
     p(testo(s.text));
     if (s.onEnter?.length) {
@@ -723,7 +747,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
         const sog = perMomento(amb.periods.map((m) => ({ m: m.id, v: String(sogliaDi(pd.skill, pd.threshold, s.place, m.id)) })));
         p(`- **Punto debole: ${pd.text}**${pd.requires ? ` *(solo se ${frase(pd.requires)})*` : ""}. ${cap(pd.skill).name}, soglia ${sog}, costo di partenza ${cost(pd.skill)}. Se riesci, lo scopri di ${pd.grades === 1 ? "un grado" : "due gradi"}.`);
       }
-      if (conf.talk) p(`- **Parlare, una volta sola: ${conf.talk.text}**${conf.talk.requires ? ` *(solo se ${frase(conf.talk.requires)})*` : ""}. ${cap(conf.talk.skill).name}, soglia ${sogliaDi(conf.talk.skill, conf.talk.threshold, s.place, "giorno")}, costo di partenza ${cost(conf.talk.skill)}. Se riesci, vai al ${n(conf.talk.success.goTo)}.${segna(conf.talk.success.effects)} Se non riesci, reagisce.`);
+      if (conf.talk) p(`- **Parlare, una volta sola: ${conf.talk.text}**${conf.talk.requires ? ` *(solo se ${frase(conf.talk.requires)})*` : ""}. ${cap(conf.talk.skill).name}, soglia ${perMomento(amb.periods.map((m) => ({ m: m.id, v: String(sogliaDi(conf.talk!.skill, conf.talk!.threshold, s.place, m.id)) })))}, costo di partenza ${cost(conf.talk.skill)}. Se riesci, vai al ${n(conf.talk.success.goTo)}.${segna(conf.talk.success.effects)} Se non riesci, reagisce.`);
       p(`- *Ripiego, non si tira:* ${conf.leave.text}.${segna(conf.leave.effects)} Vai al ${n(conf.leave.goTo)}.`);
       p(`- **Finestra** (quando è allo scoperto, senza tirare): ${conf.endings.map((f) => `${senzaRitorno(f.noReturn)}${f.text}${segna(f.effects)} → ${n(f.goTo)}`).join(" · ")}.`);
     }
