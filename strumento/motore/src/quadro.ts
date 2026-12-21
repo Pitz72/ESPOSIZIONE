@@ -4,39 +4,39 @@
  * restituiscono le sezioni segnate. Il motore (motore.ts) sceglie le righe.
  */
 
-import type { Grado } from "./tipi.ts";
-import { fascePercento, fasce, type Fasce } from "./dadi.ts";
+import type { Grade } from "./tipi.ts";
+import { bandsPercent, bands, type Bands } from "./dadi.ts";
 
 // ---------------------------------------------------------------------------
 // Quanto ti costa (§19)
 // ---------------------------------------------------------------------------
 
-export type TipoRiga = "partenza" | "ambiente" | "scena" | "aggravante" | "preparazione";
+export type CostLineKind = "base" | "environment" | "scene" | "aggravator" | "preparation";
 
-export interface Riga {
-  tipo: TipoRiga;
-  testo: string;
-  valore: number;
-  conta: boolean;
-  nota?: string;
+export interface CostLine {
+  kind: CostLineKind;
+  text: string;
+  value: number;
+  counts: boolean;
+  note?: string;
 }
 
-export interface Composizione {
-  righe: Riga[];
-  somma: number;
-  fondo: Grado;
-  grado: Grado;
+export interface Cost {
+  lines: CostLine[];
+  total: number;
+  floor: Grade;
+  grade: Grade;
   /** Una nota per tutta la sezione (per esempio quando il Fondo è 2). */
-  nota?: string;
+  note?: string;
 }
 
-export const NOMI_GRADO = ["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"] as const;
-export const NOMI_GRADO_MINUSCOLI = ["al coperto", "in vista", "allo scoperto"] as const;
+export const GRADE_NAMES = ["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"] as const;
+export const GRADE_NAMES_LOWER = ["al coperto", "in vista", "allo scoperto"] as const;
 
-export function tieni(somma: number, fondo: Grado): Grado {
+export function gradeOf(somma: number, fondo: Grade): Grade {
   if (somma < fondo) return fondo;
   if (somma > 2) return 2;
-  return somma as Grado;
+  return somma as Grade;
 }
 
 function altreDue(n: number): string {
@@ -44,8 +44,8 @@ function altreDue(n: number): string {
 }
 
 /** Il grado più basso di un'azione, detto in una frase che regge anche con «al coperto». */
-function piuInBasso(fondo: Grado): string {
-  return fondo === 0 ? "il grado più basso è al coperto" : `il grado più basso di questa azione è ${NOMI_GRADO_MINUSCOLI[fondo]}`;
+function piuInBasso(fondo: Grade): string {
+  return fondo === 0 ? "il grado più basso è al coperto" : `il grado più basso di questa azione è ${GRADE_NAMES_LOWER[fondo]}`;
 }
 
 /**
@@ -57,17 +57,17 @@ function piuInBasso(fondo: Grado): string {
  * zero non si scrivono, tranne la partenza. Garanzia: togliendo insieme tutte le
  * righe segnate, il grado non cambia (vedi i test).
  */
-export function componi(partenza: { testo: string; valore: number }, altre: Array<{ tipo: TipoRiga; testo: string; valore: number }>, fondo: Grado): Composizione {
-  const righe: Riga[] = [{ tipo: "partenza", testo: partenza.testo, valore: partenza.valore, conta: true }];
-  const fuori = new Set<Riga>();
+export function composeCost(partenza: { testo: string; valore: number }, altre: Array<{ tipo: CostLineKind; testo: string; valore: number }>, fondo: Grade): Cost {
+  const righe: CostLine[] = [{ kind: "base", text: partenza.testo, value: partenza.valore, counts: true }];
+  const fuori = new Set<CostLine>();
   let ambiente = 0;
   for (const r of altre) {
     if (r.valore === 0) continue;
-    const riga: Riga = { ...r, conta: true };
-    if (r.tipo === "ambiente") {
+    const riga: CostLine = { kind: r.tipo, text: r.testo, value: r.valore, counts: true };
+    if (r.tipo === "environment") {
       if (Math.abs(ambiente + r.valore) > 2) {
-        riga.conta = false;
-        riga.nota = "non conta: l'ambiente conta al massimo 2";
+        riga.counts = false;
+        riga.note = "non conta: l'ambiente conta al massimo 2";
         fuori.add(riga);
       } else ambiente += r.valore;
     }
@@ -75,33 +75,33 @@ export function componi(partenza: { testo: string; valore: number }, altre: Arra
   }
 
   const dentro = righe.filter((r) => !fuori.has(r));
-  const somma = dentro.reduce((s, r) => s + r.valore, 0);
-  const grado = tieni(somma, fondo);
-  const preparazioni = dentro.filter((r) => r.tipo === "preparazione");
+  const somma = dentro.reduce((s, r) => s + r.value, 0);
+  const grado = gradeOf(somma, fondo);
+  const preparazioni = dentro.filter((r) => r.kind === "preparation");
 
-  const spegni = (r: Riga, nota: string) => {
-    r.conta = false;
-    r.nota = nota;
+  const spegni = (r: CostLine, nota: string) => {
+    r.counts = false;
+    r.note = nota;
   };
 
   if (fondo === 2) {
     for (const r of preparazioni) spegni(r, "non serve: questa azione costa sempre il massimo");
-    return { righe, somma, fondo, grado, nota: "questa azione costa sempre il massimo" };
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: "questa azione costa sempre il massimo" };
   }
 
   if (somma >= 2) {
     // Al tetto: nessuna preparazione basta a scendere.
     const mancano = somma - 1;
     for (const r of preparazioni) spegni(r, `non basta: ${altreDue(mancano)}`);
-    return { righe, somma, fondo, grado, nota: somma > 2 ? "più su di allo scoperto non si va" : undefined };
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: somma > 2 ? "più su di allo scoperto non si va" : undefined };
   }
   if (somma < fondo) {
     // Sotto il Fondo: le ultime preparazioni, tante quanti i punti di troppo, non servono.
     const sotto = fondo - somma;
     for (const r of preparazioni.slice(Math.max(0, preparazioni.length - sotto))) spegni(r, `non serve: ${fondo === 0 ? "sei già al coperto" : piuInBasso(fondo)}`);
-    return { righe, somma, fondo, grado, nota: piuInBasso(fondo) };
+    return { lines: righe, total: somma, floor: fondo, grade: grado, note: piuInBasso(fondo) };
   }
-  return { righe, somma, fondo, grado };
+  return { lines: righe, total: somma, floor: fondo, grade: grado };
 }
 
 // ---------------------------------------------------------------------------
@@ -109,46 +109,46 @@ export function componi(partenza: { testo: string; valore: number }, altre: Arra
 // ---------------------------------------------------------------------------
 
 /** Da quale parte della scheda, o del mondo, viene una riga della riuscita. */
-export type Parte = "catalogo" | "tratto" | "notizia" | "proprieta" | "legame" | "stato d'animo" | "scena" | "capacità" | "cosa" | "aiuto" | "ferita" | "logorio";
+export type LineSource = "catalog" | "trait" | "clue" | "property" | "bond" | "mood" | "scene" | "skill" | "item" | "help" | "wound" | "strain";
 
-export interface RigaRiuscita {
-  tipo: "soglia" | "scatto" | "livello" | "spinta" | "penalita" | "nota";
-  testo: string;
-  valore: number;
+export interface OddsLine {
+  kind: "threshold" | "step" | "level" | "boost" | "penalty" | "note";
+  text: string;
+  value: number;
   /**
    * Il numero da scrivere accanto alla riga. La soglia e i suoi scatti scrivono la
    * soglia che ne risulta («8», poi «→ 10»); il livello, gli attrezzi, gli aiuti e le
    * penalità scrivono quanto aggiungono al tiro («+1», «−1»). Così nella stessa
    * sezione un «+» vuol dire sempre «ti aiuta».
    */
-  mostra: string;
-  parte?: Parte;
-  conta: boolean;
-  nota?: string;
+  shown: string;
+  source?: LineSource;
+  counts: boolean;
+  note?: string;
 }
 
-export interface Riuscita {
-  righe: RigaRiuscita[];
-  sogliaBase: number;
-  soglia: number;
+export interface Odds {
+  lines: OddsLine[];
+  baseThreshold: number;
+  threshold: number;
   /** Livello + attrezzi e aiuti − penalità. */
   bonus: number;
   /** Quanto devono fare i dadi (§18.3). */
-  dadi: number;
+  diceNeeded: number;
   /** Le fasce in trentaseiesimi e in percentuale. */
-  esatte: Fasce;
-  fasce: Fasce;
+  exact: Bands;
+  bands: Bands;
   /** In pieno più Riesci, in percentuale. */
-  probabilita: number;
+  chance: number;
   /** La soglia è scesa sotto Facile: non si tira (§18.1). */
-  nonSiTira: boolean;
+  noRoll: boolean;
   /** La soglia è salita sopra Estrema: la via è chiusa (§17). */
-  troppoDifficile: boolean;
+  tooHard: boolean;
 }
 
 export interface Ragione {
   testo: string;
-  parte: Parte;
+  parte: LineSource;
 }
 
 /**
@@ -156,26 +156,26 @@ export interface Ragione {
  * in su: le altre ragioni restano nel quadro, segnate. Attrezzi e aiuti valgono al
  * massimo +2, le penalità al massimo −3.
  */
-export function riuscita(
+export function computeOdds(
   base: { testo: string; soglia: number },
   giu: Ragione[],
   su: Ragione[],
   livello: { testo: string; valore: number },
   spinte: Ragione[],
   penalita: Ragione[],
-): Riuscita {
+): Odds {
   const segno = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "+0");
-  const righe: RigaRiuscita[] = [{ tipo: "soglia", testo: base.testo, valore: base.soglia, mostra: String(base.soglia), parte: "catalogo", conta: true }];
+  const righe: OddsLine[] = [{ kind: "threshold", text: base.testo, value: base.soglia, shown: String(base.soglia), source: "catalog", counts: true }];
   let corrente = base.soglia;
   const scatto = (r: Ragione, i: number, verso: -1 | 1) => {
     if (i === 0) corrente += 2 * verso;
-    righe.push({ tipo: "scatto", testo: r.testo, valore: 2 * verso, mostra: i === 0 ? `→ ${corrente}` : "", parte: r.parte, conta: i === 0, nota: i === 0 ? (verso > 0 ? "uno scatto più difficile" : "uno scatto più facile") : "non conta: basta uno scatto" });
+    righe.push({ kind: "step", text: r.testo, value: 2 * verso, shown: i === 0 ? `→ ${corrente}` : "", source: r.parte, counts: i === 0, note: i === 0 ? (verso > 0 ? "uno scatto più difficile" : "uno scatto più facile") : "non conta: basta uno scatto" });
   };
   giu.forEach((r, i) => scatto(r, i, -1));
   su.forEach((r, i) => scatto(r, i, 1));
-  righe.push({ tipo: "livello", testo: livello.testo, valore: livello.valore, mostra: segno(livello.valore), parte: "capacità", conta: true });
-  spinte.forEach((r, i) => righe.push({ tipo: "spinta", testo: r.testo, valore: 1, mostra: "+1", parte: r.parte, conta: i < 2, nota: i < 2 ? undefined : "non conta: attrezzi e aiuti valgono al massimo +2" }));
-  penalita.forEach((r, i) => righe.push({ tipo: "penalita", testo: r.testo, valore: -1, mostra: "−1", parte: r.parte, conta: i < 3, nota: i < 3 ? undefined : "non conta: le penalità arrivano al massimo a −3" }));
+  righe.push({ kind: "level", text: livello.testo, value: livello.valore, shown: segno(livello.valore), source: "skill", counts: true });
+  spinte.forEach((r, i) => righe.push({ kind: "boost", text: r.testo, value: 1, shown: "+1", source: r.parte, counts: i < 2, note: i < 2 ? undefined : "non conta: attrezzi e aiuti valgono al massimo +2" }));
+  penalita.forEach((r, i) => righe.push({ kind: "penalty", text: r.testo, value: -1, shown: "−1", source: r.parte, counts: i < 3, note: i < 3 ? undefined : "non conta: le penalità arrivano al massimo a −3" }));
 
   const scatti = (giu.length ? -1 : 0) + (su.length ? 1 : 0);
   const soglia = base.soglia + 2 * scatti;
@@ -183,18 +183,18 @@ export function riuscita(
   const dadi = soglia - bonus;
   const nonSiTira = soglia < 6;
   const troppoDifficile = soglia > 12;
-  const esatte = fasce(dadi);
-  const f = fascePercento(dadi);
+  const esatte = bands(dadi);
+  const f = bandsPercent(dadi);
   return {
-    righe,
-    sogliaBase: base.soglia,
-    soglia,
+    lines: righe,
+    baseThreshold: base.soglia,
+    threshold: soglia,
     bonus,
-    dadi,
-    esatte,
-    fasce: f,
-    probabilita: Math.round(((esatte.pieno + esatte.riesci) / 36) * 100),
-    nonSiTira,
-    troppoDifficile,
+    diceNeeded: dadi,
+    exact: esatte,
+    bands: f,
+    chance: Math.round(((esatte.full + esatte.success) / 36) * 100),
+    noRoll: nonSiTira,
+    tooHard: troppoDifficile,
   };
 }

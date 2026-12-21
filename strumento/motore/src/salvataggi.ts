@@ -15,34 +15,60 @@
  * Non tocca il disco e non usa il browser: chi salva decide dove (l'app usa il browser).
  */
 
-import { nuovaPartita, normalizza, type Gioco, type Partita } from "./stato.ts";
+import { newGame, normalizza, type Engine, type Game } from "./stato.ts";
+import type { Band } from "./tipi.ts";
 
-/** Il formato di adesso. 1: la partita nuda, come la salvava l'app fino al 21 dicembre 2026. */
-export const FORMATO = 2;
+/**
+ * Il formato di adesso. 1: la partita nuda, come la salvava l'app fino al 21 dicembre 2026.
+ * 2: l'involucro con le chiavi italiane (`formato`, `storia` con `impronta`, `luogo`, `partita`).
+ * 3, dal 21 dicembre 2026: l'involucro con le chiavi inglesi del glossario, e le fasce in inglese.
+ */
+export const SAVE_FORMAT = 3;
 
-export interface Salvataggio {
-  formato: number;
-  storia: { id: string; impronta: string };
+export interface Save {
+  format: number;
+  story: { id: string; fingerprint: string };
   /** Il luogo della scena in cui eri: se la scena sparisce, si riparte dal suo ingresso. */
-  luogo: string;
-  partita: Partita;
+  place: string;
+  game: Game;
 }
 
-export interface Apertura {
-  partita: Partita;
+export interface Loaded {
+  game: Game;
   /** Che cosa è cambiato aprendo, detto a chi gioca. Vuoto se niente. */
-  avvisi: string[];
+  notices: string[];
 }
 
-/** Le migrazioni: da un formato al successivo. Da 1 a 2: i campi nuovi, e i legami e le ferite con i nomi inglesi. */
-const MIGRAZIONI: Record<number, (p: Partita) => void> = {
+/** Le migrazioni: da un formato al successivo. Da 1 a 2: i campi nuovi, e i legami e le ferite con i nomi inglesi. Da 2 a 3: le fasce in inglese. */
+const FASCE_DI_PRIMA: Record<string, Band> = { pieno: "full", riesci: "success", quasi: "almost", non: "failure" };
+const MIGRAZIONI: Record<number, (p: Game) => void> = {
   1: (p) => {
     normalizza(p);
   },
+  2: (p) => {
+    for (const v of Object.values(p.primaVolta ?? {})) v.fascia = FASCE_DI_PRIMA[v.fascia] ?? v.fascia;
+    // La scelta finita nel Quasi, in un confronto, e chi ha agito: con le sigle inglesi.
+    if (p.quasi) {
+      p.quasi.scelta = p.quasi.scelta.replace(/^debole:/, "weak:").replace(/^difesa:/, "defend:").replace(/^parlare$/, "talk");
+      if (p.quasi.modo) p.quasi.modo = p.quasi.modo.replace(/^fa:/, "by:").replace(/^aiuto:/, "help:");
+    }
+  },
 };
 
+/** L'impronta che il formato 2 calcolava, quando le strade della mappa si chiamavano «strada:»: la storia è la stessa. */
+function improntaDiPrima(g: Engine): string {
+  const storia = structuredClone(g.storia);
+  for (const s of storia.scenes) for (const c of s.choices ?? []) if (c.id.startsWith("route:")) c.id = `strada:${c.id.slice("route:".length)}`;
+  return impronta({ ...g, storia });
+}
+
+/** L'involucro del formato 2, con le chiavi italiane. */
+function eInvolucroDiPrima(x: object): x is { formato: number; storia: { id: string; impronta: string }; luogo: string; partita: Game } {
+  return "formato" in x && "partita" in x;
+}
+
 /** L'impronta della storia e dell'ambientazione: cambia se cambia qualunque cosa. */
-export function impronta(g: Gioco): string {
+export function impronta(g: Engine): string {
   const t = JSON.stringify({ amb: g.amb, storia: g.storia });
   let h = 0x811c9dc5;
   for (let i = 0; i < t.length; i++) {
@@ -52,32 +78,35 @@ export function impronta(g: Gioco): string {
   return h.toString(16).padStart(8, "0");
 }
 
-export function salva(g: Gioco, p: Partita): Salvataggio {
-  return { formato: FORMATO, storia: { id: g.storia.id, impronta: impronta(g) }, luogo: g.scene.get(p.scena)?.place ?? "", partita: structuredClone(p) };
+export function save(g: Engine, p: Game): Save {
+  return { format: SAVE_FORMAT, story: { id: g.storia.id, fingerprint: impronta(g) }, place: g.scene.get(p.scena)?.place ?? "", game: structuredClone(p) };
 }
 
-function eUnaPartita(x: unknown): x is Partita {
-  return !!x && typeof x === "object" && typeof (x as Partita).scena === "string" && typeof (x as Partita).ora === "number";
+function eUnaPartita(x: unknown): x is Game {
+  return !!x && typeof x === "object" && typeof (x as Game).scena === "string" && typeof (x as Game).ora === "number";
 }
 
 /** Apre un salvataggio, o una partita salvata senza involucro (il formato 1). Se non si può, lancia un errore che dice perché. */
-export function apri(g: Gioco, dati: unknown): Apertura {
-  let s: Salvataggio;
-  if (dati && typeof dati === "object" && "formato" in dati && "partita" in dati) s = structuredClone(dati as Salvataggio);
-  else if (eUnaPartita(dati)) s = { formato: 1, storia: { id: g.storia.id, impronta: "" }, luogo: "", partita: structuredClone(dati) };
+export function load(g: Engine, dati: unknown): Loaded {
+  let s: Save;
+  if (dati && typeof dati === "object" && "format" in dati && "game" in dati) s = structuredClone(dati as Save);
+  else if (dati && typeof dati === "object" && eInvolucroDiPrima(dati)) {
+    const d = structuredClone(dati);
+    s = { format: d.formato, story: { id: d.storia.id, fingerprint: d.storia.impronta }, place: d.luogo, game: d.partita };
+  } else if (eUnaPartita(dati)) s = { format: 1, story: { id: g.storia.id, fingerprint: "" }, place: "", game: structuredClone(dati) };
   else throw new Error("Non è un salvataggio di ESPOSIZIONE.");
-  if (!eUnaPartita(s.partita)) throw new Error("Il salvataggio è rovinato: dentro non c'è una partita.");
-  if (s.formato > FORMATO) throw new Error("Questo salvataggio viene da una versione più nuova del gioco: aggiornalo per aprirlo.");
-  if (s.storia.id !== g.storia.id) throw new Error(`Questo salvataggio è di un'altra storia («${s.storia.id}»): qui si gioca «${g.storia.title}».`);
+  if (!eUnaPartita(s.game)) throw new Error("Il salvataggio è rovinato: dentro non c'è una partita.");
+  if (s.format > SAVE_FORMAT) throw new Error("Questo salvataggio viene da una versione più nuova del gioco: aggiornalo per aprirlo.");
+  if (s.story.id !== g.storia.id) throw new Error(`Questo salvataggio è di un'altra storia («${s.story.id}»): qui si gioca «${g.storia.title}».`);
 
-  const p = s.partita;
-  for (let f = s.formato; f < FORMATO; f++) MIGRAZIONI[f]?.(p);
+  const p = s.game;
+  for (let f = s.format; f < SAVE_FORMAT; f++) MIGRAZIONI[f]?.(p);
   normalizza(p);
   // Con l'impronta uguale la storia è quella di quando hai salvato. Senza impronta (il formato 1) non si sa: si ripara per sicurezza, in silenzio se non serve.
-  if (s.storia.impronta === impronta(g)) return { partita: p, avvisi: [] };
-  const avvisi = ripara(g, p, s.luogo);
-  if (s.storia.impronta && !avvisi.length) avvisi.push("La storia è stata corretta da quando hai salvato: la partita continua da dove eri.");
-  return { partita: p, avvisi };
+  if (s.story.fingerprint === impronta(g) || (s.format === 2 && s.story.fingerprint === improntaDiPrima(g))) return { game: p, notices: [] };
+  const avvisi = ripara(g, p, s.place);
+  if (s.story.fingerprint && !avvisi.length) avvisi.push("La storia è stata corretta da quando hai salvato: la partita continua da dove eri.");
+  return { game: p, notices: avvisi };
 }
 
 /** Toglie da un elenco le chiavi che la storia non ha più, e dice quali. */
@@ -92,7 +121,7 @@ function tieni(r: Record<string, unknown> | undefined, ok: (k: string) => boolea
  * Ripara una partita salvata con una versione diversa della storia. Restituisce gli avvisi
  * per chi gioca. Una partita che non ha niente da riparare non ne dà.
  */
-function ripara(g: Gioco, p: Partita, luogo: string): string[] {
+function ripara(g: Engine, p: Game, luogo: string): string[] {
   const avvisi: string[] = [];
   const s = g.storia, a = g.amb;
   const ids = (xs: Array<{ id: string }> | undefined) => new Set((xs ?? []).map((x) => x.id));
@@ -109,7 +138,8 @@ function ripara(g: Gioco, p: Partita, luogo: string): string[] {
   }
   // Ciò che avevi in sospeso.
   let sospeso = false;
-  if (p.quasi && !sceltaC(p.quasi.scena, p.quasi.scelta)) { delete p.quasi; sospeso = true; }
+  // Un Quasi in un confronto non è una scelta scritta: basta che il confronto ci sia ancora.
+  if (p.quasi && (p.quasi.tipo === "prova" ? !sceltaC(p.quasi.scena, p.quasi.scelta) : !g.scene.get(p.quasi.scena)?.confrontation)) { delete p.quasi; sospeso = true; }
   if (p.ritento && (!sceltaC(p.ritento.scena, p.ritento.scelta) || !g.scene.has(p.ritento.verso))) { delete p.ritento; sospeso = true; }
   if (p.confronto && (!g.scene.get(p.confronto.scena)?.confrontation || !a.opponents.some((x) => x.id === p.confronto!.avversario))) { delete p.confronto; sospeso = true; }
   if (p.prende && (!cose.has(p.prende.cosa) || !g.scene.has(p.prende.scena))) { delete p.prende; sospeso = true; }
@@ -138,7 +168,7 @@ function ripara(g: Gioco, p: Partita, luogo: string): string[] {
   // Le persone nuove entrano con il loro legame di partenza.
   const nuove = s.people.filter((x) => !p.persone[x.id]);
   if (nuove.length) {
-    const modello = nuovaPartita(g, p.seme);
+    const modello = newGame(g, p.seme);
     for (const x of nuove) p.persone[x.id] = modello.persone[x.id];
   }
   return avvisi;

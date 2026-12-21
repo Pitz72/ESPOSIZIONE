@@ -4,27 +4,27 @@
  * Il libro e il gioco digitale leggono gli stessi dati: nessuna regola cambia.
  */
 
-import type { Ambientazione, Condizione, Effetto, Prova, Scena, Scelta, Storia, Testo } from "./tipi.ts";
+import type { Setting, Condition, Effect, Check, Scene, Choice, Story, Text } from "./tipi.ts";
 import { intero } from "./dadi.ts";
-import { fascePercento } from "./dadi.ts";
+import { bandsPercent } from "./dadi.ts";
 import { completa } from "./completa.ts";
 import { esplicita, nomeInFrase, presenza } from "./routine.ts";
 import { condizioni } from "./condizioni.ts";
-import { NOMI_GRAVITA } from "./stato.ts";
+import { SEVERITY_NAMES } from "./stato.ts";
 
 /**
  * Il librogame non può chiedere al motore dove sta una persona: in ogni scena la condizione
  * `here` diventa il momento e la memoria in cui la routine la porta lì (§11.6). Se vale
  * sempre sparisce; se non vale mai resta com'è, e si legge «c'è Bressan».
  */
-function presenzePerEsteso(amb: Ambientazione, storia: Storia): Storia {
+function presenzePerEsteso(amb: Setting, storia: Story): Story {
   const scene = storia.scenes.map((sc) => {
     const qui = (x: string) => presenza(amb, storia, x, sc.id);
-    const e = (c: Condizione): Condizione | undefined => {
+    const e = (c: Condition): Condition | undefined => {
       const r = esplicita(c, qui);
       return r === true ? undefined : r === false ? c : r;
     };
-    const testo: Testo = typeof sc.text === "string" ? sc.text : sc.text.map((b) => (b.if ? { ...b, if: e(b.if) } : b));
+    const testo: Text = typeof sc.text === "string" ? sc.text : sc.text.map((b) => (b.if ? { ...b, if: e(b.if) } : b));
     const scelte = sc.choices?.map((s) => (s.requires ? { ...s, requires: e(s.requires) } : s));
     const cose = sc.items?.map((c) => {
       if (!c.hidden) return c;
@@ -49,7 +49,7 @@ function segno(n: number): string {
 }
 
 /** Il numero di paragrafo di ogni scena: l'inizio è l'1, il resto mescolato in modo riproducibile. */
-export function numerazione(storia: Storia, seme = 7): Map<string, number> {
+export function paragraphNumbers(storia: Story, seme = 7): Map<string, number> {
   const altre = storia.scenes.filter((s) => s.id !== storia.start).map((s) => s.id);
   let rng = seme;
   for (let i = altre.length - 1; i > 0; i--) {
@@ -61,7 +61,7 @@ export function numerazione(storia: Storia, seme = 7): Map<string, number> {
 }
 
 /** Il numero di ogni voce del taccuino, mescolato: l'ordine non deve raccontare la storia. */
-export function numerazioneVoci(storia: Storia, seme = 11): Map<string, number> {
+export function numerazioneVoci(storia: Story, seme = 11): Map<string, number> {
   const ids = storia.clues.map((k) => k.id);
   let rng = seme;
   for (let i = ids.length - 1; i > 0; i--) {
@@ -81,11 +81,11 @@ function diLuogo(nome: string): string {
 
 const maiuscola = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
 
-export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
+export function gamebook(amb: Setting, grezza: Story, seme = 7): string {
   // Le strade della mappa diventano scelte come le altre (§11.5): nel libro «Torno» vale per il luogo dell'inizio.
   // Le presenze delle routine diventano condizioni sul momento e sulla memoria (§11.6).
   const storia = presenzePerEsteso(amb, completa(amb, grezza));
-  const numero = numerazione(storia, seme);
+  const numero = paragraphNumbers(storia, seme);
   const numeriVoci = numerazioneVoci(storia);
   const n = (id: string) => `**${numero.get(id) ?? "?"}**`;
 
@@ -144,7 +144,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   };
 
   // ---- condizioni ed effetti a parole
-  const frase = (c: Condizione): string => {
+  const frase = (c: Condition): string => {
     if ("all" in c) return c.all.map(frase).join(" e ");
     if ("any" in c) return c.any.map(frase).join(" oppure ");
     if ("not" in c) {
@@ -185,7 +185,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     }
     if ("place" in c) return `sei ${[c.place].flat().map((l) => luogo(l).name).join(" o ")}`;
     if ("strain" in c) return `${logorio(c.strain).name} è almeno «${logorio(c.strain).stages[c.atLeast - 1]}»`;
-    if ("wound" in c) return `hai una ferita almeno ${NOMI_GRAVITA[c.wound]}`;
+    if ("wound" in c) return `hai una ferita almeno ${SEVERITY_NAMES[c.wound]}`;
     if ("thread" in c) return `${c.thread} è almeno ${c.atLeast}`;
     if ("deadline" in c) return `${c.deadline} è almeno ${c.atLeast}`;
     if ("state" in c) return statoSegnato(c.state, [c.value].flat(), true);
@@ -194,7 +194,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     if ("lieFound" in c) return `${personaInFrase(bugia(c.lieFound).person)} ha scoperto che ${pronome(bugia(c.lieFound).person)} hai mentito`;
     return "(condizione di prova)";
   };
-  const effetto = (e: Effetto): string => {
+  const effetto = (e: Effect): string => {
     if ("time" in e) return ore(e.time);
     if ("item" in e) return `${segno(e.amount)} ${cosa(e.item)}`;
     if ("break" in e) return `${cosa(e.break)} scende di uno stato`;
@@ -216,7 +216,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     if ("trace" in e) return `${segno(e.amount)} Traccia (${e.trace === "qui" ? "questo luogo" : luogo(e.trace).name.replace(/^./, (x) => x.toLowerCase())})`;
     if ("strain" in e) return `${logorio(e.strain).name} sale di uno stadio`;
     if ("remedy" in e) return `${logorio(e.remedy).name} torna «${logorio(e.remedy).stages[0]}»`;
-    if ("wound" in e) return `ferita ${NOMI_GRAVITA[e.wound.severity]}: ${e.wound.name} (${e.wound.domain})`;
+    if ("wound" in e) return `ferita ${SEVERITY_NAMES[e.wound.severity]}: ${e.wound.name} (${e.wound.domain})`;
     if ("heal" in e) return "la ferita più grave migliora di un grado";
     if ("deadline" in e) {
       const sc = storia.deadlines.find((x) => x.id === e.deadline);
@@ -237,24 +237,24 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   // Chi può reagire a ciò che segni (§30.1–30.2): le persone con una reazione che nomina una
   // parola chiave appena segnata, o la Traccia di un luogo che sale.
   // e le bugie che ciò che segni può far scoprire (§31): una parola chiave, la Traccia, uno stato del mondo.
-  const nominate = (effetti: Effetto[]) => {
+  const nominate = (effetti: Effect[]) => {
     const fatti = new Set(effetti.flatMap((e) => ("fact" in e ? [e.fact] : [])));
     const tracce = new Set(effetti.flatMap((e) => ("trace" in e && e.amount > 0 ? [e.trace] : [])));
     const stati = new Set(effetti.flatMap((e) => ("state" in e ? [`${e.state}:${e.value}`] : [])));
     const bugieDette = new Set(effetti.flatMap((e) => ("lie" in e ? [e.lie] : [])));
-    return (c: Condizione) =>
+    return (c: Condition) =>
       ("fact" in c && fatti.has(c.fact)) || ("trace" in c && tracce.has(c.trace)) || ("state" in c && [c.value].flat().some((v) => stati.has(`${c.state}:${v}`))) || ("lie" in c && bugieDette.has(c.lie));
   };
-  const reagiscono = (effetti: Effetto[]): string[] => {
+  const reagiscono = (effetti: Effect[]): string[] => {
     const nomina = nominate(effetti);
     return storia.people.filter((x) => (x.reactions ?? []).some((r) => [...condizioni(r.if)].some(nomina))).map((x) => persona(x.id));
   };
-  const scoprono = (effetti: Effetto[]): string[] => {
+  const scoprono = (effetti: Effect[]): string[] => {
     const nomina = nominate(effetti);
     const dette = new Set(effetti.flatMap((e) => ("lie" in e ? [e.lie] : [])));
     return (storia.lies ?? []).filter((b) => dette.has(b.id) || [...condizioni(b.discovery)].some(nomina)).map((b) => personaInFrase(b.person));
   };
-  const segna = (effetti: Effetto[] | undefined) => {
+  const segna = (effetti: Effect[] | undefined) => {
     const utili = (effetti ?? []).filter((e) => effetto(e));
     if (!utili.length) return "";
     const chi = reagiscono(utili);
@@ -266,14 +266,14 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     const guarda = parti.length ? `; poi guarda ${parti.join(", e ")}` : "";
     return ` *Segna: ${utili.map(effetto).join("; ")}${guarda}.*`;
   };
-  const testo = (t: Testo) => (typeof t === "string" ? t : t.map((b) => (b.if ? `*Se ${frase(b.if)}:* ${b.text}` : b.text)).join("\n\n"));
+  const testo = (t: Text) => (typeof t === "string" ? t : t.map((b) => (b.if ? `*Se ${frase(b.if)}:* ${b.text}` : b.text)).join("\n\n"));
   // Gli snodi (§15.5): le scelte senza ritorno, che il libro segnala come tali.
   const haSnodi = storia.scenes.some((s) => (s.choices ?? []).some((c) => c.noReturn) || (s.confrontation?.endings ?? []).some((f) => f.noReturn));
   const senzaRitorno = (snodo: boolean | undefined) => (snodo ? "*Senza ritorno:* " : "");
 
   // I momenti in cui una scelta è possibile, guardando solo le condizioni sul momento.
-  const momentiAmmessi = (c: Condizione | undefined): string[] => {
-    const valuta = (x: Condizione, m: string): boolean => {
+  const momentiAmmessi = (c: Condition | undefined): string[] => {
+    const valuta = (x: Condition, m: string): boolean => {
       if ("all" in x) return x.all.every((y) => valuta(y, m));
       if ("any" in x) return x.any.some((y) => valuta(y, m));
       if ("not" in x) return "period" in x.not ? ![x.not.period].flat().includes(m) : true;
@@ -299,7 +299,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
     return (storia.states ?? []).some((st) => (!st.where || st.where.places?.includes(l) || (st.where.outdoors && lu.outdoors)) && st.values.some((v) => v.id !== st.initial && v.add?.includes(id)));
   };
   /** Chi annulla una proprietà, detto in testa alla frase: «con una luce accesa», «se hai il tratto OCCHI DI GATTO,». */
-  const annullaCon = (c: Condizione): string => ("itemProperty" in c ? (c.itemProperty === "luce" ? "con una luce accesa" : `con una cosa ${c.itemProperty}`) : `se ${frase(c)},`);
+  const annullaCon = (c: Condition): string => ("itemProperty" in c ? (c.itemProperty === "luce" ? "con una luce accesa" : `con una cosa ${c.itemProperty}`) : `se ${frase(c)},`);
   /**
    * Il nome di una proprietà con il suo articolo, preso da come l'autore la scrive nella frase che la
    * annulla («il buio non conta: …» → «il buio»); se la frase non comincia così, il nome fra caporali.
@@ -380,7 +380,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   };
 
   /** Le ragioni che spostano la soglia e dipendono da chi legge: notizie, tratti, persone, stati d'animo, attrezzi, aiuti. */
-  const variazioni = (capId: string, sogliaId: string, l: string, pr?: Prova) => {
+  const variazioni = (capId: string, sogliaId: string, l: string, pr?: Check) => {
     const v = amb.catalog.find((x) => x.id === sogliaId)!;
     const generi = v.kinds ?? [];
     const out: string[] = [];
@@ -603,8 +603,8 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p(`| I dadi devono fare | In pieno | Riesci | Quasi | Non riesci |`);
   p(`|---|---|---|---|---|`);
   for (let d = 3; d <= 12; d++) {
-    const f = fascePercento(d);
-    p(`| ${d} | ${f.pieno} | ${f.riesci} | ${f.quasi} | ${f.non} |`);
+    const f = bandsPercent(d);
+    p(`| ${d} | ${f.full} | ${f.success} | ${f.almost} | ${f.failure} |`);
   }
   p();
   p(`### Dopo il tiro`);
@@ -662,7 +662,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p();
   p(`| Arma | Se sei in vista | Se sei allo scoperto |`);
   p(`|---|---|---|`);
-  for (const ar of amb.weapons) p(`| ${ar.name} | ${NOMI_GRAVITA[ar.inSight]} | ${NOMI_GRAVITA[ar.inTheOpen]} |`);
+  for (const ar of amb.weapons) p(`| ${ar.name} | ${SEVERITY_NAMES[ar.inSight]} | ${SEVERITY_NAMES[ar.inTheOpen]} |`);
   p();
   p(`### Imprevisti e prezzi`);
   p();
@@ -681,7 +681,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
   p(`## I paragrafi`);
   p();
   const ordinate = [...storia.scenes].sort((a, b) => numero.get(a.id)! - numero.get(b.id)!);
-  const provaInRiga = (s: Scena, c: Scelta, pr: Prova, req: string) => {
+  const provaInRiga = (s: Scene, c: Choice, pr: Check, req: string) => {
     const ammessi = momentiAmmessi(c.requires);
     const righe = (pr.lines ?? []).reduce((x, r) => x + r.value, 0);
     const sog = perMomento(ammessi.map((m) => ({ m, v: String(sogliaDi(pr.skill, pr.threshold, s.place, m)) })));
@@ -740,7 +740,7 @@ export function libro(amb: Ambientazione, grezza: Storia, seme = 7): string {
       const conf = s.confrontation;
       const avv = amb.opponents.find((x) => x.id === conf.opponent)!;
       const arma = avv.danger.weapon ? amb.weapons.find((x) => x.id === avv.danger.weapon) : undefined;
-      p(`**Confronto con ${avv.name}**: ${avv.nature === "advances" ? "chi avanza" : "chi si chiude"}, parte ${["al coperto", "in vista", "allo scoperto"][avv.cover]}. Pericolo: ${arma ? `${arma.name} (in vista: ${NOMI_GRAVITA[arma.inSight]}; allo scoperto: ${NOMI_GRAVITA[arma.inTheOpen]})${avv.defenseThreshold ? `, difesa ${SOGLIA_NOME[amb.catalog.find((x) => x.id === avv.defenseThreshold)!.threshold]}` : ""}` : `${avv.danger.social} (vai al ${n(conf.ifCaught!)})`}. Vuole ${avv.motive.wants}; smette ${avv.motive.stopsIf}; ${avv.motive.keepsWord ? "mantiene la parola" : "non mantiene la parola"}.`);
+      p(`**Confronto con ${avv.name}**: ${avv.nature === "advances" ? "chi avanza" : "chi si chiude"}, parte ${["al coperto", "in vista", "allo scoperto"][avv.cover]}. Pericolo: ${arma ? `${arma.name} (in vista: ${SEVERITY_NAMES[arma.inSight]}; allo scoperto: ${SEVERITY_NAMES[arma.inTheOpen]})${avv.defenseThreshold ? `, difesa ${SOGLIA_NOME[amb.catalog.find((x) => x.id === avv.defenseThreshold)!.threshold]}` : ""}` : `${avv.danger.social} (vai al ${n(conf.ifCaught!)})`}. Vuole ${avv.motive.wants}; smette ${avv.motive.stopsIf}; ${avv.motive.keepsWord ? "mantiene la parola" : "non mantiene la parola"}.`);
       p();
       const cost = (capId: string) => perMomento(amb.periods.map((m) => ({ m: m.id, v: segno(costoDi(capId, s.place, m.id, 0)).replace("+", "") })));
       for (const pd of avv.weakPoints) {

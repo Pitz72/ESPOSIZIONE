@@ -322,7 +322,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.memoria || { fatti: {} }, sc = P.scena || {}, i;
+      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.memoria || { facts: {} }, sc = P.scena || {}, i;
       var vetri = L.g.querySelectorAll('.gal-fuori');
       for (i = 0; i < vetri.length; i++) set(vetri[i], 'fill', lu.fuori);
       var fs = L.q('#gal-fascio');
@@ -356,7 +356,7 @@
 
       var c = { alba: { ubriaco: 1 }, giorno: { t1a: 1, t1b: 1, m1: 1, m2: 1 }, sera: { t1a: 1, t1b: 1, m1: 1, m2: 1, m3: 1, avventore: 1 }, notte: { ubriaco: 1, t1b: 1, m1: 1, m2: 1 } }[m] || {};
       c.zeno = 1;
-      var teoQui = p.fatti.teodoro_cerca && !p.fatti.teodoro_fuori && !sc.teodoroVia;
+      var teoQui = p.facts.teodoro_cerca && !p.facts.teodoro_fuori && !sc.teodoroVia;
       if (teoQui) c.teodoro = 1;
       ['zeno', 'teodoro', 't1a', 't1b', 'ubriaco', 'm1', 'm2', 'm3', 'avventore'].forEach(function (k) { mostra(A[k], !!c[k]); });
       set(L.q('#gal-carte'), 'display', c.m1 ? 'inline' : 'none');

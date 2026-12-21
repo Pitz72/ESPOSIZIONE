@@ -43,56 +43,56 @@
     "skills": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Capacita"
+        "$ref": "#/$defs/Skill"
       }
     },
     "traits": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Tratto"
+        "$ref": "#/$defs/Trait"
       }
     },
     "properties": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Proprieta"
+        "$ref": "#/$defs/Property"
       }
     },
     "places": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Luogo"
+        "$ref": "#/$defs/Place"
       }
     },
     "routes": {
       "description": "La mappa (§11.5): le strade fra i luoghi. Se manca, gli spostamenti li scrive l'autore, scena per scena.",
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Strada"
+        "$ref": "#/$defs/Route"
       }
     },
     "periods": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Momento"
+        "$ref": "#/$defs/Period"
       }
     },
     "aggravators": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Aggravante"
+        "$ref": "#/$defs/Aggravator"
       }
     },
     "preparations": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Preparazione"
+        "$ref": "#/$defs/Preparation"
       }
     },
     "catalog": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/VoceCatalogo"
+        "$ref": "#/$defs/CatalogEntry"
       }
     },
     "time": {
@@ -114,19 +114,19 @@
     "strains": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Logorio"
+        "$ref": "#/$defs/Strain"
       }
     },
     "moods": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/StatoAnimo"
+        "$ref": "#/$defs/Mood"
       }
     },
     "weapons": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Arma"
+        "$ref": "#/$defs/Weapon"
       }
     },
     "wounds": {
@@ -195,19 +195,19 @@
     "opponents": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Avversario"
+        "$ref": "#/$defs/Opponent"
       }
     },
     "protections": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Protezione"
+        "$ref": "#/$defs/Protection"
       }
     },
     "repertoire": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/VoceRepertorio"
+        "$ref": "#/$defs/RepertoireEntry"
       }
     },
     "growth": {
@@ -334,7 +334,7 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "Aggravante": {
+    "Aggravator": {
       "type": "object",
       "properties": {
         "id": {
@@ -344,7 +344,7 @@
           "type": "string"
         },
         "when": {
-          "$ref": "#/$defs/Condizione"
+          "$ref": "#/$defs/Condition"
         }
       },
       "required": [
@@ -354,172 +354,86 @@
       ],
       "additionalProperties": false
     },
-    "Arma": {
+    "CatalogEntry": {
+      "description": "Una voce del catalogo delle difficoltà (§44).",
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
-        "name": {
+        "item": {
           "type": "string"
         },
-        "kind": {
-          "type": "string"
-        },
-        "hits": {
-          "description": "L'ambito che la ferita colpisce, e quindi le capacità che impedisce.",
-          "type": "string"
-        },
-        "inSight": {
-          "$ref": "#/$defs/Gravita"
-        },
-        "inTheOpen": {
-          "$ref": "#/$defs/Gravita"
-        },
-        "scar": {
-          "description": "Il tratto che una ferita grave lascia, guarendo (§36).",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "kind",
-        "hits",
-        "inSight",
-        "inTheOpen"
-      ],
-      "additionalProperties": false
-    },
-    "Avversario": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "person": {
-          "description": "La persona che l'avversario è, se ha un legame (§32).",
-          "type": "string"
-        },
-        "nature": {
+        "threshold": {
           "enum": [
-            "withdraws",
-            "advances"
+            6,
+            8,
+            10,
+            12
           ]
         },
-        "cover": {
-          "$ref": "#/$defs/Grado"
-        },
-        "weakPoints": {
+        "kinds": {
+          "description": "I generi della prova: li leggono tratti, proprietà, stati d'animo e attrezzi.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PuntoDebole"
+            "type": "string"
           }
         },
-        "danger": {
-          "type": "object",
-          "properties": {
-            "weapon": {
-              "type": "string"
+        "shifts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "$ref": "#/$defs/Condition"
+              },
+              "steps": {
+                "enum": [
+                  -1,
+                  1
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
             },
-            "social": {
-              "type": "string"
-            }
-          },
-          "additionalProperties": false
+            "required": [
+              "if",
+              "steps",
+              "text"
+            ],
+            "additionalProperties": false
+          }
         },
-        "defenseThreshold": {
-          "type": "string"
-        },
-        "motive": {
-          "type": "object",
-          "properties": {
-            "wants": {
-              "type": "string"
-            },
-            "stopsIf": {
-              "type": "string"
-            },
-            "keepsWord": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "wants",
-            "stopsIf",
-            "keepsWord"
-          ],
-          "additionalProperties": false
-        },
-        "loss": {
-          "description": "Che cosa perdi con il Quasi della difesa, se non scegli la ferita (§38).",
+        "needs": {
+          "description": "Ciò che serve per tentare: una delle condizioni (per esempio la forza).",
           "type": "object",
           "properties": {
             "text": {
               "type": "string"
             },
-            "effects": {
+            "any": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Effetto"
+                "$ref": "#/$defs/Condition"
               }
             }
           },
           "required": [
             "text",
-            "effects"
+            "any"
           ],
           "additionalProperties": false
         }
       },
       "required": [
         "id",
-        "name",
-        "nature",
-        "cover",
-        "weakPoints",
-        "danger",
-        "motive"
+        "item",
+        "threshold"
       ],
       "additionalProperties": false
     },
-    "Capacita": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "domain": {
-          "type": "string"
-        },
-        "base": {
-          "$ref": "#/$defs/Grado"
-        },
-        "floor": {
-          "$ref": "#/$defs/Grado"
-        },
-        "reason": {
-          "description": "La frase della partenza: la prima riga del costo nel quadro.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "domain",
-        "base",
-        "floor",
-        "reason"
-      ],
-      "additionalProperties": false
-    },
-    "Condizione": {
+    "Condition": {
       "anyOf": [
         {
           "type": "object",
@@ -657,7 +571,7 @@
               "type": "string"
             },
             "dimension": {
-              "$ref": "#/$defs/Dimensione"
+              "$ref": "#/$defs/Dimension"
             },
             "atLeast": {
               "type": "number"
@@ -815,7 +729,7 @@
           "type": "object",
           "properties": {
             "wound": {
-              "$ref": "#/$defs/Gravita"
+              "$ref": "#/$defs/Severity"
             }
           },
           "required": [
@@ -923,7 +837,7 @@
             "all": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Condizione"
+                "$ref": "#/$defs/Condition"
               }
             }
           },
@@ -938,7 +852,7 @@
             "any": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Condizione"
+                "$ref": "#/$defs/Condition"
               }
             }
           },
@@ -951,7 +865,7 @@
           "type": "object",
           "properties": {
             "not": {
-              "$ref": "#/$defs/Condizione"
+              "$ref": "#/$defs/Condition"
             }
           },
           "required": [
@@ -997,7 +911,7 @@
         }
       ]
     },
-    "Dimensione": {
+    "Dimension": {
       "enum": [
         "trust",
         "debt",
@@ -1006,7 +920,27 @@
         "grudge"
       ]
     },
-    "Effetto": {
+    "DomainLine": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "value",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Effect": {
       "anyOf": [
         {
           "type": "object",
@@ -1306,7 +1240,7 @@
                   "type": "string"
                 },
                 "severity": {
-                  "$ref": "#/$defs/Gravita"
+                  "$ref": "#/$defs/Severity"
                 },
                 "domain": {
                   "type": "string"
@@ -1468,7 +1402,7 @@
         }
       ]
     },
-    "Grado": {
+    "Grade": {
       "description": "Il formato dei dati di ESPOSIZIONE 3.0: l'ambientazione (la scheda del §43 del documento di design) e la storia (scene, scelte, memoria). Nessuna delle due sa come verrà mostrata: testo, libro o grafica sono affare di chi le presenta.",
       "enum": [
         0,
@@ -1476,7 +1410,535 @@
         2
       ]
     },
-    "Gravita": {
+    "Mood": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "effectsText": {
+          "type": "string"
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shift"
+          }
+        },
+        "penalty": {
+          "type": "object",
+          "properties": {
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "fades": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "hours": {
+              "type": "number"
+            },
+            "inQuietPlace": {
+              "type": "boolean"
+            },
+            "onFirstFailure": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "effectsText",
+        "fades"
+      ],
+      "additionalProperties": false
+    },
+    "Opponent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "person": {
+          "description": "La persona che l'avversario è, se ha un legame (§32).",
+          "type": "string"
+        },
+        "nature": {
+          "enum": [
+            "withdraws",
+            "advances"
+          ]
+        },
+        "cover": {
+          "$ref": "#/$defs/Grade"
+        },
+        "weakPoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WeakPoint"
+          }
+        },
+        "danger": {
+          "type": "object",
+          "properties": {
+            "weapon": {
+              "type": "string"
+            },
+            "social": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "defenseThreshold": {
+          "type": "string"
+        },
+        "motive": {
+          "type": "object",
+          "properties": {
+            "wants": {
+              "type": "string"
+            },
+            "stopsIf": {
+              "type": "string"
+            },
+            "keepsWord": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "wants",
+            "stopsIf",
+            "keepsWord"
+          ],
+          "additionalProperties": false
+        },
+        "loss": {
+          "description": "Che cosa perdi con il Quasi della difesa, se non scegli la ferita (§38).",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "effects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "nature",
+        "cover",
+        "weakPoints",
+        "danger",
+        "motive"
+      ],
+      "additionalProperties": false
+    },
+    "Period": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "number"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DomainLine"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hours",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    "Place": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DomainLine"
+          }
+        },
+        "suspends": {
+          "description": "Proprietà dei momenti che qui non valgono: «all'alba i magazzini restano vuoti».",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "property",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "states": {
+          "description": "Gli stati del luogo (§11.3): se la condizione vale, aggiunge o toglie proprietà.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "$ref": "#/$defs/Condition"
+              },
+              "add": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "remove": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phrase": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "if"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "quiet": {
+          "description": "Un posto tranquillo: qui si ripensa e si mettono insieme le notizie (§8.3–8.5).",
+          "type": "boolean"
+        },
+        "outdoors": {
+          "description": "All'aperto: il tempo che fa (§11.4) arriva qui.",
+          "type": "boolean"
+        },
+        "goingThere": {
+          "description": "Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "zone",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    "Preparation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "string"
+        },
+        "duration": {
+          "description": "\"luogo\": vale finché resti nel luogo; \"prova\": si consuma alla prossima prova; \"cosa\": vale finché hai la cosa.",
+          "enum": [
+            "place",
+            "check",
+            "item"
+          ]
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "cost",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "Property": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Quanto costa, per ambito (−1, 0, +1).",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "reasons": {
+          "description": "La frase del quadro per ogni ambito con valore diverso da zero.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shift"
+          }
+        },
+        "needs": {
+          "description": "Ciò che in questo luogo non si può fare senza una condizione: leggere al buio, nuotare.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "if": {
+                "$ref": "#/$defs/Condition"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kinds",
+              "if",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cancelledBy": {
+          "description": "Una condizione che annulla la proprietà: una luce accesa annulla il buio.",
+          "type": "object",
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/Condition"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "if",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "drains": {
+          "description": "L'ambiente che logora (§11.4): un logorio sale di uno stadio ogni tante ore passate qui.",
+          "type": "object",
+          "properties": {
+            "strain": {
+              "type": "string"
+            },
+            "everyHours": {
+              "type": "number"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strain",
+            "everyHours",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "values",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Protection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "against": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "against"
+      ],
+      "additionalProperties": false
+    },
+    "RepertoireEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "\"prezzo\": si usa solo come prezzo di un successo allo scoperto (§28.6).",
+          "const": "price"
+        },
+        "when": {
+          "$ref": "#/$defs/Condition"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "goTo": {
+          "description": "Un imprevisto che apre una scena (un agguato, per esempio).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "zone",
+        "text",
+        "effects"
+      ],
+      "additionalProperties": false
+    },
+    "Route": {
+      "description": "Una strada della mappa (§11.5): collega due luoghi, nei due sensi, e percorrerla costa tante ore. Può essere chiusa da una condizione: si vede con ciò che manca, se l'autore lo scrive in `requiresText`, altrimenti non si vede.",
+      "type": "object",
+      "properties": {
+        "between": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "hours": {
+          "type": "number"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        },
+        "requiresText": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "between",
+        "hours"
+      ],
+      "additionalProperties": false
+    },
+    "Severity": {
       "enum": [
         "light",
         "serious",
@@ -1484,7 +1946,75 @@
         "death"
       ]
     },
-    "Logorio": {
+    "Shift": {
+      "description": "Uno spostamento della soglia di uno scatto (§18.1). Vale per le prove di uno dei generi indicati, o di una delle capacità indicate, e se la condizione è vera.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        },
+        "steps": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "steps",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Skill": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "base": {
+          "$ref": "#/$defs/Grade"
+        },
+        "floor": {
+          "$ref": "#/$defs/Grade"
+        },
+        "reason": {
+          "description": "La frase della partenza: la prima riga del costo nel quadro.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "domain",
+        "base",
+        "floor",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Strain": {
       "type": "object",
       "properties": {
         "id": {
@@ -1542,7 +2072,7 @@
             "effects": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Effetto"
+                "$ref": "#/$defs/Effect"
               }
             }
           },
@@ -1565,7 +2095,7 @@
       ],
       "additionalProperties": false
     },
-    "Luogo": {
+    "Trait": {
       "type": "object",
       "properties": {
         "id": {
@@ -1574,288 +2104,40 @@
         "name": {
           "type": "string"
         },
-        "zone": {
+        "effectsText": {
+          "description": "Gli effetti detti a parole, per la scheda e per il libro.",
           "type": "string"
-        },
-        "properties": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RigaPropria"
-          }
-        },
-        "suspends": {
-          "description": "Proprietà dei momenti che qui non valgono: «all'alba i magazzini restano vuoti».",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "property": {
-                "type": "string"
-              },
-              "period": {
-                "type": "string"
-              },
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "property",
-              "text"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "states": {
-          "description": "Gli stati del luogo (§11.3): se la condizione vale, aggiunge o toglie proprietà.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "if": {
-                "$ref": "#/$defs/Condizione"
-              },
-              "add": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "remove": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "phrase": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "if"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "quiet": {
-          "description": "Un posto tranquillo: qui si ripensa e si mettono insieme le notizie (§8.3–8.5).",
-          "type": "boolean"
-        },
-        "outdoors": {
-          "description": "All'aperto: il tempo che fa (§11.4) arriva qui.",
-          "type": "boolean"
-        },
-        "goingThere": {
-          "description": "Come si dice andarci, dopo «Vado» e «Torno» (§11.5): «sulla banchina». Se manca, il motore lo ricava dal nome: «La taverna del Gallo» → «alla taverna del Gallo».",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "zone",
-        "properties"
-      ],
-      "additionalProperties": false
-    },
-    "Momento": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "hours": {
-          "type": "number"
-        },
-        "properties": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RigaPropria"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "hours",
-        "properties"
-      ],
-      "additionalProperties": false
-    },
-    "Preparazione": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "text": {
-          "type": "string"
-        },
-        "cost": {
-          "type": "string"
-        },
-        "duration": {
-          "description": "\"luogo\": vale finché resti nel luogo; \"prova\": si consuma alla prossima prova; \"cosa\": vale finché hai la cosa.",
-          "enum": [
-            "place",
-            "check",
-            "item"
-          ]
-        },
-        "item": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "text",
-        "cost",
-        "duration"
-      ],
-      "additionalProperties": false
-    },
-    "Proprieta": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "values": {
-          "description": "Quanto costa, per ambito (−1, 0, +1).",
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/Valore"
-          }
-        },
-        "reasons": {
-          "description": "La frase del quadro per ogni ambito con valore diverso da zero.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
         },
         "shifts": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Spostamento"
+            "$ref": "#/$defs/Shift"
           }
         },
-        "needs": {
-          "description": "Ciò che in questo luogo non si può fare senza una condizione: leggere al buio, nuotare.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "kinds": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "if": {
-                "$ref": "#/$defs/Condizione"
-              },
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "kinds",
-              "if",
-              "text"
-            ],
-            "additionalProperties": false
-          }
+        "bodily": {
+          "description": "Il tratto del corpo che manca apre una via con un'alternativa (§6.1).",
+          "type": "boolean"
         },
-        "cancelledBy": {
-          "description": "Una condizione che annulla la proprietà: una luce accesa annulla il buio.",
-          "type": "object",
-          "properties": {
-            "if": {
-              "$ref": "#/$defs/Condizione"
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "if",
-            "text"
-          ],
-          "additionalProperties": false
-        },
-        "drains": {
-          "description": "L'ambiente che logora (§11.4): un logorio sale di uno stadio ogni tante ore passate qui.",
-          "type": "object",
-          "properties": {
-            "strain": {
-              "type": "string"
-            },
-            "everyHours": {
-              "type": "number"
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "strain",
-            "everyHours",
-            "text"
-          ],
-          "additionalProperties": false
+        "earned": {
+          "description": "Si ottiene solo con la storia, non si sceglie all'inizio.",
+          "type": "boolean"
         }
       },
       "required": [
         "id",
         "name",
-        "values",
-        "reasons"
+        "effectsText"
       ],
       "additionalProperties": false
     },
-    "Protezione": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "against": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "against"
-      ],
-      "additionalProperties": false
+    "Value": {
+      "enum": [
+        -1,
+        0,
+        1
+      ]
     },
-    "PuntoDebole": {
+    "WeakPoint": {
       "type": "object",
       "properties": {
         "id": {
@@ -1877,7 +2159,7 @@
           "type": "string"
         },
         "requires": {
-          "$ref": "#/$defs/Condizione"
+          "$ref": "#/$defs/Condition"
         },
         "requiresText": {
           "type": "string"
@@ -1892,322 +2174,40 @@
       ],
       "additionalProperties": false
     },
-    "RigaPropria": {
-      "type": "object",
-      "properties": {
-        "domain": {
-          "type": "string"
-        },
-        "value": {
-          "$ref": "#/$defs/Valore"
-        },
-        "text": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "domain",
-        "value",
-        "text"
-      ],
-      "additionalProperties": false
-    },
-    "Spostamento": {
-      "description": "Uno spostamento della soglia di uno scatto (§18.1). Vale per le prove di uno dei generi indicati, o di una delle capacità indicate, e se la condizione è vera.",
-      "type": "object",
-      "properties": {
-        "kinds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "skills": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "if": {
-          "$ref": "#/$defs/Condizione"
-        },
-        "steps": {
-          "enum": [
-            -1,
-            1
-          ]
-        },
-        "text": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "steps",
-        "text"
-      ],
-      "additionalProperties": false
-    },
-    "StatoAnimo": {
+    "Weapon": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
         "name": {
-          "type": "string"
-        },
-        "effectsText": {
-          "type": "string"
-        },
-        "shifts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Spostamento"
-          }
-        },
-        "penalty": {
-          "type": "object",
-          "properties": {
-            "skills": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "domains": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false
-        },
-        "fades": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "hours": {
-              "type": "number"
-            },
-            "inQuietPlace": {
-              "type": "boolean"
-            },
-            "onFirstFailure": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "effectsText",
-        "fades"
-      ],
-      "additionalProperties": false
-    },
-    "Strada": {
-      "description": "Una strada della mappa (§11.5): collega due luoghi, nei due sensi, e percorrerla costa tante ore. Può essere chiusa da una condizione: si vede con ciò che manca, se l'autore lo scrive in `requiresText`, altrimenti non si vede.",
-      "type": "object",
-      "properties": {
-        "between": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "string"
-            }
-          ],
-          "minItems": 2,
-          "maxItems": 2
-        },
-        "hours": {
-          "type": "number"
-        },
-        "if": {
-          "$ref": "#/$defs/Condizione"
-        },
-        "requiresText": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "between",
-        "hours"
-      ],
-      "additionalProperties": false
-    },
-    "Tratto": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "effectsText": {
-          "description": "Gli effetti detti a parole, per la scheda e per il libro.",
-          "type": "string"
-        },
-        "shifts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Spostamento"
-          }
-        },
-        "bodily": {
-          "description": "Il tratto del corpo che manca apre una via con un'alternativa (§6.1).",
-          "type": "boolean"
-        },
-        "earned": {
-          "description": "Si ottiene solo con la storia, non si sceglie all'inizio.",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "effectsText"
-      ],
-      "additionalProperties": false
-    },
-    "Valore": {
-      "enum": [
-        -1,
-        0,
-        1
-      ]
-    },
-    "VoceCatalogo": {
-      "description": "Una voce del catalogo delle difficoltà (§44).",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "item": {
-          "type": "string"
-        },
-        "threshold": {
-          "enum": [
-            6,
-            8,
-            10,
-            12
-          ]
-        },
-        "kinds": {
-          "description": "I generi della prova: li leggono tratti, proprietà, stati d'animo e attrezzi.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "shifts": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "if": {
-                "$ref": "#/$defs/Condizione"
-              },
-              "steps": {
-                "enum": [
-                  -1,
-                  1
-                ]
-              },
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "if",
-              "steps",
-              "text"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "needs": {
-          "description": "Ciò che serve per tentare: una delle condizioni (per esempio la forza).",
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "any": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Condizione"
-              }
-            }
-          },
-          "required": [
-            "text",
-            "any"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "id",
-        "item",
-        "threshold"
-      ],
-      "additionalProperties": false
-    },
-    "VoceRepertorio": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "zone": {
-          "type": "string"
-        },
-        "text": {
           "type": "string"
         },
         "kind": {
-          "description": "\"prezzo\": si usa solo come prezzo di un successo allo scoperto (§28.6).",
-          "const": "price"
+          "type": "string"
         },
-        "when": {
-          "$ref": "#/$defs/Condizione"
+        "hits": {
+          "description": "L'ambito che la ferita colpisce, e quindi le capacità che impedisce.",
+          "type": "string"
         },
-        "effects": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Effetto"
-          }
+        "inSight": {
+          "$ref": "#/$defs/Severity"
         },
-        "goTo": {
-          "description": "Un imprevisto che apre una scena (un agguato, per esempio).",
+        "inTheOpen": {
+          "$ref": "#/$defs/Severity"
+        },
+        "scar": {
+          "description": "Il tratto che una ferita grave lascia, guarendo (§36).",
           "type": "string"
         }
       },
       "required": [
         "id",
-        "zone",
-        "text",
-        "effects"
+        "name",
+        "kind",
+        "hits",
+        "inSight",
+        "inTheOpen"
       ],
       "additionalProperties": false
     }

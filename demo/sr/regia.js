@@ -7,14 +7,14 @@
   var E = Esposizione, K = Palco, MS = MessaInScena, $ = function (id) { return document.getElementById(id); };
   var lerp = Rig.lerp, ease = Rig.ease, clamp = Rig.clamp;
 
-  var gioco = E.prepara(SR_DATI.ambientazione, SR_DATI.storia);
+  var gioco = E.prepare(SR_DATI.ambientazione, SR_DATI.storia);
   var semeUrl = /[?&]seme=(\d+)/.exec(location.search);
   var seme = semeUrl ? +semeUrl[1] : Math.floor(Math.random() * 1e9);
   /* La partita è del motore: la demo la conserva e la passa ad agisci, e del mondo sa soltanto
-   * ciò che dice la vista, a parole (scena, stato) e in id e numeri (memoria). */
+   * ciò che dice la vista, a parole (scene, status) e in id e numeri (memory). */
   var partita = null, mem = null, vista = null;
-  function tieni(p) { partita = p; mem = E.vista(gioco, p).memoria; }
-  tieni(E.nuovaPartita(gioco, seme));
+  function tieni(p) { partita = p; mem = E.view(gioco, p).memory; }
+  tieni(E.newGame(gioco, seme));
   var MOMENTI = { alba: 'Alba', giorno: 'Giorno', sera: 'Sera', notte: 'Notte' };
 
   K.monta($('scena'));
@@ -77,21 +77,21 @@
   }
 
   /* ---------- che cosa sa il gioco, detto in breve alla messa in scena ---------- */
-  function statoMondo(id) { return mem.mondo[id] ? mem.mondo[id].valore : undefined; }
+  function statoMondo(id) { return mem.world[id] ? mem.world[id].value : undefined; }
   function contesto(da) {
     return {
-      v: vista, p: mem, da: da, momento: mem.momento,
-      sa: function (n) { return !!mem.notizie[n] && mem.notizie[n] !== 'smentita'; },
-      fatto: function (f) { return !!mem.fatti[f]; },
-      ha: function (c) { return (mem.cose[c] || 0) > 0; },
+      v: vista, p: mem, da: da, momento: mem.period,
+      sa: function (n) { return !!mem.clues[n] && mem.clues[n] !== 'disproved'; },
+      fatto: function (f) { return !!mem.facts[f]; },
+      ha: function (c) { return (mem.items[c] || 0) > 0; },
       stato: statoMondo,
-      traccia: function (z) { return mem.traccia[z] || 0; },
-      conosce: function (p) { return !!mem.persone[p] && mem.persone[p].livello >= 1; },
-      vale: function (cond) { return E.vale(gioco, partita, cond); }
+      traccia: function (z) { return mem.trace[z] || 0; },
+      conosce: function (p) { return !!mem.people[p] && mem.people[p].level >= 1; },
+      vale: function (cond) { return E.holds(gioco, partita, cond); }
     };
   }
-  function scelta(id) { return vista.scelte.filter(function (s) { return s.id === id; })[0]; }
-  function sceglibile(s) { return !!s && (s.disponibile || !!(s.varianti && s.varianti.some(function (x) { return x.disponibile; }))); }
+  function scelta(id) { return vista.choices.filter(function (s) { return s.id === id; })[0]; }
+  function sceglibile(s) { return !!s && (s.available || !!(s.variants && s.variants.some(function (x) { return x.available; }))); }
 
   /* ---------- chi viene con me ----------
    * Un compagno (Lucia) segue il protagonista da un luogo all'altro, un passo dietro di lui:
@@ -99,7 +99,7 @@
   var seguito = {}, giaCon = {};   // giaCon: chi era già con me, per sapere chi si è appena unito
   function compagni() {
     /* i compagni del motore, più chi la messa in scena fa seguire (Matteo, dopo che l'ho liberato) */
-    var ids = Object.keys(mem.compagni).concat((corrente.ms && corrente.ms.segue) || []), P = K.attivo;
+    var ids = Object.keys(mem.companions).concat((corrente.ms && corrente.ms.segue) || []), P = K.attivo;
     Object.keys(seguito).forEach(function (id) { if (ids.indexOf(id) < 0 || seguito[id].P !== P) { seguito[id].a.esci(); delete seguito[id]; } });
     ids.forEach(function (id, i) {
       if (seguito[id] || !Costumi[id] || !P) return;
@@ -128,10 +128,10 @@
   /* ---------- le bande ---------- */
   function bande() {
     compagni();
-    var st = vista.stato, sc = SR_DATI.storia.deadlines[0];
-    UI.tempo({ momento: MOMENTI[mem.momento], nave: { fatte: mem.scadenze[sc.id].fatte, su: sc.boxes, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
-    UI.cose(st.cose);
-    var acc = (mem.cose.lanterna_accesa || 0) > 0;
+    var st = vista.status, sc = SR_DATI.storia.deadlines[0];
+    UI.tempo({ momento: MOMENTI[mem.period], nave: { fatte: mem.deadlines[sc.id].filled, su: sc.boxes, testo: st.deadlines[0] }, stati: st.world.concat(st.wounds, st.moods) });
+    UI.cose(st.items);
+    var acc = (mem.items.lanterna_accesa || 0) > 0;
     if (lanterna.g) lanterna.g.setAttribute('display', acc ? 'inline' : 'none');
     lanterna.accesa = acc;
   }
@@ -183,19 +183,19 @@
   /* dopo un'azione: ciò che il motore annota va negli avvisi; ciò che racconta, in didascalia */
   /* una risposta a una domanda (§31): le parole fra «» le dice la persona, il resto è didascalia */
   function battute(e) {
-    var r = [], t = e.testo, re = /«([^»]*)»/g, k = 0, m;
+    var r = [], t = e.text, re = /«([^»]*)»/g, k = 0, m;
     function did(x) { x = x.replace(/^[\s,.;:]+|\s+$/g, ''); if (x && !/^dice [^,.]+\.?$/i.test(x)) r.push({ did: x }); }
-    while ((m = re.exec(t))) { did(t.slice(k, m.index)); r.push({ chi: e.dati.persona, t: m[1] }); k = re.lastIndex; }
+    while ((m = re.exec(t))) { did(t.slice(k, m.index)); r.push({ chi: e.data.person, t: m[1] }); k = re.lastIndex; }
     did(t.slice(k));
     return r;
   }
   function annota(eventi) {
     var racconto = [], tiro = null;
     eventi.forEach(function (e) {
-      if (e.tipo === 'tiro') { tiro = e; return; }
-      if (e.tipo === 'risposta' && e.dati && MS.persone[e.dati.persona]) { racconto.push.apply(racconto, battute(e)); return; }
-      if (e.tipo === 'imprevisto' || e.tipo === 'morte' || e.tipo === 'testo') racconto.push({ did: inPrima(e.testo) });
-      else if (e.tipo !== 'esito' || !tiro) UI.avviso(e.testo, e.tipo);
+      if (e.kind === 'roll') { tiro = e; return; }
+      if (e.kind === 'answer' && e.data && MS.persone[e.data.person]) { racconto.push.apply(racconto, battute(e)); return; }
+      if (e.kind === 'mishap' || e.kind === 'death' || e.kind === 'text') racconto.push({ did: inPrima(e.text) });
+      else if (e.kind !== 'outcome' || !tiro) UI.avviso(e.text, e.kind);
     });
     return racconto;
   }
@@ -203,8 +203,8 @@
   /* ---------- entrare in una scena ---------- */
   var primaVolta = true;
   function entra(da, racconto) {
-    vista = E.vista(gioco, partita);
-    var id = vista.scena.id, ms = MS.scene[id], c = contesto(da);
+    vista = E.view(gioco, partita);
+    var id = vista.scene.id, ms = MS.scene[id], c = contesto(da);
     var palcoId = !ms ? 'sipario' : typeof ms.palco === 'function' ? ms.palco(c) : ms.palco;
     if (palcoId === 'resta') palcoId = corrente.palco || 'sipario';
     var cambio = palcoId !== corrente.palco;
@@ -231,11 +231,11 @@
       p = p.then(function () { K.momento(c.momento); K.nebbia(c.stato('tempo') === 'nebbia'); corrente = { id: id, palco: palcoId, ms: ms }; bande(); });
     }
     return p.then(function () {
-      if (vista.finale) return recita(ms && ms.testo ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo) : [], c).then(function () { return finale(ms, c); });
-      if (!ms) { UI.lettura({ luogo: vista.scena.luogo, momento: vista.scena.momento.split(',')[0], titolo: vista.scena.titolo, testo: vista.scena.testo, nota: 'Questo luogo non è ancora disegnato: la scena si legge.' }); return libero(); }
+      if (vista.ending) return recita(ms && ms.testo ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo) : [], c).then(function () { return finale(ms, c); });
+      if (!ms) { UI.lettura({ luogo: vista.scene.place, momento: vista.scene.period.split(',')[0], titolo: vista.scene.title, testo: vista.scene.text, nota: 'Questo luogo non è ancora disegnato: la scena si legge.' }); return libero(); }
       var righe = ms.sempre || cambio ? (typeof ms.testo === 'function' ? ms.testo(c) : ms.testo || []) : [];
       return recita(righe, c).then(function () {
-        if (!vista.sospeso && ms.auto && sceglibile(scelta(ms.auto))) return avvia(scelta(ms.auto));
+        if (!vista.pending && ms.auto && sceglibile(scelta(ms.auto))) return avvia(scelta(ms.auto));
         return libero();
       });
     });
@@ -259,25 +259,25 @@
   /* ---------- muoversi liberamente ---------- */
   function mappa(c) { var ms = corrente.ms, m = ms && ms.punti; return (typeof m === 'function' ? m(c) : m) || {}; }
   /* le domande (§31) stanno sulla persona a cui si fanno, se nella scena c'è il suo punto */
-  function domandeDi(pid) { return vista.scelte.filter(function (s) { return s.tipo === 'chiedi' && s.persona === pid; }).map(function (s) { return s.id; }); }
+  function domandeDi(pid) { return vista.choices.filter(function (s) { return s.kind === 'ask' && s.person === pid; }).map(function (s) { return s.id; }); }
   function idsDi(pid, c) {
     var ids = mappa(c)[pid];
     if (!ids) return [];
-    if (ids === '*') return vista.scelte.map(function (s) { return s.id; });
+    if (ids === '*') return vista.choices.map(function (s) { return s.id; });
     ids = ids.concat(domandeDi(pid));
     /* «Ci riprovo» sta sullo stesso punto della prova non riuscita */
-    var rp = scelta('riprova');
-    if (rp && ids.indexOf(rp.ripete) >= 0) return ids.concat(['riprova']);
+    var rp = scelta('retry');
+    if (rp && ids.indexOf(rp.retries) >= 0) return ids.concat(['retry']);
     return ids;
   }
   function guardaDi(pid, c) { var ms = corrente.ms, g = ms && ms.guarda && ms.guarda[pid]; return typeof g === 'function' ? g(c) : g; }
   function libero() {
     var ms = corrente.ms;
-    if (vista.finale) return;
-    if (vista.sospeso || vista.confronto || !ms || ms.apriScelte) {
+    if (vista.ending) return;
+    if (vista.pending || vista.confrontation || !ms || ms.apriScelte) {
       /* nei luoghi disegnati gli oggetti si usano dall'inventario: «Accendo la lanterna» non sta fra le risposte di una conversazione */
-      var lista = ms ? vista.scelte.filter(function (s) { return s.id.indexOf('combina:') !== 0; }) : vista.scelte;
-      return chiedi(lista, { capo: vista.sospeso ? vista.sospeso.testo : vista.confronto ? '' : 'Che cosa fai?', confronto: vista.confronto }).then(function (s) { return avvia(s); });
+      var lista = ms ? vista.choices.filter(function (s) { return s.id.indexOf('combine:') !== 0; }) : vista.choices;
+      return chiedi(lista, { capo: vista.pending ? vista.pending.text : vista.confrontation ? '' : 'Che cosa fai?', confronto: vista.confrontation }).then(function (s) { return avvia(s); });
     }
     var c = contesto(), m = mappa(c), attivi = {}, P = K.attivo;
     Object.keys(P.punti).forEach(function (pid) { if (m[pid] || guardaDi(pid, c)) attivi[pid] = true; });
@@ -288,9 +288,9 @@
   /* le scelte che non stanno su nessun punto della scena (e non sono un oggetto da usare): per loro resta un tasto */
   function altreScelte() {
     var m = mappa(contesto()), su = {};
-    Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.scelte.map(function (s) { return s.id; }) : m[pid].concat(domandeDi(pid))).forEach(function (id) { su[id] = true; }); });
-    if (scelta('riprova')) su.riprova = true;
-    return vista.scelte.filter(function (s) { return !su[s.id] && s.id.indexOf('combina:') !== 0 && sceglibile(s); });
+    Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.choices.map(function (s) { return s.id; }) : m[pid].concat(domandeDi(pid))).forEach(function (id) { su[id] = true; }); });
+    if (scelta('retry')) su.retry = true;
+    return vista.choices.filter(function (s) { return !su[s.id] && s.id.indexOf('combine:') !== 0 && sceglibile(s); });
   }
 
   /* un punto cliccato. Su una persona o una cosa si aprono i gesti lì dov'è il punto, anche se c'è una sola
@@ -304,7 +304,7 @@
     var lista = idsDi(pid, c).map(scelta).filter(Boolean), aperte = lista.filter(sceglibile), guarda = guardaDi(pid, c);
     var verso = def.dir || (def.x + def.w / 2 >= def.sta ? 1 : -1);
     function doveDi(s) { var b = s.id.split('@')[0]; return ms.dove && ms.dove[b] != null ? ms.dove[b] : def.sta; }
-    function chiusaDi(s) { return (ms.chiusa && ms.chiusa[s.id]) || (s.richiede ? 'Mi serve: ' + s.richiede + '.' : ''); }
+    function chiusaDi(s) { return (ms.chiusa && ms.chiusa[s.id]) || (s.requiresText ? 'Mi serve: ' + s.requiresText + '.' : ''); }
     if (!lista.length || (lista.length === 1 && UI.gestoDi(gestoMs(lista[0])) === 'vai')) {
       return cammina(aperte.length ? doveDi(aperte[0]) : def.sta, verso).then(function (ok) {
         if (!ok || mio !== giro || modo !== 'libero') return;
@@ -339,18 +339,18 @@
     var p = Promise.resolve();
     if (ms && ms.dove && ms.dove[base] != null && Math.abs(io.x - ms.dove[base]) > 2) p = cammina(ms.dove[base], 1);
     return p.then(function () {
-      if (s.quadro) return prova(s);
+      if (s.frame) return prova(s);
       var pr = ms && ms.prima && ms.prima[base] ? ms.prima[base](R, c) : null;
-      if (base === 'combina:accendi') pr = gesto(function (t, tm) { return SRPose.accendi(t, tm); }, 1.7);
+      if (base === 'combine:accendi') pr = gesto(function (t, tm) { return SRPose.accendi(t, tm); }, 1.7);
       return (pr && pr.then ? pr : Promise.resolve()).then(function () { return agisci(s.id); });
     });
   }
   function agisci(id) {
-    var da = corrente.id, r = E.agisci(gioco, partita, id);
-    tieni(r.partita);
-    var tiro = r.eventi.filter(function (e) { return e.tipo === 'tiro'; })[0];
-    if (tiro && tiro.dati) { UI.avviso(tiro.testo, 'tiro'); gesto(function (t, tm) { return SRPose.reazione(tiro.dati.fascia, t, tm); }, 1.7); }
-    return entra(da, annota(r.eventi));
+    var da = corrente.id, r = E.act(gioco, partita, id);
+    tieni(r.game);
+    var tiro = r.events.filter(function (e) { return e.kind === 'roll'; })[0];
+    if (tiro && tiro.data) { UI.avviso(tiro.text, 'roll'); gesto(function (t, tm) { return SRPose.reazione(tiro.data.band, t, tm); }, 1.7); }
+    return entra(da, annota(r.events));
   }
 
   /* una prova: il dubbio, i dadi, il timbro; intanto il personaggio ci prova, e poi reagisce.
@@ -363,9 +363,9 @@
       pensiero: typeof pensa === 'function' ? pensa(contesto()) : pensa,
       nomeDi: function (id) { var chi = id.split(':')[1], pp = SR_DATI.storia.people.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.name.split(',')[0] : chi; },
       tira: function (id) {
-        ris = E.agisci(gioco, partita, id); tieni(ris.partita);
-        var t = ris.eventi.filter(function (e) { return e.tipo === 'tiro' && e.dati; })[0], es = ris.eventi.filter(function (e) { return e.tipo === 'esito' && e.dati; })[0];
-        return { tiro: t ? t.dati : null, fascia: t ? t.dati.fascia : es ? es.dati.fascia : 'riesci', grado: t ? t.dati.grado : es ? es.dati.grado : 0 };
+        ris = E.act(gioco, partita, id); tieni(ris.game);
+        var t = ris.events.filter(function (e) { return e.kind === 'roll' && e.data; })[0], es = ris.events.filter(function (e) { return e.kind === 'outcome' && e.data; })[0];
+        return { tiro: t ? t.data : null, fascia: t ? t.data.band : es ? es.data.band : 'success', grado: t ? t.data.grade : es ? es.data.grade : 0 };
       },
       alTiro: function () { if (tenta) fissa(tenta(), 0.55); },
       alTimbro: function (fascia, grado) {
@@ -374,15 +374,15 @@
       }
     }).then(function (id) {
       if (id == null) return libero();
-      return entra(da, annota(ris.eventi));
+      return entra(da, annota(ris.events));
     });
   }
 
   /* ---------- le cose in mano ---------- */
   function cosaCliccata(id, nome) {
     if (modo !== 'libero') return;
-    var comb = SR_DATI.storia.combinations.filter(function (k) { return k.from.indexOf(id) >= 0 && sceglibile(scelta('combina:' + k.id)); })[0];
-    if (comb) { giro++; avvia(scelta('combina:' + comb.id)); return; }
+    var comb = SR_DATI.storia.combinations.filter(function (k) { return k.from.indexOf(id) >= 0 && sceglibile(scelta('combine:' + k.id)); })[0];
+    if (comb) { giro++; avvia(scelta('combine:' + comb.id)); return; }
     di(id === 'lettera' ? '«Se non torno, cerca Lucia alla chiesa dei marinai. Non fidarti di nessuno che lavori per Grimani.»' : nome + '.');
   }
 
@@ -391,7 +391,7 @@
   function finale(ms, c) {
     modo = 'fine'; K.punti(null); UI.altre(0);
     var f = ms && ms.finale ? (typeof ms.finale === 'function' ? ms.finale(c) : ms.finale) : {};
-    return UI.cartello({ titolo: f.titolo || 'Fine', testo: f.testo || vista.scena.testo, pulsante: 'Ricomincia' }).then(function () { location.reload(); });
+    return UI.cartello({ titolo: f.titolo || 'Fine', testo: f.testo || vista.scene.text, pulsante: 'Ricomincia' }).then(function () { location.reload(); });
   }
 
   /* ---------- ciò che la messa in scena può chiedere alla regia ---------- */
@@ -516,8 +516,8 @@
   /* gli strumenti di prova, sotto il riquadro */
   function prova6() {
     if (modo !== 'libero') return;
-    var r = E.passaOre(gioco, partita, 3), ev = r.eventi;
-    tieni(r.partita);
+    var r = E.passHours(gioco, partita, 3), ev = r.events;
+    tieni(r.game);
     UI.avviso('Strumento di prova: passano tre ore.', 'tempo');
     entra(corrente.id, annota(ev));
   }
@@ -547,6 +547,6 @@
     avanti: function () { return avanti(true); },
     punto: punto, scegli: function (id) { return avvia(scelta(id)); }, ore: prova6, tutte: tutteLeScelte,
     /* solo per le prove: porta la partita in una scena senza passare dalle regole (gli effetti d'ingresso non si applicano) */
-    salta: function (id, fatti) { tieni(E.saltaA(gioco, partita, id, fatti)); return entra(corrente.id); }
+    salta: function (id, fatti) { tieni(E.jumpTo(gioco, partita, id, fatti)); return entra(corrente.id); }
   };
 })();

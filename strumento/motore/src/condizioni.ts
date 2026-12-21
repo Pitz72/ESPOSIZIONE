@@ -1,9 +1,9 @@
 /** Scorrere le condizioni: chi le legge (i controlli, il librogame, il motore) le vuole tutte, anche quelle annidate. */
 
-import type { Condizione } from "./tipi.ts";
+import type { Condition } from "./tipi.ts";
 
 /** Una condizione e tutte quelle che contiene, anche dentro «all», «any» e «not». */
-export function* condizioni(c: Condizione | undefined): Generator<Condizione> {
+export function* condizioni(c: Condition | undefined): Generator<Condition> {
   if (!c) return;
   yield c;
   if ("all" in c) for (const x of c.all) yield* condizioni(x);

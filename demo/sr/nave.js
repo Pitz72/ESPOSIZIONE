@@ -321,7 +321,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, A = P.attori, sc = P.scena || {}, p = S.memoria || { fatti: {} };
+      var t = S.t, lu = S.luce, A = P.attori, sc = P.scena || {}, p = S.memoria || { facts: {} };
       K.fasciaColore(P.bocca, lu.fascioGrad || 'gFascioCaldo', lu.bocca);
       var mac = L.q('#sti-macchia');
       if (mac) set(mac, 'opacity', (lu.bocca * 0.22).toFixed(2));
@@ -332,7 +332,7 @@
         m.n.setAttribute('cx', lerp(lerp(BOCCA[0], BOCCA[0] - 20, v), lerp(BOCCA[1], BOCCA[1] + 60, v), u).toFixed(1)); m.n.setAttribute('cy', y.toFixed(1));
         m.n.setAttribute('opacity', (lu.bocca * (0.12 + 0.42 * Math.pow(Math.sin(t * 0.9 + m.f), 2) * Math.sin(Math.PI * v))).toFixed(2));
       }
-      var te = A.teodoro, fuori = !!p.fatti.teodoro_fuori, pagato = sc.teodoro === 'pagato' || !!p.fatti.teodoro_comprato;
+      var te = A.teodoro, fuori = !!p.facts.teodoro_fuori, pagato = sc.teodoro === 'pagato' || !!p.facts.teodoro_comprato;
       var col = L.q('#sti-coltello');
       if (fuori && !pagato) {
         te.posa(SRPose.fermo(t * 0.1, { testa: -10 }));

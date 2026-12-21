@@ -51,20 +51,20 @@ window.SRPose = (function () {
     return P;
   }
 
-  /* la reazione comune a tutte le prove, una per fascia: 'pieno', 'riesci', 'quasi', 'non'. t: 0..1 */
+  /* la reazione comune a tutte le prove, una per fascia: 'full', 'success', 'almost', 'failure'. t: 0..1 */
   function reazione(fascia, t, tempo) {
     var k = gesto(t, 0.22, 0.28), b = Math.sin(tempo * 1.9), P = R.newPose();
     var rx = 0, ry = 92.4, pel = -1, che = -1.5, testa = 0.5;
-    if (fascia === 'pieno') { ry += 0.8 * k; che += 4 * k; testa += 7 * k; }
-    else if (fascia === 'riesci') { testa -= 9 * k * (0.5 + 0.5 * Math.cos(t * 4 * PI)); che += 1.5 * k; }
-    else if (fascia === 'quasi') { rx -= 1.5 * k; che -= 3 * k; testa -= 7 * k; }
+    if (fascia === 'full') { ry += 0.8 * k; che += 4 * k; testa += 7 * k; }
+    else if (fascia === 'success') { testa -= 9 * k * (0.5 + 0.5 * Math.cos(t * 4 * PI)); che += 1.5 * k; }
+    else if (fascia === 'almost') { rx -= 1.5 * k; che -= 3 * k; testa -= 7 * k; }
     else { rx -= 3.5 * k; ry -= 1.2 * k; pel -= 2 * k; che -= 8 * k; testa -= 20 * k; }
     P.root = [rx, ry + 0.25 * b]; P.a.pelvis = pel; P.a.chest = che + 0.5 * b;
     R.headLook(P, testa);
     piedi(P, fascia === 'non' ? 3 * k : 0);
     var rN = R.armWrist(P, 'N', -4, 13), rF = R.armWrist(P, 'F', 4, 11);
-    if (fascia === 'pieno') R.armIK(P, 'N', lerp2(rN, [rx + 13, ry + 24], k), lerp(17, 120, k));        // il pugno chiuso, a mezz'aria
-    else if (fascia === 'quasi') R.armIK(P, 'N', lerp2(rN, [rx + 6.5, ry + 50], k), lerp(17, 170, k));   // la mano al mento
+    if (fascia === 'full') R.armIK(P, 'N', lerp2(rN, [rx + 13, ry + 24], k), lerp(17, 120, k));        // il pugno chiuso, a mezz'aria
+    else if (fascia === 'almost') R.armIK(P, 'N', lerp2(rN, [rx + 6.5, ry + 50], k), lerp(17, 170, k));   // la mano al mento
     else R.armIK(P, 'N', rN, 17);
     R.armIK(P, 'F', rF, 23);
     return P;

@@ -74,7 +74,7 @@ Tutto ciò che serve perché il motore si possa dare ad altri.
 - ~~I **dialoghi per argomenti**~~ e le **bugie** (§31.1 e §31.2): fatti il 21 dicembre 2026. Gli argomenti vengono dalle notizie che hai; a chi c'è e ha delle risposte il gioco offre «Chiedo a Zeno di Grimani», senza tiro e senza tempo, e la risposta dipende dalla fiducia. Una bugia riuscita resta creduta finché non vale ciò che la fa scoprire; nella Santa Rita, quella al nostromo.
 - ~~**I salvataggi con una versione**~~, perché una partita salvata sopravviva a una storia corretta: fatti il 21 dicembre 2026. Il salvataggio porta il formato, la storia con la sua impronta e il luogo; all'apertura un formato vecchio si migra, e una storia corretta ripara la partita, dicendolo a chi gioca.
 - **I testi separati dalle regole**, per poter tradurre una storia senza toccarne la logica.
-- **La documentazione dell'interfaccia del motore** (`vista`, `agisci`, gli eventi con i loro dati) per chi costruisce giochi grafici.
+- **La documentazione dell'interfaccia del motore** (`view`, `act`, gli eventi con i loro dati) per chi costruisce giochi grafici.
 - **La modalità racconto**: un'impostazione di chi gioca che toglie la morte e raddoppia il tempo delle scadenze, per chi vuole la storia senza la tensione. Si dichiara all'inizio, e le regole della storia non cambiano.
 
 **Uscita:** 3.1 con test verdi, schema pubblicato, e una storia scritta da una persona che non ha partecipato allo sviluppo, usando soltanto la documentazione.

@@ -18,7 +18,7 @@ Si clicca dove si vuole andare, e su persone e cose per vedere che cosa ci si pu
 
 - `santa-rita.html` è la pagina.
 - `sr/motore.js` e `sr/dati.js` sono il motore e i dati di `strumento/motore`, impacchettati in due file. Si rigenerano, non si toccano a mano.
-- `sr/regia.js` tiene insieme motore e scena: chiede a `vista` la scena e le scelte, manda ad `agisci` quella del giocatore, fa camminare il personaggio, apre il quadro, cambia luogo.
+- `sr/regia.js` tiene insieme motore e scena: chiede a `view` la scena e le scelte, manda ad `act` quella del giocatore, fa camminare il personaggio, apre il quadro, cambia luogo.
 - `sr/messa-in-scena.js` dice, per ogni scena del motore, su quale palco si recita, quali punti portano a quali scelte e con quali parole. Il testo è riscritto per il gioco: il libro parla in seconda persona, qui il protagonista pensa in prima e le persone parlano con la loro voce. Una scena senza messa in scena si recita sul sipario, col testo del libro.
 - `sr/interfaccia.js` è il quadro coi dadi, i gesti che si aprono sopra un punto, il diario.
 - `sr/palco.js` è ciò che hanno in comune i luoghi; ogni luogo ha il suo file (`banchina.js`, `archivio.js`, `gallo.js`, `chiesa.js`, `magazzini.js`, `nave.js`, `torre.js`, e `luoghi.js` per cortile, cella e sipario). Le figure sono in `costumi.js`, `teste.js`, `pose.js`, sopra lo scheletro di `js/rig.js` e `js/poses.js`.
@@ -52,4 +52,4 @@ Lo script vuole esbuild: la prima volta, `npm install` in `strumento/motore`.
 - Nessuno l'ha ancora giocata fino in fondo. Le partite intere le hanno fatte i giocatori automatici, nel browser.
 - Per la strada vera non sono mai stati visti l'agguato di Teodoro sulla banchina, i finali di vittoria e le prove fatte con Lucia o lasciate a lei.
 - Le rifiniture: le corporature, lo sfogliare del diario, teste proprie per le comparse, una nave all'orizzonte per dire il tempo, l'audio.
-- Le novità della 3.1 non si vedono ancora sulla scena: la mappa dei luoghi e chi c'è (`presenti`).
+- Le novità della 3.1 non si vedono ancora sulla scena: la mappa dei luoghi e chi c'è (`present`).

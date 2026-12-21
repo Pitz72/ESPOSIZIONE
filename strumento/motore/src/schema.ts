@@ -12,7 +12,7 @@
 import schemaAmbientazione from "../schema/ambientazione.schema.json" with { type: "json" };
 import schemaStoria from "../schema/storia.schema.json" with { type: "json" };
 
-export interface ProblemaDiSchema {
+export interface SchemaProblem {
   dove: string;
   testo: string;
 }
@@ -100,7 +100,7 @@ const ELEMENTO: Record<string, string> = {
   onEnter: "effetto", text: "pezzo di testo", all: "condizione", any: "condizione",
 };
 /** Che cosa è una definizione, detto a chi scrive: «una condizione». */
-const CHE_COSA: Record<string, string> = { Condizione: "una condizione", Effetto: "un effetto", Testo: "un testo" };
+const CHE_COSA: Record<string, string> = { Condition: "una condizione", Effect: "un effetto", Text: "un testo" };
 const TIPI: Record<string, string> = { object: "un oggetto, fra parentesi graffe", array: "un elenco, fra parentesi quadre", string: "un testo, fra virgolette", number: "un numero", boolean: "true oppure false" };
 
 function distanza(a: string, b: string): number {
@@ -132,7 +132,7 @@ function primaFrase(t: string | undefined): string {
 
 /** Controlla dei dati contro uno schema e dice, per chi scrive, che cosa non va. */
 class Lettore {
-  problemi: ProblemaDiSchema[] = [];
+  problemi: SchemaProblem[] = [];
   private radice: Schema;
   private nomeRadice: string;
   constructor(radice: Schema, nomeRadice: string) {
@@ -145,7 +145,7 @@ class Lettore {
     return { s: this.radice.$defs![nome], nome };
   }
   /** Quanti problemi darebbe, senza registrarli. */
-  private prova(v: unknown, s: Schema, dove: string[]): ProblemaDiSchema[] {
+  private prova(v: unknown, s: Schema, dove: string[]): SchemaProblem[] {
     const l = new Lettore(this.radice, this.nomeRadice);
     l.leggi(v, s, dove);
     return l.problemi;
@@ -231,7 +231,7 @@ class Lettore {
 }
 
 /** I problemi di un'ambientazione o di una storia, rispetto al loro schema. Nessun problema: un elenco vuoto. */
-export function validaSchema(dati: unknown, quale: "ambientazione" | "storia"): ProblemaDiSchema[] {
+export function validateSchema(dati: unknown, quale: "ambientazione" | "storia"): SchemaProblem[] {
   const schema = (quale === "ambientazione" ? schemaAmbientazione : schemaStoria) as unknown as Schema;
   const l = new Lettore(schema, quale);
   l.leggi(dati, schema, []);

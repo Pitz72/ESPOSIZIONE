@@ -327,7 +327,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.memoria || { fatti: {}, compagni: {} }, sc = P.scena || {}, i, notte = m === 'notte';
+      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.memoria || { facts: {}, companions: {} }, sc = P.scena || {}, i, notte = m === 'notte';
       var vetri = L.g.querySelectorAll('.chi-fuori');
       for (i = 0; i < vetri.length; i++) set(vetri[i], 'fill', lu.fuori);
       for (i = 0; i < P.fasci.length; i++) K.fasciaColore(P.fasci[i], lu.fascioGrad || 'gFascioCaldo', lu.fasci * 0.88);
@@ -354,7 +354,7 @@
         }
       }
       set(L.q('#chi-dorme'), 'display', notte ? 'inline' : 'none');
-      var lucia = !notte && !(p.compagni && p.compagni.lucia);
+      var lucia = !notte && !(p.companions && p.companions.lucia);
       mostra(A.lucia, lucia);
       if (lucia) {
         if (sc.lucia === 'parla') { A.lucia.dir = -1; A.lucia.posa(SRPose.fermo(t, { fase: 0.2, testa: -2 })); }

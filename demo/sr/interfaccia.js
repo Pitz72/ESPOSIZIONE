@@ -4,7 +4,7 @@ window.UI = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var GRADI = ['al coperto', 'in vista', 'allo scoperto'];
-  var FASCE = { pieno: 'In pieno', riesci: 'Riesci', quasi: 'Quasi', non: 'Non riesci' };
+  var FASCE = { full: 'In pieno', success: 'Riesci', almost: 'Quasi', failure: 'Non riesci' };
   var attendi = null;   // l'attesa a tempo di gioco, data dalla regia
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -65,31 +65,31 @@ window.UI = (function () {
    * poi la capacità della prova, poi il suo ambito */
   function gestoDi(s) {
     if (s.gesto) return s.gesto;
-    var t = s.testo.toLowerCase(), q = s.quadro;
+    var t = s.text.toLowerCase(), q = s.frame;
     if (/^(offro|pago|compro|gli offro|lascio una moneta|gli lascio)/.test(t)) return 'paga';
     if (/^(chiedo|le chiedo|gli chiedo|parlo|convinco|lo convinco|dico|gli dico|le dico|la saluto|lo ringrazio|mi offro|racconto)/.test(t)) return 'parla';
     if (/^(lo colpisco|colpisco|affronto|gli rovescio|mi difendo|lo affronto)/.test(t)) return 'colpisci';
-    if (q) return GESTO_CAPACITA[q.capacita] || { voce: 'parla', mente: 'guarda', mano: 'prendi', corpo: 'vai' }[q.ambito] || 'prendi';
+    if (q) return GESTO_CAPACITA[q.skill] || { voce: 'parla', mente: 'guarda', mano: 'prendi', corpo: 'vai' }[q.domain] || 'prendi';
     if (/^(leggo|osservo|guardo|lo guardo|copio|cerco|giro fra|esamino)/.test(t)) return 'guarda';
     if (/^(aspetto|dormo|mi siedo|mi nascondo|riprendo fiato|resto)/.test(t)) return 'aspetta';
     if (/^(vado|torno|esco|entro|salgo|risalgo|scendo|salto|corro|scappo|usciamo|ci buttiamo|mi avvicino|mi allontano|mi arrampico|mi infilo|lascio perdere)/.test(t)) return 'vai';
     return 'prendi';
   }
   /* uno snodo si dice sempre, accanto al resto (§15.5) */
-  function etichetta(s) { var t = etichettaTipo(s); return s.snodo ? (t ? t + ' · senza ritorno' : 'senza ritorno') : t; }
-  function conEtichetta(s) { var t = etichetta(s); return t ? '<em' + (s.snodo ? ' class="snodo"' : '') + '>' + t + '</em>' : ''; }
+  function etichetta(s) { var t = etichettaTipo(s); return s.noReturn ? (t ? t + ' · senza ritorno' : 'senza ritorno') : t; }
+  function conEtichetta(s) { var t = etichetta(s); return t ? '<em' + (s.noReturn ? ' class="snodo"' : '') + '>' + t + '</em>' : ''; }
   function etichettaTipo(s) {
-    if (s.tipo === 'finestra') return 'finestra';
-    if (s.tipo === 'difesa') return 'difesa';
-    if (s.tipo === 'parlare' || (s.quadro && s.quadro.unColpoSolo)) return 'una volta sola';
-    if (s.ripiego) return 'ripiego';
-    if (s.tipo === 'riprova') return 'mi costa un\'ora';
+    if (s.kind === 'window') return 'finestra';
+    if (s.kind === 'defend') return 'difesa';
+    if (s.kind === 'talk' || (s.frame && s.frame.oneShot)) return 'una volta sola';
+    if (s.fallback) return 'ripiego';
+    if (s.kind === 'retry') return 'mi costa un\'ora';
     return '';
   }
-  function sceglibile(s) { return s.disponibile || !!(s.varianti && s.varianti.some(function (x) { return x.disponibile; })); }
-  function richiede(s) { return s.chiusaDa === 'convinzione' ? inPrima(s.richiede || '') : 'Mi serve: ' + inPrima(s.richiede || 'qualcosa che non ho'); }
+  function sceglibile(s) { return s.available || !!(s.variants && s.variants.some(function (x) { return x.available; })); }
+  function richiede(s) { return s.closedBy === 'belief' ? inPrima(s.requiresText || '') : 'Mi serve: ' + inPrima(s.requiresText || 'qualcosa che non ho'); }
   /* il dado piccolo e l'occhio di una prova */
-  function segnoProva(q) { return q ? '<span class="rischio o' + q.grado + '"><i class="dadino"></i>' + occhio(q.grado) + '</span>' : ''; }
+  function segnoProva(q) { return q ? '<span class="rischio o' + q.grade + '"><i class="dadino"></i>' + occhio(q.grade) + '</span>' : ''; }
   function apri(e, voci, o, fatto) {
     sceltaAperta = { aperte: voci, chiudibile: !!o.chiudibile, fatto: function (i) { e.hidden = true; e.innerHTML = ''; sceltaAperta = null; fatto(i < 0 ? null : voci[i]); } };
   }
@@ -104,13 +104,13 @@ window.UI = (function () {
       cx = Math.min(Math.max(cx, 0.12), 0.88); cy = Math.min(Math.max(cy, 0.3), 0.68);
       var testi = voci.map(function (v) {
         if (v === 'guarda') return '<b>' + esc(o.guarda) + '</b>';
-                return '<b>' + esc(v.testo) + '</b>' + (v.quadro ? '<span class="rischio-testo o' + v.quadro.grado + '">' + occhio(v.quadro.grado) + GRADI[v.quadro.grado] + (v.quadro.riesci.nonSiTira ? ', sicuro' : '') + '</span>' : '') +
-          conEtichetta(v) + (v.costa ? '<small>' + esc(inPrima(v.costa)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
+                return '<b>' + esc(v.text) + '</b>' + (v.frame ? '<span class="rischio-testo o' + v.frame.grade + '">' + occhio(v.frame.grade) + GRADI[v.frame.grade] + (v.frame.odds.noRoll ? ', sicuro' : '') + '</span>' : '') +
+          conEtichetta(v) + (v.cost ? '<small>' + esc(inPrima(v.cost)) + '</small>' : '') + (sceglibile(v) ? '' : '<small>' + esc(richiede(v)) + '</small>');
       });
       e.innerHTML = '<div class="g-fondo"></div><div class="g-gruppo" style="left:' + (cx * 100).toFixed(2) + '%;top:' + (cy * 100).toFixed(2) + '%"><p class="cartiglio" id="cartiglio">' + testi[0] + '</p><div class="g-tondi">' +
         voci.map(function (v, i) {
           var g = v === 'guarda' ? 'guarda' : gestoDi(v), chiusa = v !== 'guarda' && !sceglibile(v);
-          return '<button type="button" data-i="' + i + '" class="tondo' + (chiusa ? ' chiusa' : '') + '" style="animation-delay:' + (i * 0.04).toFixed(2) + 's" aria-label="' + esc(v === 'guarda' ? o.guarda : v.testo) + '">' + icona(g) + (v !== 'guarda' ? segnoProva(v.quadro) : '') + '</button>';
+          return '<button type="button" data-i="' + i + '" class="tondo' + (chiusa ? ' chiusa' : '') + '" style="animation-delay:' + (i * 0.04).toFixed(2) + 's" aria-label="' + esc(v === 'guarda' ? o.guarda : v.text) + '">' + icona(g) + (v !== 'guarda' ? segnoProva(v.frame) : '') + '</button>';
         }).join('') + '</div></div>';
       e.hidden = false;
       var mostra = function (i) { $('cartiglio').innerHTML = testi[i]; };
@@ -129,17 +129,17 @@ window.UI = (function () {
       var e = $('scelte'), html = '<div class="s-velo"></div><div class="s-fila">';
       if (o.confronto) {
         var c = o.confronto;
-        html += '<div class="confronto"><b>' + esc(c.avversario) + '</b> <span>' + esc(c.natura) + '</span><div class="vista o' + GRADI.indexOf(c.copertura) + '">' + occhio(Math.max(GRADI.indexOf(c.copertura), 0)) + '<b>' + esc(c.copertura) + '</b></div>' +
-          (c.inDifesa ? '<p class="allarme">Mi attacca. Devo difendermi.</p>' : c.finestra ? '<p class="allarme">È il momento: decido io come finisce.</p>' : '') + '</div>';
+        html += '<div class="confronto"><b>' + esc(c.opponent) + '</b> <span>' + esc(c.nature) + '</span><div class="vista o' + c.grade + '">' + occhio(c.grade) + '<b>' + esc(c.cover) + '</b></div>' +
+          (c.defending ? '<p class="allarme">Mi attacca. Devo difendermi.</p>' : c.window ? '<p class="allarme">È il momento: decido io come finisce.</p>' : '') + '</div>';
       }
       if (o.capo) html += '<p class="capo">' + esc(inPrima(o.capo)) + '</p>';
       var aperte = lista.filter(sceglibile), chiuse = lista.filter(function (s) { return !sceglibile(s); });
       html += '<ol>' + aperte.map(function (s, i) {
-        var q = s.quadro;
-        return '<li><button type="button" data-i="' + i + '"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) +
-          conEtichetta(s) + (s.costa ? '<small>' + esc(inPrima(s.costa)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
+        var q = s.frame;
+        return '<li><button type="button" data-i="' + i + '"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.text) +
+          conEtichetta(s) + (s.cost ? '<small>' + esc(inPrima(s.cost)) + '</small>' : '') + '</span>' + segnoProva(q) + '</button></li>';
       }).join('') + chiuse.map(function (s) {
-        return '<li class="chiusa"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.testo) + '<small>' + esc(richiede(s)) + '</small></span></li>';
+        return '<li class="chiusa"><span class="g-icona">' + icona(gestoDi(s)) + '</span><span class="t">' + esc(s.text) + '<small>' + esc(richiede(s)) + '</small></span></li>';
       }).join('') + '</ol>' + (o.chiudibile ? '<button type="button" class="via" data-i="-1">Niente, per ora</button>' : '') + '</div>';
       e.className = $('lettura').hidden ? '' : 'a-destra';
       e.innerHTML = html; e.hidden = false;
@@ -175,30 +175,30 @@ window.UI = (function () {
     return s + '</g></svg>';
   }
   /* le righe del «ci riesci?» divise fra contro e a favore, in parole */
-  function parteDi(x) { return x.tipo === 'soglia' ? 'contro' : x.tipo === 'scatto' ? (x.valore < 0 ? 'favore' : 'contro') : (x.valore > 0 ? 'favore' : 'contro'); }
+  function parteDi(x) { return x.kind === 'threshold' ? 'contro' : x.kind === 'step' ? (x.value < 0 ? 'favore' : 'contro') : (x.value > 0 ? 'favore' : 'contro'); }
   function rigaR(x) {
-    var t = x.testo, liv = '';
-    if (x.tipo === 'soglia' && t.indexOf(': ') > 0) { liv = t.split(': ')[0].toLowerCase(); t = t.slice(t.indexOf(': ') + 2); }
-    return '<li class="' + (x.conta ? '' : 'spenta') + '"><span class="n">' + esc(x.mostra) + '</span>' + esc(t) + (liv ? ' <small>' + esc(liv) + '</small>' : '') + (x.nota ? ' <small class="n">' + esc(x.nota) + '</small>' : '') + '</li>';
+    var t = x.text, liv = '';
+    if (x.kind === 'threshold' && t.indexOf(': ') > 0) { liv = t.split(': ')[0].toLowerCase(); t = t.slice(t.indexOf(': ') + 2); }
+    return '<li class="' + (x.counts ? '' : 'spenta') + '"><span class="n">' + esc(x.shown) + '</span>' + esc(t) + (liv ? ' <small>' + esc(liv) + '</small>' : '') + (x.note ? ' <small class="n">' + esc(x.note) + '</small>' : '') + '</li>';
   }
   function senzaPrefisso(t) { return String(t || '').replace(/^Se va male:\s*/, '').replace(/\.$/, ''); }
   function htmlDubbio(s) {
-    var q = s.quadro, r0 = q.riesci, c = q.costo, d = q.dopo, f = r0.fasce;
-    var contro = r0.righe.filter(function (x) { return parteDi(x) === 'contro'; }), favore = r0.righe.filter(function (x) { return parteDi(x) === 'favore'; });
+    var q = s.frame, r0 = q.odds, c = q.cost, d = q.outcomes, f = r0.bands;
+    var contro = r0.lines.filter(function (x) { return parteDi(x) === 'contro'; }), favore = r0.lines.filter(function (x) { return parteDi(x) === 'favore'; });
     var colonna = function (titolo, righe) { return righe.length ? '<h4>' + titolo + '</h4><ul>' + righe.map(rigaR).join('') + '</ul>' : ''; };
-    var costo = c.righe.map(function (x) { return '<li class="' + (x.conta ? '' : 'spenta') + '"><span class="n">' + (x.tipo === 'partenza' ? x.valore : segno(x.valore)) + '</span>' + esc(x.testo) + '</li>'; }).join('');
-    var serve = r0.nonSiTira ? '<div class="anello sicuro"><b>&#10003;</b></div><span>non serve tirare</span>' : '<div class="anello" id="anello"><b>' + r0.dadi + '</b></div><span>mi serve</span>';
-    var fasce = r0.nonSiTira ? '' : '<div class="fasce n">' + ['pieno', 'riesci', 'quasi', 'non'].map(function (k) { return '<span class="f-' + k + '" style="flex-grow:' + Math.max(f[k], 0.001) + '"><b>' + f[k] + '%</b><i>' + FASCE[k] + '</i></span>'; }).join('') + '</div>';
-    return '<p class="p-azione">' + esc(s.testo) + '</p>' +
-      '<div class="p-col sx">' + colonna('contro di me', contro) + colonna('a favore', favore) + (q.puoi.righe.length ? '<p class="n">' + esc(q.puoi.righe.join(' · ')) + '</p>' : '') + '</div>' +
+    var costo = c.lines.map(function (x) { return '<li class="' + (x.counts ? '' : 'spenta') + '"><span class="n">' + (x.kind === 'base' ? x.value : segno(x.value)) + '</span>' + esc(x.text) + '</li>'; }).join('');
+    var serve = r0.noRoll ? '<div class="anello sicuro"><b>&#10003;</b></div><span>non serve tirare</span>' : '<div class="anello" id="anello"><b>' + r0.diceNeeded + '</b></div><span>mi serve</span>';
+    var fasce = r0.noRoll ? '' : '<div class="fasce n">' + ['full', 'success', 'almost', 'failure'].map(function (k) { return '<span class="f-' + k + '" style="flex-grow:' + Math.max(f[k], 0.001) + '"><b>' + f[k] + '%</b><i>' + FASCE[k] + '</i></span>'; }).join('') + '</div>';
+    return '<p class="p-azione">' + esc(s.text) + '</p>' +
+      '<div class="p-col sx">' + colonna('contro di me', contro) + colonna('a favore', favore) + (q.can.lines.length ? '<p class="n">' + esc(q.can.lines.join(' · ')) + '</p>' : '') + '</div>' +
       '<div class="p-meta">' + serve + '</div>' +
-      '<div class="p-col dx"><h4>chi mi vede</h4><div class="vista o' + q.grado + '">' + occhio(q.grado) + '<b>' + GRADI[q.grado] + '</b></div><ul>' + costo + '</ul>' + (c.nota ? '<p class="n">' + esc(c.nota) + '</p>' : '') + '</div>' +
+      '<div class="p-col dx"><h4>chi mi vede</h4><div class="vista o' + q.grade + '">' + occhio(q.grade) + '<b>' + GRADI[q.grade] + '</b></div><ul>' + costo + '</ul>' + (c.note ? '<p class="n">' + esc(c.note) + '</p>' : '') + '</div>' +
       '<div class="p-poste">' + fasce +
-        '<p><span>se riesce</span>' + esc(d.riesci) + (f.pieno ? '<em class="n">; in pieno, ' + esc(d.pieno) + '</em>' : '') + '</p>' +
-        '<p class="n"><span>quasi</span>scelgo io: ' + esc(d.quasi.join(' · ')) + '</p>' +
-        '<p class="male"><span>se va male</span>' + esc(senzaPrefisso(d.posta || d.nonRiesci)) + '</p>' +
-        d.persone.map(function (x) { return '<p class="n"><span>persone</span>' + esc(x) + '</p>'; }).join('') +
-        (q.unColpoSolo ? '<p class="avverti">Una volta sola: non potrò ritentare.</p>' : '') + (q.ritento ? '<p class="avverti">Ritentare mi costa un\'ora.</p>' : '') +
+        '<p><span>se riesce</span>' + esc(d.success) + (f.full ? '<em class="n">; in pieno, ' + esc(d.full) + '</em>' : '') + '</p>' +
+        '<p class="n"><span>quasi</span>scelgo io: ' + esc(d.almost.join(' · ')) + '</p>' +
+        '<p class="male"><span>se va male</span>' + esc(senzaPrefisso(d.stake || d.failure)) + '</p>' +
+        d.people.map(function (x) { return '<p class="n"><span>persone</span>' + esc(x) + '</p>'; }).join('') +
+        (q.oneShot ? '<p class="avverti">Una volta sola: non potrò ritentare.</p>' : '') + (q.isRetry ? '<p class="avverti">Ritentare mi costa un\'ora.</p>' : '') +
       '</div>';
   }
   /* due dadi lanciati da destra: rimbalzano sul pavimento, rotolano, si fermano sulla faccia del tiro */
@@ -228,14 +228,14 @@ window.UI = (function () {
    * Risolve con l'id tirato, o con null se si sceglie un'altra via. */
   function quadro(base, o) {
     return new Promise(function (fatto) {
-      var e = $('prova'), modi = [base].concat(base.varianti || []), attuale = base.disponibile ? base : modi.filter(function (m) { return m.disponibile; })[0];
+      var e = $('prova'), modi = [base].concat(base.variants || []), attuale = base.available ? base : modi.filter(function (m) { return m.available; })[0];
       var fase = 'quadro', conto = false;
       function disegna() {
-        var chi = modi.length > 1 ? '<div class="chi">' + modi.map(function (m) { return '<button type="button" data-chi="' + esc(m.id) + '" class="' + (m === attuale ? 'attivo' : '') + '"' + (m.disponibile ? '' : ' disabled') + '>' + (m === base ? 'Da solo' : m.id.indexOf('@aiuto:') > 0 ? 'Con ' + esc(o.nomeDi(m.id)) : esc(o.nomeDi(m.id)) + ' al posto mio') + '</button>'; }).join('') + '</div>' : '';
+        var chi = modi.length > 1 ? '<div class="chi">' + modi.map(function (m) { return '<button type="button" data-chi="' + esc(m.id) + '" class="' + (m === attuale ? 'attivo' : '') + '"' + (m.available ? '' : ' disabled') + '>' + (m === base ? 'Da solo' : m.id.indexOf('@help:') > 0 ? 'Con ' + esc(o.nomeDi(m.id)) : esc(o.nomeDi(m.id)) + ' al posto mio') + '</button>'; }).join('') + '</div>' : '';
         e.className = conto ? 'conto' : '';
         e.innerHTML = '<div class="p-velo"></div><div class="p-dubbio">' + htmlDubbio(attuale) + '</div>' +
           '<div id="tavolo" class="tavolo"></div><p id="somma" class="somma"></p><div id="timbri" class="p-esito" hidden></div>' +
-          '<div class="p-azioni">' + chi + '<button type="button" id="tira">' + (attuale.quadro.riesci.nonSiTira ? 'Procedi' : 'Tira i dadi') + '</button>' +
+          '<div class="p-azioni">' + chi + '<button type="button" id="tira">' + (attuale.frame.odds.noRoll ? 'Procedi' : 'Tira i dadi') + '</button>' +
           '<button type="button" id="altra" class="secondo">Lascio stare</button><button type="button" id="b-conto" class="secondo piccolo">' + (conto ? 'Nascondi il conto' : 'Il conto') + '</button></div>';
         e.hidden = false; $('tira').focus();
       }
@@ -249,10 +249,10 @@ window.UI = (function () {
         $('tira').hidden = true; $('altra').hidden = true; $('b-conto').hidden = true;
         var ch = e.querySelector('.chi'); if (ch) ch.hidden = true;
         if (o.alTiro) o.alTiro();
-        if (tiro) lancia(tiro.dadi);
+        if (tiro) lancia(tiro.dice);
         attendi(tiro ? 1.45 : 0.25).then(function () {
-          if (tiro) $('somma').innerHTML = tiro.dadi[0] + ' + ' + tiro.dadi[1] + ' = <b>' + (tiro.dadi[0] + tiro.dadi[1]) + '</b>' +
-            '<span class="n"> · ' + segno(tiro.bonus) + ' fa ' + tiro.totale + ' contro ' + tiro.soglia + ', margine ' + segno(tiro.margine) + '</span>';
+          if (tiro) $('somma').innerHTML = tiro.dice[0] + ' + ' + tiro.dice[1] + ' = <b>' + (tiro.dice[0] + tiro.dice[1]) + '</b>' +
+            '<span class="n"> · ' + segno(tiro.bonus) + ' fa ' + tiro.total + ' contro ' + tiro.threshold + ', margine ' + segno(tiro.margin) + '</span>';
           return attendi(tiro ? 0.45 : 0.05);
         }).then(function () {
           fase = 'timbro';
@@ -263,7 +263,7 @@ window.UI = (function () {
             '<div class="vista o' + esito.grado + '">' + occhio(esito.grado) + '<b>' + GRADI[esito.grado] + '</b></div>';
           t.hidden = false;
           if (o.alTimbro) o.alTimbro(esito.fascia, esito.grado);
-          $('tira').hidden = false; $('tira').textContent = esito.fascia === 'quasi' ? 'Scelgo come finisce' : 'Continua'; $('tira').focus();
+          $('tira').hidden = false; $('tira').textContent = esito.fascia === 'almost' ? 'Scelgo come finisce' : 'Continua'; $('tira').focus();
         });
       }
       foglio = {
@@ -301,7 +301,7 @@ window.UI = (function () {
     var t = annotazione(testo);
     if (!t) return;
     note.push({ testo: t, tipo: tipo || '', quando: momentoOra });
-    if (tipo === 'esito') return;
+    if (tipo === 'outcome') return;
     coda.push({ testo: t, tipo: tipo || '' });
     if (!inCorso) prossimo();
   }
@@ -332,7 +332,7 @@ window.UI = (function () {
   };
   function cose(lista) {
     $('cose').innerHTML = lista.map(function (c) {
-      return '<button type="button" class="cosa" data-cosa="' + esc(c.id) + '" data-nome="' + esc(c.nome) + '"><svg viewBox="0 0 40 40">' + (ICONE[c.id] || '<rect x="8" y="8" width="24" height="24" fill="#8492A6"/>') + '</svg>' + (c.quante > 1 ? '<b>' + c.quante + '</b>' : '') + '</button>';
+      return '<button type="button" class="cosa" data-cosa="' + esc(c.id) + '" data-nome="' + esc(c.name) + '"><svg viewBox="0 0 40 40">' + (ICONE[c.id] || '<rect x="8" y="8" width="24" height="24" fill="#8492A6"/>') + '</svg>' + (c.count > 1 ? '<b>' + c.count + '</b>' : '') + '</button>';
     }).join('');
   }
 
@@ -344,56 +344,56 @@ window.UI = (function () {
   var pagina = 'indagine', vistaDiario = null;
   function voce(titolo, corpo) { return '<h4>' + titolo + '</h4>' + corpo; }
   function vuoto(t) { return '<p class="vuoto">' + t + '</p>'; }
-  /* «La Santa Rita salpa: 2 su 8» diventa una fila di caselle, le passate barrate */
-  function tacche(t) {
-    var m = /^(.*):\s*(\d+) su (\d+)$/.exec(t), s = '';
-    if (!m) return '<p>' + esc(inPrima(t)) + '</p>';
-    for (var i = 0; i < +m[3]; i++) s += '<i class="' + (i < +m[2] ? 'fatta' : '') + '"></i>';
-    return '<div class="orologio"><span>' + esc(m[1]) + '</span><span class="tacche" title="' + m[2] + ' su ' + m[3] + '">' + s + '</span></div>';
+  /* una scadenza diventa una fila di caselle, le passate barrate: il nome dai dati, i numeri dalla memoria */
+  function tacche(d, m) {
+    var n = m.deadlines[d.id], s = '';
+    for (var i = 0; i < n.boxes; i++) s += '<i class="' + (i < n.filled ? 'fatta' : '') + '"></i>';
+    return '<div class="orologio"><span>' + esc(d.name) + '</span><span class="tacche" title="' + n.filled + ' su ' + n.boxes + '">' + s + '</span></div>';
   }
-  /* «Osservare: Esperto» … diventa «Sono bravo a osservare.» */
-  var LIVELLI = [['Maestro', 'Nessuno è meglio di me a'], ['Esperto', 'Sono bravo a'], ['Pratico', 'Me la cavo a'], ['Inesperto', 'Non ho pratica di']];
-  function capacita(lista) {
+  /* i livelli delle capacità, dalla memoria (0 Inesperto … 3 Maestro), diventano frasi: «Sono bravo a osservare.» */
+  var LIVELLI = [[3, 'Nessuno è meglio di me a'], [2, 'Sono bravo a'], [1, 'Me la cavo a'], [0, 'Non ho pratica di']];
+  function capacita(m) {
     var per = {};
-    lista.forEach(function (c) { var k = c.split(': '); (per[k[1]] = per[k[1]] || []).push(k[0].toLowerCase().replace(/rsi$/, 'rmi')); });
+    SR_DATI.ambientazione.skills.forEach(function (c) { var l = m.levels[c.id] || 0; (per[l] = per[l] || []).push(c.name.toLowerCase().replace(/rsi$/, 'rmi')); });
     return LIVELLI.filter(function (l) { return per[l[0]]; }).map(function (l) {
       var v = per[l[0]], fr = v.length > 1 ? v.slice(0, -1).join(', ') + ' e ' + v[v.length - 1] : v[0];
       return '<p>' + l[1] + ' ' + esc(fr) + '.</p>';
     }).join('');
   }
-  var STATO_NOTIZIA = { sentita: 'sentito dire', verificata: 'verificato', smentita: 'non è vero' };
+  var STATO_NOTIZIA = { heard: 'sentito dire', verified: 'verificato', disproved: 'non è vero' };
   /* prima le cose certe, poi quelle sentite dire; le smentite in fondo, messe da parte */
-  var PESO = { verificata: 0, sentita: 1, smentita: 2 };
-  function ordina(lista) { return lista.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (PESO[a[0].stato] - PESO[b[0].stato]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
+  var PESO = { verified: 0, heard: 1, disproved: 2 };
+  function ordina(lista) { return lista.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (PESO[a[0].status] - PESO[b[0].status]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
   function ritrattoDi(id) {
     var c = window.Costumi && Costumi[id];
     return c ? '<span class="volto">' + Teste.ritratto(c.abito, '#D8CBA8') + '</span>' : '<span class="volto vuoto-volto"></span>';
   }
-  function pagineDi(st) {
+  function pagineDi(v) {
+    var st = v.status;
     if (pagina === 'indagine') return [
-      voce('Quello che so', st.notizie.length ? '<ul class="notizie">' + ordina(st.notizie).map(function (n) { return '<li class="n-' + n.stato + '">' + esc(n.testo) + ' <small>' + STATO_NOTIZIA[n.stato] + '</small></li>'; }).join('') + '</ul>' : vuoto('Ancora niente.')),
-      voce('Quello che credo', '<ul>' + st.convinzioni.map(function (c) { return '<li class="' + (c.inDubbio ? 'dubbio' : '') + '">' + esc(c.testo) + (c.inDubbio ? ' <small>ne dubito</small>' : '') + '</li>'; }).join('') + '</ul>') +
-        (st.parole.length ? voce('Parole da ricordare', '<p class="parole">' + st.parole.map(esc).join(' · ') + '</p>') : '')
+      voce('Quello che so', st.clues.length ? '<ul class="notizie">' + ordina(st.clues).map(function (n) { return '<li class="n-' + n.status + '">' + esc(n.text) + ' <small>' + STATO_NOTIZIA[n.status] + '</small></li>'; }).join('') + '</ul>' : vuoto('Ancora niente.')),
+      voce('Quello che credo', '<ul>' + st.beliefs.map(function (c) { return '<li class="' + (c.inDoubt ? 'dubbio' : '') + '">' + esc(c.text) + (c.inDoubt ? ' <small>ne dubito</small>' : '') + '</li>'; }).join('') + '</ul>') +
+        (st.keywords.length ? voce('Parole da ricordare', '<p class="parole">' + st.keywords.map(esc).join(' · ') + '</p>') : '')
     ];
     if (pagina === 'persone') {
-      var gente = st.compagni.map(function (c) { return { id: c.id, nome: c.nome || c, parole: 'è con me', con: true }; }).concat(st.persone);
-      var schede = gente.map(function (p) { return '<li>' + ritrattoDi(p.id) + '<span><b>' + esc(p.nome) + '</b>' + esc(inPrima(p.parole)) + '</span></li>'; });
+      var gente = st.companions.map(function (c) { return { id: c.id, name: c.name || c, words: 'è con me', con: true }; }).concat(st.people);
+      var schede = gente.map(function (p) { return '<li>' + ritrattoDi(p.id) + '<span><b>' + esc(p.name) + '</b>' + esc(inPrima(p.words)) + '</span></li>'; });
       if (!schede.length) return [voce('Le persone', vuoto('Nessuno, per ora.')), ''];
       var meta = 6;   // la pagina di sinistra si riempie per prima
       return [voce('Le persone', '<ul class="gente">' + schede.slice(0, meta).join('') + '</ul>'), schede.length > meta ? '<h4 class="spazio">&nbsp;</h4><ul class="gente">' + schede.slice(meta).join('') + '</ul>' : ''];
     }
-    var come = st.logorio.concat(st.ferite, st.statiAnimo, st.protezioni || []).map(function (x) { return esc(inPrima(x)); });
+    var come = st.strains.concat(st.wounds, st.moods, st.protections || []).map(function (x) { return esc(inPrima(x)); });
     var ultime = note.slice(-9).reverse();
     return [
-      voce('Io', capacita(st.capacita)) +
-        voce('Come sono fatto', '<ul class="tratti">' + st.tratti.map(function (t) { return '<li><b>' + esc(t.nome) + '</b> <small>' + esc(inPrima(t.effetti)) + '</small></li>'; }).join('') + '</ul>') +
+      voce('Io', capacita(v.memory)) +
+        voce('Come sono fatto', '<ul class="tratti">' + st.traits.map(function (t) { return '<li><b>' + esc(t.name) + '</b> <small>' + esc(inPrima(t.effectsText)) + '</small></li>'; }).join('') + '</ul>') +
         (come.length ? voce('Come sto', '<p>' + come.join(' · ') + '</p>') : ''),
-      voce('Adesso', st.scadenze.map(tacche).join('') + (st.tracciaQui ? '<p>Qui mi hanno già notato.</p>' : '') + (st.mondo.length ? '<p>' + st.mondo.map(function (x) { return esc(inPrima(x)); }).join(' · ') + '</p>' : '')) +
+      voce('Adesso', SR_DATI.storia.deadlines.map(function (d) { return tacche(d, v.memory); }).join('') + (st.traceHere ? '<p>Qui mi hanno già notato.</p>' : '') + (st.world.length ? '<p>' + st.world.map(function (x) { return esc(inPrima(x)); }).join(' · ') + '</p>' : '')) +
         voce('Le ultime note', ultime.length ? '<ul class="note">' + ultime.map(function (n) { return '<li>' + (n.quando ? '<small>' + esc(n.quando.toLowerCase()) + '</small> ' : '') + esc(n.testo) + '</li>'; }).join('') + '</ul>' : vuoto('Niente ancora.'))
     ];
   }
   function disegnaDiario(gira) {
-    var e = $('diario'), p = pagineDi(vistaDiario.stato);
+    var e = $('diario'), p = pagineDi(vistaDiario);
     e.innerHTML = '<div class="libro"><div class="pagina sx">' + p[0] + '</div><div class="pagina dx">' + p[1] + '</div><span class="cucitura" aria-hidden="true"></span><span class="nastro" aria-hidden="true"></span>' + (gira ? '<div class="gira g-' + gira + '"></div>' : '') + '</div>' +
       '<nav class="segni">' + PAGINE.map(function (x) { return '<button type="button" data-pagina="' + x[0] + '" class="' + (x[0] === pagina ? 'qui' : '') + '">' + x[1] + '</button>'; }).join('') + '</nav>' +
       '<button type="button" id="chiudi-diario" class="chiudi">Chiudi</button>';

@@ -400,7 +400,7 @@
         m.n.setAttribute('cx', lerp(fascioSx(fin, y), fascioDx(fin, y), u).toFixed(1)); m.n.setAttribute('cy', y.toFixed(1));
         m.n.setAttribute('opacity', (lu.fasci * (0.12 + 0.44 * Math.pow(Math.sin(t * 0.9 + m.f), 2) * Math.sin(Math.PI * v))).toFixed(2));
       }
-      var preso = !!(p && p.fatti.registro_preso);
+      var preso = !!(p && p.facts.registro_preso);
       mostra(A.bressan, !notte); mostra(A.cap1, alba); mostra(A.cap2, alba);
       set(L.q('#arc-registro'), 'display', notte || preso ? 'none' : 'inline');
       set(L.q('#arc-lucchetto'), 'display', preso && notte ? 'none' : 'inline');

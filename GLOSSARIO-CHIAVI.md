@@ -1,6 +1,6 @@
 # Il glossario delle chiavi
 
-*Il 21 dicembre 2026 Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave italiana di prima, il nome inglese che ha preso. Simone l'ha approvato lo stesso giorno, prima le quattro parole più pesanti e poi tutto il resto, e lo stesso giorno i dati, il motore e lo schema (`strumento/motore/schema/`) sono passati a questi nomi. Lo stesso giorno Simone ha deciso che passa all'inglese anche l'interfaccia, cioè quello che il motore dà al gioco e che il gioco gli chiede: la proposta è la seconda parte di questo foglio, in fondo, e aspetta la sua approvazione.*
+*Il 21 dicembre 2026 Simone ha deciso che le chiavi dei file di dati passano all'inglese: «Noi ci realizzeremo giochi in italiano ma anche in inglese. Maggiore è l'universalità del motore meglio è.» Questo foglio dice, per ogni chiave italiana di prima, il nome inglese che ha preso. Simone l'ha approvato lo stesso giorno, prima le quattro parole più pesanti e poi tutto il resto, e lo stesso giorno i dati, il motore e lo schema (`strumento/motore/schema/`) sono passati a questi nomi. Lo stesso giorno Simone ha deciso che passa all'inglese anche l'interfaccia, cioè quello che il motore dà al gioco e che il gioco gli chiede: i nomi sono la seconda parte di questo foglio, in fondo, approvati e messi nel motore lo stesso giorno.*
 
 ## Come si legge
 
@@ -297,12 +297,12 @@ Dalle parole fissate nel vecchio concept inglese restano, perché il concetto è
 
 # Seconda parte: l'interfaccia
 
-*Il 21 dicembre 2026, dopo aver fissato che ESPOSIZIONE è il motore narrativo di un videogioco, Simone ha deciso che passa all'inglese anche l'interfaccia: le funzioni che un gioco chiama, la vista che riceve, gli eventi, le azioni che passa ad `agisci`. Questa parte è la proposta, da approvare prima di cambiare il codice. Le parole più pesanti sono raccolte in fondo: conviene deciderle per prime, perché il resto ne dipende.*
+*Il 21 dicembre 2026, dopo aver fissato che ESPOSIZIONE è il motore narrativo di un videogioco, Simone ha deciso che passa all'inglese anche l'interfaccia: le funzioni che un gioco chiama, la vista che riceve, gli eventi, le azioni che passa ad `act`. Ha approvato questa parte lo stesso giorno, con le parole più pesanti raccolte in fondo («Approvo tutto»), e lo stesso giorno il motore, l'app, la demo, la riga di comando e i test sono passati a questi nomi. Nel passaggio le partite giocate a caso, il librogame, la partita nel terminale, i controlli e le simulazioni sono rimasti identici, e i salvataggi di prima si aprono e continuano uguali.*
 
 ## Che cosa cambia e che cosa no
 
 - **Cambiano i nomi che un gioco usa**: le funzioni e le costanti di `src/index.ts`, i nomi dei tipi, le chiavi della vista, della memoria, del quadro e degli eventi, i loro valori fissi, e le sigle delle azioni.
-- **Non cambia la partita dentro.** È del motore, nessun gioco la legge, e i suoi nomi restano quelli di adesso. Cambia soltanto l'involucro del salvataggio, che passa al formato 3; `load` apre anche i salvataggi di prima.
+- **Non cambia la partita dentro.** È del motore, nessun gioco la legge, e i suoi nomi restano quelli di prima, come le chiavi interne dei tentativi. Cambia soltanto l'involucro del salvataggio, che passa al formato 3; `load` apre anche i salvataggi di prima, e porta al formato nuovo le fasce e le sigle che la partita conservava.
 - **Non cambiano i testi.** Quello che la vista dice a parole («Ci riprovo (mi costa un'ora)», «La Santa Rita salpa: 3 su 8») resta in italiano. Le traduzioni arriveranno con i testi con un id (DA-FARE, §1).
 - **Non cambiano gli id scelti dall'autore**: `archivio`, `lanterna`, `bressan`.
 - Valgono le sei regole della prima parte, e una in più: **la stessa cosa ha lo stesso nome nei dati e nell'interfaccia.** La notizia è `clue` nella storia e nella vista, la prova `check`, il logorio `strain`, la Traccia `trace`, il momento `period`, il luogo `place`.
@@ -316,6 +316,7 @@ Dalle parole fissate nel vecchio concept inglese restano, perché il concetto è
 - `salva` → `save`; `apri` → `load`
 - `vale` → `holds`: se una condizione dei dati vale adesso.
 - `passaOre` → `passHours`; `saltaA` → `jumpTo`: gli strumenti di prova.
+- `agisci` e `passaOre` restituiscono `{ partita, eventi }` → `{ game, events }`.
 - `numerazione` → `paragraphNumbers`: i numeri dei paragrafi del librogame.
 - `parolePersona` → `describePerson`: come chi gioca vede una persona, a parole.
 - `quadroProva` → `checkFrame`; `provaUccide` → `checkCanKill`
@@ -335,6 +336,7 @@ Quelli che un gioco usa:
 - `Evento` → `Event`; `DatiTiro` → `RollData`, `DatiEsito` → `OutcomeData`, `DatiRisposta` → `AnswerData`
 - `Salvataggio` → `Save`; `Apertura` → `Loaded`
 - per gli strumenti: `Rilievo` → `Finding`, `Resoconto` → `Report`, `Politica` → `Strategy`, `ProblemaDiSchema` → `SchemaProblem`
+- tre tipi nuovi, per i valori che la vista dice in inglese mentre la partita li tiene in italiano: `ClueStatus` (lo stato di una notizia), `BeliefStatus` (una convinzione), `LieStatus` (una bugia)
 
 I tipi dei dati prendono il nome delle loro chiavi: `Ambientazione` → `Setting`, `Storia` → `Story`, `Scena` → `Scene`, `Scelta` → `Choice`, `Prova` → `Check`, `Esito` → `Outcome`, `Condizione` → `Condition`, `Effetto` → `Effect`, `Testo` → `Text`, `Luogo` → `Place`, `Strada` → `Route`, `Momento` → `Period`, `Capacita` → `Skill`, `Tratto` → `Trait`, `Proprieta` → `Property`, `RigaPropria` → `DomainLine`, `Valore` → `Value`, `Spostamento` → `Shift`, `Aggravante` → `Aggravator`, `Preparazione` → `Preparation`, `VoceCatalogo` → `CatalogEntry`, `StatoAnimo` → `Mood`, `Logorio` → `Strain`, `Arma` → `Weapon`, `Protezione` → `Protection`, `Gravita` → `Severity`, `Dimensione` → `Dimension`, `PuntoDebole` → `WeakPoint`, `Avversario` → `Opponent`, `VoceRepertorio` → `RepertoireEntry`, `Confronto` → `Confrontation`, `CosaDelLuogo` → `PlacedItem`, `Notizia` → `Clue`, `Argomento` → `Topic`, `Risposta` → `Answer`, `Bugia` → `Lie`, `Convinzione` → `Belief`, `Deduzione` → `Deduction`, `Cosa` → `Item`, `Combinazione` → `Combination`, `Persona` → `Person`, `VoceRoutine` → `RoutineEntry`, `ValoreStato` → `StateValue`, `StatoMondo` → `WorldState`, `Scadenza` → `Deadline`.
 
@@ -419,7 +421,8 @@ I tipi dei dati prendono il nome delle loro chiavi: `Ambientazione` → `Setting
 
 - Nei rilievi dei controlli: `controllo` → `rule` (il numero del §47), `grave` → `isError`, `dove` → `where`, `testo` → `text`.
 - Nel resoconto delle simulazioni: `politica` → `strategy`, `partite` → `games`, `esiti` → `outcomes`, `finali` → `endings`, `bloccate` → `stuck`, `errori` → `errors`, `oreMedie` → `averageHours`, `azioniMedie` → `averageActions`, `rovesciMedi` → `averageReversals`, `fasce` → `bands`, `quasi` → `almost` (con `tutto` → `all`, `meta` → `half`, `lascia` → `giveUp`), `margineMedio` → `averageMargin`, `colpite` → `hurt`, `bivi` → `forks` (con `vista` → `inSight`, `coperto` → `covered`), `sceneViste` → `scenesSeen`.
-- Le strategie: `casuale` → `random`, `prudente` → `careful`, `temeraria` → `reckless`, `scrupolosa` → `thorough`, `opportunista` → `opportunist`, `situazione` → `situational`, `obiettivo` → `goal`; e le copie: `sempre-tutto` → `always-all`, `sempre-meta` → `always-half`, `sempre-lascio` → `always-giveUp`, `obiettivo-tutto` → `goal-all`, `obiettivo-meta` → `goal-half`, `obiettivo-lascio` → `goal-giveUp`.
+- Come finiscono le partite simulate, in `outcomes`: `vittoria`, `sconfitta`, `morte`, `troppo lunga`, `bloccata` → `victory`, `defeat`, `death`, `tooLong`, `stuck`.
+- Le strategie: `casuale` → `random`, `prudente` → `careful`, `temeraria` → `reckless`, `scrupolosa` → `thorough`, `opportunista` → `opportunist`, `situazione` → `situational`, `obiettivo` → `goal`; e le copie: `sempre-tutto` → `always-all`, `sempre-meta` → `always-half`, `sempre-lascio` → `always-giveUp`, `obiettivo-tutto` → `goal-all`, `obiettivo-meta` → `goal-half`, `obiettivo-lascio` → `goal-giveUp`. Nella stampa della riga di comando le strategie restano con i nomi italiani del §54.2.
 
 ## I valori fissi
 

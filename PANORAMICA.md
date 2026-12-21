@@ -41,7 +41,7 @@ ESPOSIZIONE è il **motore narrativo di un videogioco**: interactive fiction, av
 ### Scrivere, giocare, verificare
 
 - **Quattro formati dalla stessa fonte:** il gioco grafico, l'app testuale nel browser, il librogame da stampare, il tavolo con un narratore.
-- **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco. La vista dice ogni cosa a parole, pronte da scrivere, e in id e numeri, per chi disegna, anima, suona o fa recitare: il gioco mette in scena, il motore decide. Le regole per chi costruisce un gioco sono in [`AGENTS.md`](AGENTS.md).
+- **Un motore in TypeScript** senza dipendenze, con due funzioni (`view` e `act`); nessun testo generato durante il gioco. La vista dice ogni cosa a parole, pronte da scrivere, e in id e numeri, per chi disegna, anima, suona o fa recitare: il gioco mette in scena, il motore decide. Le regole per chi costruisce un gioco sono in [`AGENTS.md`](AGENTS.md).
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
 - **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
 - **Uno schema dei dati, con chiavi in inglese:** i file si controllano mentre si scrivono, e gli errori si leggono in italiano, con il punto esatto e la chiave giusta.

@@ -14,12 +14,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Ambientazione, Storia } from "./tipi.ts";
-import { prepara, nuovaPartita, type Evento, type Partita } from "./stato.ts";
-import { agisci, vista, type Quadro, type Vista } from "./motore.ts";
-import { controlla } from "./controlli.ts";
-import { libro } from "./libro.ts";
-import { POLITICHE, riassumiBivi, rigiocaBivi, simula } from "./simulazione.ts";
+import type { Setting, Story } from "./tipi.ts";
+import { prepare, newGame, type Event, type Game } from "./stato.ts";
+import { act, view, type Frame, type View } from "./motore.ts";
+import { audit } from "./controlli.ts";
+import { gamebook } from "./libro.ts";
+import { STRATEGIES, riassumiBivi, rigiocaBivi, simulate, type Strategy } from "./simulazione.ts";
+
+/** Le strategie come le chiama il documento (§54.2): nella stampa restano in italiano. */
+const NOMI_STRATEGIE: Record<Strategy, string> = {
+  random: "casuale", careful: "prudente", reckless: "temeraria", thorough: "scrupolosa", opportunist: "opportunista",
+  "always-all": "sempre-tutto", "always-half": "sempre-meta", "always-giveUp": "sempre-lascio", situational: "situazione",
+  goal: "obiettivo", "goal-all": "obiettivo-tutto", "goal-half": "obiettivo-meta", "goal-giveUp": "obiettivo-lascio",
+};
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -29,99 +36,99 @@ const opzione = (nome: string, predefinito?: string) => {
   return i >= 0 ? args[i + 1] : predefinito;
 };
 
-const amb: Ambientazione = JSON.parse(readFileSync(opzione("ambientazione", join(QUI, "../dati/porto.ambientazione.json"))!, "utf8"));
-const storia: Storia = JSON.parse(readFileSync(opzione("storia", join(QUI, "../dati/santa-rita.storia.json"))!, "utf8"));
-const g = prepara(amb, storia);
+const amb: Setting = JSON.parse(readFileSync(opzione("ambientazione", join(QUI, "../dati/porto.ambientazione.json"))!, "utf8"));
+const storia: Story = JSON.parse(readFileSync(opzione("storia", join(QUI, "../dati/santa-rita.storia.json"))!, "utf8"));
+const g = prepare(amb, storia);
 const A_CAPO = "\n";
 
 const segno = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : ` ${v}`);
 
-function quadro(q: Quadro): string {
+function quadro(q: Frame): string {
   const out: string[] = [];
-  out.push(`      PUOI?    ${q.puoi.aperta ? "sì" : `no: ${q.puoi.richiede}`}${q.puoi.righe.length ? ` · ${q.puoi.righe.join(" · ")}` : ""}`);
-  const r = q.riesci;
-  r.righe.forEach((x, i) => {
-    out.push(`      ${i === 0 ? "RIESCI?" : "       "}  ${x.mostra.padStart(4)}  ${x.testo}${x.nota ? `   — ${x.nota}` : ""}`);
+  out.push(`      PUOI?    ${q.can.open ? "sì" : `no: ${q.can.requiresText}`}${q.can.lines.length ? ` · ${q.can.lines.join(" · ")}` : ""}`);
+  const r = q.odds;
+  r.lines.forEach((x, i) => {
+    out.push(`      ${i === 0 ? "RIESCI?" : "       "}  ${x.shown.padStart(4)}  ${x.text}${x.note ? `   — ${x.note}` : ""}`);
   });
-  out.push(r.nonSiTira ? "                ──  sotto Facile: non si tira" : `                ──  i dadi devono fare ${r.dadi}: in pieno ${r.fasce.pieno} · riesci ${r.fasce.riesci} · quasi ${r.fasce.quasi} · non riesci ${r.fasce.non}`);
-  q.costo.righe.forEach((x, i) => {
-    const v = x.tipo === "partenza" ? ` ${x.valore}` : segno(x.valore);
-    out.push(`      ${i === 0 ? "COSTA? " : "       "}  ${v.padStart(4)}  ${x.testo}${x.nota ? `   — ${x.nota}` : ""}`);
+  out.push(r.noRoll ? "                ──  sotto Facile: non si tira" : `                ──  i dadi devono fare ${r.diceNeeded}: in pieno ${r.bands.full} · riesci ${r.bands.success} · quasi ${r.bands.almost} · non riesci ${r.bands.failure}`);
+  q.cost.lines.forEach((x, i) => {
+    const v = x.kind === "base" ? ` ${x.value}` : segno(x.value);
+    out.push(`      ${i === 0 ? "COSTA? " : "       "}  ${v.padStart(4)}  ${x.text}${x.note ? `   — ${x.note}` : ""}`);
   });
-  out.push(`                ──  ${q.costo.somma}  ${["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"][q.grado]}${q.costo.nota ? `   — ${q.costo.nota}` : ""}`);
-  out.push(`      DOPO?    riesci: ${q.dopo.riesci} · quasi: ${q.dopo.quasi.join(" / ")} · non riesci: ${q.dopo.nonRiesci}`);
-  for (const x of q.dopo.persone) out.push(`               ${x}`);
-  if (q.dopo.posta) out.push(`               ${q.dopo.posta}`);
-  if (q.unColpoSolo) out.push("               Una volta sola.");
-  if (q.ritento) out.push("               Ritentare ti costa un'ora.");
+  out.push(`                ──  ${q.cost.total}  ${["AL COPERTO", "IN VISTA", "ALLO SCOPERTO"][q.grade]}${q.cost.note ? `   — ${q.cost.note}` : ""}`);
+  out.push(`      DOPO?    riesci: ${q.outcomes.success} · quasi: ${q.outcomes.almost.join(" / ")} · non riesci: ${q.outcomes.failure}`);
+  for (const x of q.outcomes.people) out.push(`               ${x}`);
+  if (q.outcomes.stake) out.push(`               ${q.outcomes.stake}`);
+  if (q.oneShot) out.push("               Una volta sola.");
+  if (q.isRetry) out.push("               Ritentare ti costa un'ora.");
   return out.join(A_CAPO);
 }
 
-function mostra(v: Vista, eventi: Evento[]): string {
+function mostra(v: View, eventi: Event[]): string {
   const out: string[] = [];
   if (eventi.length) {
     out.push("");
-    for (const e of eventi) out.push(`  · ${e.testo}`);
+    for (const e of eventi) out.push(`  · ${e.text}`);
   }
-  out.push("", `━━ ${v.scena.titolo} ━━  ${v.scena.luogo}, ${v.stato.momento} (ora ${v.stato.ora})`, "", v.scena.testo.replaceAll("*", ""), "");
-  const stati = v.stato.statiAnimo.length ? ` · ${v.stato.statiAnimo.join(", ")}` : "";
-  const ferite = v.stato.ferite.length ? ` · Ferite: ${v.stato.ferite.join(", ")}` : "";
-  out.push(`  ${v.stato.scadenze.join(" · ")} · Traccia qui: ${v.stato.tracciaQui} · ${v.stato.logorio.join(" · ")}${stati}${ferite}`);
-  if (v.stato.qui.length || v.stato.mondo.length) out.push(`  Qui: ${v.stato.qui.join(", ").toLowerCase() || "niente di particolare"}${v.stato.mondo.length ? ` · ${v.stato.mondo.join(" · ")}` : ""}`);
-  if (v.confronto) out.push(`  Confronto: ${v.confronto.avversario} (${v.confronto.natura}), ora ${v.confronto.copertura}.${v.confronto.finestra ? " LA FINESTRA È APERTA." : ""}${v.confronto.inDifesa ? " TI ATTACCA: DIFENDITI." : ""}`);
-  if (v.sospeso) out.push(`  ${v.sospeso.testo}`);
-  if (v.finale) {
-    out.push("", `  FINE (${v.finale}).`);
+  out.push("", `━━ ${v.scene.title} ━━  ${v.scene.place}, ${v.status.period} (ora ${v.status.hours})`, "", v.scene.text.replaceAll("*", ""), "");
+  const stati = v.status.moods.length ? ` · ${v.status.moods.join(", ")}` : "";
+  const ferite = v.status.wounds.length ? ` · Ferite: ${v.status.wounds.join(", ")}` : "";
+  out.push(`  ${v.status.deadlines.join(" · ")} · Traccia qui: ${v.status.traceHere} · ${v.status.strains.join(" · ")}${stati}${ferite}`);
+  if (v.status.here.length || v.status.world.length) out.push(`  Qui: ${v.status.here.join(", ").toLowerCase() || "niente di particolare"}${v.status.world.length ? ` · ${v.status.world.join(" · ")}` : ""}`);
+  if (v.confrontation) out.push(`  Confronto: ${v.confrontation.opponent} (${v.confrontation.nature}), ora ${v.confrontation.cover}.${v.confrontation.window ? " LA FINESTRA È APERTA." : ""}${v.confrontation.defending ? " TI ATTACCA: DIFENDITI." : ""}`);
+  if (v.pending) out.push(`  ${v.pending.text}`);
+  if (v.ending) {
+    out.push("", `  FINE (${v.ending}).`);
     return out.join(A_CAPO);
   }
   out.push("");
   let i = 0;
   for (const s of scelteInElenco(v)) {
-    if (s.disponibile) {
+    if (s.available) {
       i++;
-      out.push(`  ${i}. ${s.ripiego ? "[ripiego] " : ""}${s.snodo ? "[senza ritorno] " : ""}${s.testo}${s.costa ? `  (${s.costa})` : ""}`);
-    } else out.push(`   · ${s.testo}  (chiusa: ${s.richiede ?? "non disponibile"})`);
-    if (s.quadro && s.disponibile) out.push(quadro(s.quadro));
+      out.push(`  ${i}. ${s.fallback ? "[ripiego] " : ""}${s.noReturn ? "[senza ritorno] " : ""}${s.text}${s.cost ? `  (${s.cost})` : ""}`);
+    } else out.push(`   · ${s.text}  (chiusa: ${s.requiresText ?? "non disponibile"})`);
+    if (s.frame && s.available) out.push(quadro(s.frame));
   }
   return out.join(A_CAPO);
 }
 
 /** Le scelte con le varianti dei compagni subito dopo la loro prova (§33). */
-function scelteInElenco(v: Vista) {
-  return v.scelte.flatMap((s) => [s, ...(s.varianti ?? [])]);
+function scelteInElenco(v: View) {
+  return v.choices.flatMap((s) => [s, ...(s.variants ?? [])]);
 }
 
-function scheda(v: Vista): string {
-  const s = v.stato;
+function scheda(v: View): string {
+  const s = v.status;
   return [
     "",
-    `  ${s.capacita.join(" · ")}`,
-    `  Tratti: ${s.tratti.map((x) => `${x.nome}${x.origine ? ` (${x.origine})` : ""}`).join(", ")}`,
-    `  Cose${s.posti ? ` (${s.posti.occupati} posti su ${s.posti.capienza})` : ""}: ${s.cose.map((x) => `${x.nome}${x.quante > 1 ? ` ×${x.quante}` : ""}${x.stato ? ` (${x.stato})` : ""}`).join(", ")}`,
-    `  Protezioni: ${s.protezioni.join(", ")}`,
-    `  Parole chiave: ${s.parole.join(", ") || "nessuna"}`,
+    `  ${s.skills.join(" · ")}`,
+    `  Tratti: ${s.traits.map((x) => `${x.name}${x.origin ? ` (${x.origin})` : ""}`).join(", ")}`,
+    `  Cose${s.slots ? ` (${s.slots.used} posti su ${s.slots.capacity})` : ""}: ${s.items.map((x) => `${x.name}${x.count > 1 ? ` ×${x.count}` : ""}${x.state ? ` (${x.state})` : ""}`).join(", ")}`,
+    `  Protezioni: ${s.protections.join(", ")}`,
+    `  Parole chiave: ${s.keywords.join(", ") || "nessuna"}`,
     "  Convinzioni:",
-    ...s.convinzioni.map((k) => `    - ${k.testo}${k.inDubbio ? " (in dubbio)" : ""}`),
+    ...s.beliefs.map((k) => `    - ${k.text}${k.inDoubt ? " (in dubbio)" : ""}`),
     "  Persone:",
-    ...s.persone.map((k) => `    - ${k.nome}: ${k.parole}`),
-    ...(s.bugie.length ? ["  Bugie:", ...s.bugie.map((b) => `    - ${b}`)] : []),
-    ...(s.compagni.length ? ["  Con te:", ...s.compagni.map((c) => `    - ${c.nome}: ${c.capacita.join(", ")}; ${c.tratti.join(", ")}${c.ferite.length ? `; ferite: ${c.ferite.join(", ")}` : ""}${c.cose.length ? `; porta: ${c.cose.join(", ")}` : ""}`)] : []),
+    ...s.people.map((k) => `    - ${k.name}: ${k.words}`),
+    ...(s.lies.length ? ["  Bugie:", ...s.lies.map((b) => `    - ${b}`)] : []),
+    ...(s.companions.length ? ["  Con te:", ...s.companions.map((c) => `    - ${c.name}: ${c.skills.join(", ")}; ${c.traits.join(", ")}${c.wounds.length ? `; ferite: ${c.wounds.join(", ")}` : ""}${c.items.length ? `; porta: ${c.items.join(", ")}` : ""}`)] : []),
     "  Taccuino:",
-    ...s.notizie.map((k) => `    - ${k.testo} [${k.stato}]${k.contrasto.length ? ` (in contrasto con: ${k.contrasto.join("; ")})` : ""}`),
+    ...s.clues.map((k) => `    - ${k.text} [${k.status}]${k.conflictsWith.length ? ` (in contrasto con: ${k.conflictsWith.join("; ")})` : ""}`),
   ].join(A_CAPO);
 }
 
 async function gioca(): Promise<void> {
-  let p: Partita = nuovaPartita(g, Number(opzione("seme", String(Date.now() % 100000))));
-  let eventi: Evento[] = [];
+  let p: Game = newGame(g, Number(opzione("seme", String(Date.now() % 100000))));
+  let eventi: Event[] = [];
   const copione = opzione("scelte")?.split(",").map(Number);
   const rl = copione ? null : createInterface({ input: process.stdin, output: process.stdout });
   let passo = 0;
   while (true) {
-    const v = vista(g, p);
+    const v = view(g, p);
     console.log(mostra(v, eventi));
-    if (v.finale) break;
-    const disponibili = scelteInElenco(v).filter((s) => s.disponibile);
+    if (v.ending) break;
+    const disponibili = scelteInElenco(v).filter((s) => s.available);
     let n: number;
     if (copione) {
       if (passo >= copione.length) break;
@@ -143,9 +150,9 @@ async function gioca(): Promise<void> {
       eventi = [];
       continue;
     }
-    const r = agisci(g, p, scelta.id);
-    p = r.partita;
-    eventi = r.eventi;
+    const r = act(g, p, scelta.id);
+    p = r.game;
+    eventi = r.events;
   }
   rl?.close();
 }
@@ -155,41 +162,41 @@ switch (comando) {
     await gioca();
     break;
   case "controlla": {
-    const r = controlla(amb, storia);
-    for (const x of r) console.log(`${x.grave ? "ERRORE" : "avviso"}  [${x.controllo}] ${x.dove}: ${x.testo}`);
-    const errori = r.filter((x) => x.grave).length;
+    const r = audit(amb, storia);
+    for (const x of r) console.log(`${x.isError ? "ERRORE" : "avviso"}  [${x.rule}] ${x.where}: ${x.text}`);
+    const errori = r.filter((x) => x.isError).length;
     console.log(`${A_CAPO}${storia.scenes.length} scene, ${errori} errori, ${r.length - errori} avvisi.`);
     process.exitCode = errori ? 1 : 0;
     break;
   }
   case "libro": {
     const uscita = opzione("uscita", join(QUI, `../libro/${storia.id}.md`))!;
-    writeFileSync(uscita, libro(amb, storia));
+    writeFileSync(uscita, gamebook(amb, storia));
     console.log(`Librogame scritto in ${uscita}`);
     break;
   }
   case "simula": {
     const partite = Number(opzione("partite", "500"));
     const tutte = new Set<string>();
-    for (const pol of POLITICHE) {
-      const r = simula(g, pol, partite);
-      r.sceneViste.forEach((s) => tutte.add(s));
-      const perc = (k: string) => `${Math.round(((r.esiti[k] ?? 0) / partite) * 100)}%`;
-      const f = r.fasce;
-      const totF = f.pieno + f.riesci + f.quasi + f.non || 1;
+    for (const pol of STRATEGIES) {
+      const r = simulate(g, pol, partite);
+      r.scenesSeen.forEach((s) => tutte.add(s));
+      const perc = (k: string) => `${Math.round(((r.outcomes[k] ?? 0) / partite) * 100)}%`;
+      const f = r.bands;
+      const totF = f.full + f.success + f.almost + f.failure || 1;
       const q = (x: number) => `${Math.round((x / totF) * 100)}`;
-      console.log(`${pol.padEnd(12)} vittorie ${perc("vittoria")} · sconfitte ${perc("sconfitta")} · morti ${perc("morte")} · ore medie ${r.oreMedie.toFixed(1)} · azioni ${r.azioniMedie.toFixed(1)} · rovesci per partita ${r.rovesciMedi.toFixed(2)}`);
-      console.log(`             fasce: in pieno ${q(f.pieno)} · riesci ${q(f.riesci)} · quasi ${q(f.quasi)} · non riesci ${q(f.non)}   quasi scelti: tutto ${r.quasi.tutto} · metà ${r.quasi.meta} · lascio ${r.quasi.lascia}`);
-      console.log(`             partite con un rovescio, una ferita o la morte: ${Math.round((r.colpite / partite) * 100)}%   ai bivi: in vista ${r.bivi.vista} · al coperto ${r.bivi.coperto}`);
-      if (r.margineMedio) console.log(`             nelle vittorie restavano in media ${r.margineMedio.toFixed(1)} ore prima della scadenza`);
-      if (r.bloccate.length) console.log(`             BLOCCATE: ${r.bloccate.slice(0, 5).join("; ")}`);
-      if (r.errori.length) console.log(`             ERRORI: ${r.errori.slice(0, 5).join("; ")}`);
+      console.log(`${NOMI_STRATEGIE[pol].padEnd(12)} vittorie ${perc("victory")} · sconfitte ${perc("defeat")} · morti ${perc("death")} · ore medie ${r.averageHours.toFixed(1)} · azioni ${r.averageActions.toFixed(1)} · rovesci per partita ${r.averageReversals.toFixed(2)}`);
+      console.log(`             fasce: in pieno ${q(f.full)} · riesci ${q(f.success)} · quasi ${q(f.almost)} · non riesci ${q(f.failure)}   quasi scelti: tutto ${r.almost.all} · metà ${r.almost.half} · lascio ${r.almost.giveUp}`);
+      console.log(`             partite con un rovescio, una ferita o la morte: ${Math.round((r.hurt / partite) * 100)}%   ai bivi: in vista ${r.forks.inSight} · al coperto ${r.forks.covered}`);
+      if (r.averageMargin) console.log(`             nelle vittorie restavano in media ${r.averageMargin.toFixed(1)} ore prima della scadenza`);
+      if (r.stuck.length) console.log(`             BLOCCATE: ${r.stuck.slice(0, 5).join("; ")}`);
+      if (r.errors.length) console.log(`             ERRORI: ${r.errors.slice(0, 5).join("; ")}`);
     }
     const mai = storia.scenes.filter((s) => !tutte.has(s.id)).map((s) => s.id);
     console.log(`${A_CAPO}Scene mai raggiunte: ${mai.length ? mai.join(", ") : "nessuna"}`);
 
     // Il criterio 4: i bivi incontrati dai cinque giocatori semplici, rigiocati una volta in vista e una al coperto.
-    const semplici = ["casuale", "prudente", "temeraria", "scrupolosa", "opportunista"] as const;
+    const semplici = ["random", "careful", "reckless", "thorough", "opportunist"] as const;
     const righe = riassumiBivi(g, semplici.flatMap((pol) => rigiocaBivi(g, pol, partite)));
     const c = storia.deadlines[0]?.everyHours ?? 0;
     const ore = (t: string) => ({ molto: `più di ${5 * c} ore`, medio: `da ${3 * c + 1} a ${5 * c} ore`, poco: `${3 * c} ore o meno` })[t];

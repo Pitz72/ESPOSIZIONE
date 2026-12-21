@@ -21,8 +21,8 @@ const ts = createRequire(import.meta.url)("typescript");
 const DEL_MOTORE = new Set(["Scelta.route"]);
 /** Le radici: il file e il tipo da cui parte. */
 const RADICI = [
-  { file: "ambientazione.schema.json", tipo: "Ambientazione", titolo: "L'ambientazione di ESPOSIZIONE", descrizione: "La scheda dell'ambientazione (§43 del documento di design): capacità, tratti, luoghi, momenti, catalogo delle difficoltà, logorii, armi, avversari, repertorio." },
-  { file: "storia.schema.json", tipo: "Storia", titolo: "Una storia di ESPOSIZIONE", descrizione: "Una storia giocabile con il motore: il personaggio, la memoria, le persone, le notizie, le scene e le scelte." },
+  { file: "ambientazione.schema.json", tipo: "Setting", titolo: "L'ambientazione di ESPOSIZIONE", descrizione: "La scheda dell'ambientazione (§43 del documento di design): capacità, tratti, luoghi, momenti, catalogo delle difficoltà, logorii, armi, avversari, repertorio." },
+  { file: "storia.schema.json", tipo: "Story", titolo: "Una storia di ESPOSIZIONE", descrizione: "Una storia giocabile con il motore: il personaggio, la memoria, le persone, le notizie, le scene e le scelte." },
 ];
 
 const sorgente = readFileSync(join(QUI, "..", "src", "tipi.ts"), "utf8");

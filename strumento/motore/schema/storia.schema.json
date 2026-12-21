@@ -120,51 +120,51 @@
     "clues": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Notizia"
+        "$ref": "#/$defs/Clue"
       }
     },
     "topics": {
       "description": "Gli argomenti delle domande (§31).",
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Argomento"
+        "$ref": "#/$defs/Topic"
       }
     },
     "lies": {
       "description": "Le bugie che si possono dire (§31).",
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Bugia"
+        "$ref": "#/$defs/Lie"
       }
     },
     "beliefs": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Convinzione"
+        "$ref": "#/$defs/Belief"
       }
     },
     "deductions": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Deduzione"
+        "$ref": "#/$defs/Deduction"
       }
     },
     "items": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Cosa"
+        "$ref": "#/$defs/Item"
       }
     },
     "combinations": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Combinazione"
+        "$ref": "#/$defs/Combination"
       }
     },
     "people": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Persona"
+        "$ref": "#/$defs/Person"
       }
     },
     "threads": {
@@ -193,20 +193,20 @@
     "deadlines": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Scadenza"
+        "$ref": "#/$defs/Deadline"
       }
     },
     "states": {
       "description": "Gli stati del mondo (§11.4).",
       "type": "array",
       "items": {
-        "$ref": "#/$defs/StatoMondo"
+        "$ref": "#/$defs/WorldState"
       }
     },
     "scenes": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/Scena"
+        "$ref": "#/$defs/Scene"
       }
     }
   },
@@ -232,20 +232,373 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "Argomento": {
-      "description": "Un argomento delle domande (§31): «Chiedo a Bressan di Grimani». Lo hai quando sai almeno una delle notizie che lo nominano, e lo puoi chiedere a chiunque sia nella scena e abbia delle risposte.",
+    "Answer": {
+      "description": "Una risposta di una persona su un argomento (§31). Per un argomento vale la prima la cui condizione vale. Chi non si fida abbastanza dice meno, oppure che non lo sa.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        },
+        "trust": {
+          "description": "Quanta fiducia serve per questa risposta. Se manca, 2.",
+          "type": "number"
+        },
+        "text": {
+          "description": "Che cosa dice, con le parole della scena: «Zeno abbassa la voce. \"…\"».",
+          "type": "string"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "guarded": {
+          "description": "Che cosa dice a chi non si fida abbastanza. Se manca, dice che non lo sa.",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "topic",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Belief": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
         "text": {
-          "description": "Come si dice dopo «Chiedo a Bressan»: «di Grimani», «della Santa Rita».",
           "type": "string"
         },
-        "person": {
-          "description": "Se l'argomento è una persona: a lei non lo si chiede.",
+        "doubtedBy": {
+          "description": "Le notizie che la mettono in dubbio; vuoto se nessuna può farlo.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "letGo": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "keep": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "doubtedBy",
+        "letGo",
+        "keep"
+      ],
+      "additionalProperties": false
+    },
+    "Check": {
+      "type": "object",
+      "properties": {
+        "skill": {
           "type": "string"
+        },
+        "threshold": {
+          "description": "La voce del catalogo delle difficoltà.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "Righe di costo scritte dall'autore (il ritocco del §45.1).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "#/$defs/Value"
+              }
+            },
+            "required": [
+              "text",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "shifts": {
+          "description": "Spostamenti di soglia scritti dall'autore: al massimo uno scatto per parte.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "steps": {
+                "enum": [
+                  -1,
+                  1
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "steps"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "person": {
+          "description": "La persona con cui si fa la prova: i suoi legami spostano la soglia (§29).",
+          "type": "string"
+        },
+        "helper": {
+          "description": "Una persona che fa la cosa con te: +1 al tiro, e un favore (§30.3).",
+          "type": "string"
+        },
+        "stake": {
+          "type": "string"
+        },
+        "oneShot": {
+          "type": "boolean"
+        },
+        "gain": {
+          "description": "Che cosa ottieni, detto in breve per il quadro. Se manca, il titolo della scena di arrivo.",
+          "type": "string"
+        },
+        "success": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "failure": {
+          "description": "La notizia del Non riesci è obbligatoria (§28.4).",
+          "type": "object",
+          "properties": {
+            "goTo": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            },
+            "clue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "goTo",
+            "clue"
+          ],
+          "additionalProperties": false
+        },
+        "reversal": {
+          "description": "Obbligatorio se la prova può essere allo scoperto (controllo 11).",
+          "$ref": "#/$defs/Outcome"
+        },
+        "bonus": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "effects"
+          ],
+          "additionalProperties": false
+        },
+        "half": {
+          "description": "La metà del Quasi: scritta, oppure presa da un ripiego della scena (§28.3).",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "goTo": {
+                  "type": "string"
+                },
+                "effects": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  }
+                }
+              },
+              "required": [
+                "text",
+                "goTo"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fallback": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fallback"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "effects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "skill",
+        "threshold",
+        "stake",
+        "success",
+        "failure"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "description": "In prima persona, al presente (§15.3).",
+          "type": "string"
+        },
+        "requires": {
+          "$ref": "#/$defs/Condition"
+        },
+        "requiresText": {
+          "description": "Il requisito detto a parole, mostrato accanto a una scelta chiusa.",
+          "type": "string"
+        },
+        "hideIfClosed": {
+          "type": "boolean"
+        },
+        "onceOnly": {
+          "type": "boolean"
+        },
+        "always": {
+          "description": "Non si esaurisce mai (§15.6).",
+          "type": "boolean"
+        },
+        "fallback": {
+          "description": "È il ripiego dell'ostacolo: non si tira e costa (§15.2).",
+          "type": "boolean"
+        },
+        "noReturn": {
+          "description": "È uno snodo (§15.5): una scelta senza ritorno. Il gioco lo dice prima che la si prenda.",
+          "type": "boolean"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "goTo": {
+          "type": "string"
+        },
+        "check": {
+          "$ref": "#/$defs/Check"
+        },
+        "route": {
+          "description": "Messo dal motore, non dall'autore: la scelta viene da una strada della mappa (§11.5). Porta al luogo indicato, e si dice «Torno…» se ci sei già stato, «Vado…» se no.",
+          "type": "object",
+          "properties": {
+            "place": {
+              "type": "string"
+            },
+            "goText": {
+              "type": "string"
+            },
+            "backText": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "place",
+            "goText",
+            "backText"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -254,41 +607,49 @@
       ],
       "additionalProperties": false
     },
-    "Bugia": {
-      "description": "Una bugia che puoi dire a una persona (§31): se ci riesci, ci crede, finché non la scopre.",
+    "Clue": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
-        "person": {
-          "type": "string"
-        },
         "text": {
-          "description": "Che cosa crede, detto dopo «crede»: «che ti manda Grimani».",
           "type": "string"
         },
-        "discovery": {
-          "description": "Quando la scopre: una condizione come le altre.",
-          "$ref": "#/$defs/Condizione"
+        "truth": {
+          "enum": [
+            "true",
+            "partial",
+            "false"
+          ]
         },
-        "effects": {
-          "description": "Che cosa cambia quando la scopre. Se manca, fiducia −1 e rancore +1 (§30.5).",
+        "disprovedBy": {
+          "description": "Le notizie che, se le hai, la smentiscono (solo per le false).",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Effetto"
+            "type": "string"
           }
+        },
+        "conflictsWith": {
+          "description": "Le notizie con cui non può essere vera insieme.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "topic": {
+          "description": "L'argomento di cui, sapendo questa notizia, puoi chiedere alle persone (§31).",
+          "type": "string"
         }
       },
       "required": [
         "id",
-        "person",
         "text",
-        "discovery"
+        "truth"
       ],
       "additionalProperties": false
     },
-    "Combinazione": {
+    "Combination": {
       "type": "object",
       "properties": {
         "id": {
@@ -326,7 +687,7 @@
       ],
       "additionalProperties": false
     },
-    "Condizione": {
+    "Condition": {
       "anyOf": [
         {
           "type": "object",
@@ -464,7 +825,7 @@
               "type": "string"
             },
             "dimension": {
-              "$ref": "#/$defs/Dimensione"
+              "$ref": "#/$defs/Dimension"
             },
             "atLeast": {
               "type": "number"
@@ -622,7 +983,7 @@
           "type": "object",
           "properties": {
             "wound": {
-              "$ref": "#/$defs/Gravita"
+              "$ref": "#/$defs/Severity"
             }
           },
           "required": [
@@ -730,7 +1091,7 @@
             "all": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Condizione"
+                "$ref": "#/$defs/Condition"
               }
             }
           },
@@ -745,7 +1106,7 @@
             "any": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Condizione"
+                "$ref": "#/$defs/Condition"
               }
             }
           },
@@ -758,7 +1119,7 @@
           "type": "object",
           "properties": {
             "not": {
-              "$ref": "#/$defs/Condizione"
+              "$ref": "#/$defs/Condition"
             }
           },
           "required": [
@@ -804,7 +1165,7 @@
         }
       ]
     },
-    "Confronto": {
+    "Confrontation": {
       "type": "object",
       "properties": {
         "opponent": {
@@ -819,7 +1180,7 @@
             "effects": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Effetto"
+                "$ref": "#/$defs/Effect"
               }
             },
             "goTo": {
@@ -846,13 +1207,13 @@
               "type": "string"
             },
             "requires": {
-              "$ref": "#/$defs/Condizione"
+              "$ref": "#/$defs/Condition"
             },
             "requiresText": {
               "type": "string"
             },
             "success": {
-              "$ref": "#/$defs/Esito"
+              "$ref": "#/$defs/Outcome"
             }
           },
           "required": [
@@ -878,7 +1239,7 @@
               "effects": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/Effetto"
+                  "$ref": "#/$defs/Effect"
                 }
               },
               "goTo": {
@@ -908,69 +1269,7 @@
       ],
       "additionalProperties": false
     },
-    "Convinzione": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "text": {
-          "type": "string"
-        },
-        "doubtedBy": {
-          "description": "Le notizie che la mettono in dubbio; vuoto se nessuna può farlo.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "letGo": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false
-        },
-        "keep": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "id",
-        "text",
-        "doubtedBy",
-        "letGo",
-        "keep"
-      ],
-      "additionalProperties": false
-    },
-    "Cosa": {
+    "Deadline": {
       "type": "object",
       "properties": {
         "id": {
@@ -979,133 +1278,36 @@
         "name": {
           "type": "string"
         },
-        "properties": {
-          "description": "Le proprietà della cosa: «luce», «compromettente», «ingombrante»…",
+        "boxes": {
+          "type": "number"
+        },
+        "everyHours": {
+          "type": "number"
+        },
+        "onExpiry": {
+          "description": "La scena in cui la storia devia quando la scadenza è piena.",
+          "type": "string"
+        },
+        "effects": {
+          "description": "Che cosa cambia nel mondo quando è piena: il tempo che fa, per esempio.",
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/Effect"
           }
         },
-        "fragile": {
-          "type": "boolean"
-        },
-        "supply": {
-          "type": "boolean"
-        },
-        "tool": {
-          "description": "+1 al tiro per questi generi o capacità (§7).",
-          "type": "object",
-          "properties": {
-            "kinds": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "skills": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false
-        },
-        "slots": {
-          "description": "Quanti posti occupa (§7.3). Se manca: nessuno se è «piccola», due se è «ingombrante», altrimenti uno.",
-          "type": "number"
-        },
-        "holds": {
-          "description": "I posti che aggiunge finché la porti: una borsa, uno zaino.",
-          "type": "number"
-        },
-        "heavy": {
-          "description": "Ci vuole forza per prenderla: una delle condizioni (§7.3, §6.1).",
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "any": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Condizione"
-              }
-            }
-          },
-          "required": [
-            "text",
-            "any"
-          ],
-          "additionalProperties": false
-        },
-        "recognize": {
-          "description": "Finché non la riconosci si chiama così, e non la puoi usare per ciò che è (§7.3).",
-          "type": "object",
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "any": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Condizione"
-              }
-            }
-          },
-          "required": [
-            "name",
-            "any"
-          ],
-          "additionalProperties": false
+        "unless": {
+          "$ref": "#/$defs/Condition"
         }
       },
       "required": [
         "id",
-        "name"
+        "name",
+        "boxes",
+        "everyHours"
       ],
       "additionalProperties": false
     },
-    "CosaDelLuogo": {
-      "description": "Una cosa che sta in una scena, da prendere (§7.3).",
-      "type": "object",
-      "properties": {
-        "item": {
-          "type": "string"
-        },
-        "count": {
-          "type": "number"
-        },
-        "hidden": {
-          "description": "Che cosa serve per vederla: una luce, al buio; una notizia. Senza, la scelta di prenderla non compare.",
-          "type": "object",
-          "properties": {
-            "if": {
-              "$ref": "#/$defs/Condizione"
-            },
-            "text": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "if",
-            "text"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "item"
-      ],
-      "additionalProperties": false
-    },
-    "Deduzione": {
+    "Deduction": {
       "type": "object",
       "properties": {
         "id": {
@@ -1132,7 +1334,7 @@
       ],
       "additionalProperties": false
     },
-    "Dimensione": {
+    "Dimension": {
       "enum": [
         "trust",
         "debt",
@@ -1141,7 +1343,27 @@
         "grudge"
       ]
     },
-    "Effetto": {
+    "DomainLine": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "value",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Effect": {
       "anyOf": [
         {
           "type": "object",
@@ -1441,7 +1663,7 @@
                   "type": "string"
                 },
                 "severity": {
-                  "$ref": "#/$defs/Gravita"
+                  "$ref": "#/$defs/Severity"
                 },
                 "domain": {
                   "type": "string"
@@ -1603,7 +1825,143 @@
         }
       ]
     },
-    "Esito": {
+    "Item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "properties": {
+          "description": "Le proprietà della cosa: «luce», «compromettente», «ingombrante»…",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fragile": {
+          "type": "boolean"
+        },
+        "supply": {
+          "type": "boolean"
+        },
+        "tool": {
+          "description": "+1 al tiro per questi generi o capacità (§7).",
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "slots": {
+          "description": "Quanti posti occupa (§7.3). Se manca: nessuno se è «piccola», due se è «ingombrante», altrimenti uno.",
+          "type": "number"
+        },
+        "holds": {
+          "description": "I posti che aggiunge finché la porti: una borsa, uno zaino.",
+          "type": "number"
+        },
+        "heavy": {
+          "description": "Ci vuole forza per prenderla: una delle condizioni (§7.3, §6.1).",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condition"
+              }
+            }
+          },
+          "required": [
+            "text",
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        "recognize": {
+          "description": "Finché non la riconosci si chiama così, e non la puoi usare per ciò che è (§7.3).",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Condition"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "any"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Lie": {
+      "description": "Una bugia che puoi dire a una persona (§31): se ci riesci, ci crede, finché non la scopre.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "person": {
+          "type": "string"
+        },
+        "text": {
+          "description": "Che cosa crede, detto dopo «crede»: «che ti manda Grimani».",
+          "type": "string"
+        },
+        "discovery": {
+          "description": "Quando la scopre: una condizione come le altre.",
+          "$ref": "#/$defs/Condition"
+        },
+        "effects": {
+          "description": "Che cosa cambia quando la scopre. Se manca, fiducia −1 e rancore +1 (§30.5).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "person",
+        "text",
+        "discovery"
+      ],
+      "additionalProperties": false
+    },
+    "Outcome": {
       "type": "object",
       "properties": {
         "goTo": {
@@ -1612,7 +1970,7 @@
         "effects": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Effetto"
+            "$ref": "#/$defs/Effect"
           }
         }
       },
@@ -1621,57 +1979,7 @@
       ],
       "additionalProperties": false
     },
-    "Gravita": {
-      "enum": [
-        "light",
-        "serious",
-        "mortal",
-        "death"
-      ]
-    },
-    "Notizia": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "text": {
-          "type": "string"
-        },
-        "truth": {
-          "enum": [
-            "true",
-            "partial",
-            "false"
-          ]
-        },
-        "disprovedBy": {
-          "description": "Le notizie che, se le hai, la smentiscono (solo per le false).",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "conflictsWith": {
-          "description": "Le notizie con cui non può essere vera insieme.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "topic": {
-          "description": "L'argomento di cui, sapendo questa notizia, puoi chiedere alle persone (§31).",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "text",
-        "truth"
-      ],
-      "additionalProperties": false
-    },
-    "Persona": {
+    "Person": {
       "type": "object",
       "properties": {
         "id": {
@@ -1717,7 +2025,7 @@
                 "type": "string"
               },
               "if": {
-                "$ref": "#/$defs/Condizione"
+                "$ref": "#/$defs/Condition"
               },
               "change": {
                 "type": "object",
@@ -1757,7 +2065,7 @@
           "description": "Le risposte alle domande per argomento (§31). Si fanno domande soltanto a chi ne ha.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Risposta"
+            "$ref": "#/$defs/Answer"
           }
         },
         "dontKnow": {
@@ -1807,7 +2115,7 @@
           "description": "Dove sta (§11.6): la prima voce che vale dice dove la trovi adesso. Se nessuna vale, è altrove. Chi viaggia con te come compagno sta con te, qualunque cosa dica la routine.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/VoceRoutine"
+            "$ref": "#/$defs/RoutineEntry"
           }
         }
       },
@@ -1818,357 +2126,62 @@
       ],
       "additionalProperties": false
     },
-    "Prova": {
+    "PlacedItem": {
+      "description": "Una cosa che sta in una scena, da prendere (§7.3).",
       "type": "object",
       "properties": {
-        "skill": {
+        "item": {
           "type": "string"
         },
-        "threshold": {
-          "description": "La voce del catalogo delle difficoltà.",
-          "type": "string"
-        },
-        "lines": {
-          "description": "Righe di costo scritte dall'autore (il ritocco del §45.1).",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "#/$defs/Valore"
-              }
-            },
-            "required": [
-              "text",
-              "value"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "shifts": {
-          "description": "Spostamenti di soglia scritti dall'autore: al massimo uno scatto per parte.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string"
-              },
-              "steps": {
-                "enum": [
-                  -1,
-                  1
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "steps"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "person": {
-          "description": "La persona con cui si fa la prova: i suoi legami spostano la soglia (§29).",
-          "type": "string"
-        },
-        "helper": {
-          "description": "Una persona che fa la cosa con te: +1 al tiro, e un favore (§30.3).",
-          "type": "string"
-        },
-        "stake": {
-          "type": "string"
-        },
-        "oneShot": {
-          "type": "boolean"
-        },
-        "gain": {
-          "description": "Che cosa ottieni, detto in breve per il quadro. Se manca, il titolo della scena di arrivo.",
-          "type": "string"
-        },
-        "success": {
-          "$ref": "#/$defs/Esito"
-        },
-        "failure": {
-          "description": "La notizia del Non riesci è obbligatoria (§28.4).",
-          "type": "object",
-          "properties": {
-            "goTo": {
-              "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
-            },
-            "clue": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "goTo",
-            "clue"
-          ],
-          "additionalProperties": false
-        },
-        "reversal": {
-          "description": "Obbligatorio se la prova può essere allo scoperto (controllo 11).",
-          "$ref": "#/$defs/Esito"
-        },
-        "bonus": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
-            }
-          },
-          "required": [
-            "text",
-            "effects"
-          ],
-          "additionalProperties": false
-        },
-        "half": {
-          "description": "La metà del Quasi: scritta, oppure presa da un ripiego della scena (§28.3).",
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "text": {
-                  "type": "string"
-                },
-                "goTo": {
-                  "type": "string"
-                },
-                "effects": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/Effetto"
-                  }
-                }
-              },
-              "required": [
-                "text",
-                "goTo"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "fallback": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "fallback"
-              ],
-              "additionalProperties": false
-            }
-          ]
-        },
-        "price": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
-            }
-          },
-          "required": [
-            "text",
-            "effects"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "skill",
-        "threshold",
-        "stake",
-        "success",
-        "failure"
-      ],
-      "additionalProperties": false
-    },
-    "RigaPropria": {
-      "type": "object",
-      "properties": {
-        "domain": {
-          "type": "string"
-        },
-        "value": {
-          "$ref": "#/$defs/Valore"
-        },
-        "text": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "domain",
-        "value",
-        "text"
-      ],
-      "additionalProperties": false
-    },
-    "Risposta": {
-      "description": "Una risposta di una persona su un argomento (§31). Per un argomento vale la prima la cui condizione vale. Chi non si fida abbastanza dice meno, oppure che non lo sa.",
-      "type": "object",
-      "properties": {
-        "topic": {
-          "type": "string"
-        },
-        "if": {
-          "$ref": "#/$defs/Condizione"
-        },
-        "trust": {
-          "description": "Quanta fiducia serve per questa risposta. Se manca, 2.",
+        "count": {
           "type": "number"
         },
-        "text": {
-          "description": "Che cosa dice, con le parole della scena: «Zeno abbassa la voce. \"…\"».",
-          "type": "string"
-        },
-        "effects": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Effetto"
-          }
-        },
-        "guarded": {
-          "description": "Che cosa dice a chi non si fida abbastanza. Se manca, dice che non lo sa.",
+        "hidden": {
+          "description": "Che cosa serve per vederla: una luce, al buio; una notizia. Senza, la scelta di prenderla non compare.",
           "type": "object",
           "properties": {
+            "if": {
+              "$ref": "#/$defs/Condition"
+            },
             "text": {
               "type": "string"
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Effetto"
-              }
             }
           },
           "required": [
+            "if",
             "text"
           ],
           "additionalProperties": false
         }
       },
       "required": [
-        "topic",
-        "text"
+        "item"
       ],
       "additionalProperties": false
     },
-    "Scadenza": {
+    "RoutineEntry": {
+      "description": "Una voce della routine (§11.6): in un luogo, cioè nella sua scena d'ingresso, oppure in una scena precisa; in certi momenti del giorno, se li dice, e se vale la condizione, se la dice.",
       "type": "object",
       "properties": {
-        "id": {
+        "place": {
           "type": "string"
         },
-        "name": {
+        "scene": {
           "type": "string"
         },
-        "boxes": {
-          "type": "number"
-        },
-        "everyHours": {
-          "type": "number"
-        },
-        "onExpiry": {
-          "description": "La scena in cui la storia devia quando la scadenza è piena.",
-          "type": "string"
-        },
-        "effects": {
-          "description": "Che cosa cambia nel mondo quando è piena: il tempo che fa, per esempio.",
+        "periods": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Effetto"
+            "type": "string"
           }
         },
-        "unless": {
-          "$ref": "#/$defs/Condizione"
+        "if": {
+          "$ref": "#/$defs/Condition"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "boxes",
-        "everyHours"
-      ],
       "additionalProperties": false
     },
-    "Scelta": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "text": {
-          "description": "In prima persona, al presente (§15.3).",
-          "type": "string"
-        },
-        "requires": {
-          "$ref": "#/$defs/Condizione"
-        },
-        "requiresText": {
-          "description": "Il requisito detto a parole, mostrato accanto a una scelta chiusa.",
-          "type": "string"
-        },
-        "hideIfClosed": {
-          "type": "boolean"
-        },
-        "onceOnly": {
-          "type": "boolean"
-        },
-        "always": {
-          "description": "Non si esaurisce mai (§15.6).",
-          "type": "boolean"
-        },
-        "fallback": {
-          "description": "È il ripiego dell'ostacolo: non si tira e costa (§15.2).",
-          "type": "boolean"
-        },
-        "noReturn": {
-          "description": "È uno snodo (§15.5): una scelta senza ritorno. Il gioco lo dice prima che la si prenda.",
-          "type": "boolean"
-        },
-        "effects": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Effetto"
-          }
-        },
-        "goTo": {
-          "type": "string"
-        },
-        "check": {
-          "$ref": "#/$defs/Prova"
-        }
-      },
-      "required": [
-        "id",
-        "text"
-      ],
-      "additionalProperties": false
-    },
-    "Scena": {
+    "Scene": {
       "type": "object",
       "properties": {
         "id": {
@@ -2181,7 +2194,7 @@
           "type": "string"
         },
         "text": {
-          "$ref": "#/$defs/Testo"
+          "$ref": "#/$defs/Text"
         },
         "tags": {
           "type": "array",
@@ -2200,24 +2213,24 @@
         "onEnter": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Effetto"
+            "$ref": "#/$defs/Effect"
           }
         },
         "items": {
           "description": "Le cose che ci sono qui. Ciò che lasci resta nella scena in cui l'hai lasciato.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/CosaDelLuogo"
+            "$ref": "#/$defs/PlacedItem"
           }
         },
         "choices": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Scelta"
+            "$ref": "#/$defs/Choice"
           }
         },
         "confrontation": {
-          "$ref": "#/$defs/Confronto"
+          "$ref": "#/$defs/Confrontation"
         },
         "ending": {
           "type": "object",
@@ -2251,7 +2264,123 @@
       ],
       "additionalProperties": false
     },
-    "StatoMondo": {
+    "Severity": {
+      "enum": [
+        "light",
+        "serious",
+        "mortal",
+        "death"
+      ]
+    },
+    "StateValue": {
+      "description": "Un valore che uno stato del mondo può prendere (§11.4).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "description": "Come si dice sulla scheda: «in allarme», «nebbia».",
+          "type": "string"
+        },
+        "phrase": {
+          "description": "Come si dice nel quadro, davanti alle sue righe: «il porto è in allarme».",
+          "type": "string"
+        },
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DomainLine"
+          }
+        },
+        "lasts": {
+          "description": "Dopo tante ore lo stato torna a `then`, o al valore iniziale.",
+          "type": "number"
+        },
+        "then": {
+          "type": "string"
+        },
+        "onEnter": {
+          "description": "Che cosa succede quando lo stato prende questo valore: così un cambiamento se ne porta dietro altri.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "$ref": "#/$defs/Condition"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "Topic": {
+      "description": "Un argomento delle domande (§31): «Chiedo a Bressan di Grimani». Lo hai quando sai almeno una delle notizie che lo nominano, e lo puoi chiedere a chiunque sia nella scena e abbia delle risposte.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "description": "Come si dice dopo «Chiedo a Bressan»: «di Grimani», «della Santa Rita».",
+          "type": "string"
+        },
+        "person": {
+          "description": "Se l'argomento è una persona: a lei non lo si chiede.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Value": {
+      "enum": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "WorldState": {
       "description": "Lo stato di un luogo, di una cosa di un luogo, o del mondo intero (§11.4).",
       "type": "object",
       "properties": {
@@ -2284,7 +2413,7 @@
         "values": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ValoreStato"
+            "$ref": "#/$defs/StateValue"
           }
         }
       },
@@ -2294,114 +2423,6 @@
         "initial",
         "values"
       ],
-      "additionalProperties": false
-    },
-    "Testo": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "if": {
-                "$ref": "#/$defs/Condizione"
-              },
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text"
-            ],
-            "additionalProperties": false
-          }
-        }
-      ]
-    },
-    "Valore": {
-      "enum": [
-        -1,
-        0,
-        1
-      ]
-    },
-    "ValoreStato": {
-      "description": "Un valore che uno stato del mondo può prendere (§11.4).",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "description": "Come si dice sulla scheda: «in allarme», «nebbia».",
-          "type": "string"
-        },
-        "phrase": {
-          "description": "Come si dice nel quadro, davanti alle sue righe: «il porto è in allarme».",
-          "type": "string"
-        },
-        "add": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "remove": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RigaPropria"
-          }
-        },
-        "lasts": {
-          "description": "Dopo tante ore lo stato torna a `then`, o al valore iniziale.",
-          "type": "number"
-        },
-        "then": {
-          "type": "string"
-        },
-        "onEnter": {
-          "description": "Che cosa succede quando lo stato prende questo valore: così un cambiamento se ne porta dietro altri.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Effetto"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ],
-      "additionalProperties": false
-    },
-    "VoceRoutine": {
-      "description": "Una voce della routine (§11.6): in un luogo, cioè nella sua scena d'ingresso, oppure in una scena precisa; in certi momenti del giorno, se li dice, e se vale la condizione, se la dice.",
-      "type": "object",
-      "properties": {
-        "place": {
-          "type": "string"
-        },
-        "scene": {
-          "type": "string"
-        },
-        "periods": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "if": {
-          "$ref": "#/$defs/Condizione"
-        }
-      },
       "additionalProperties": false
     }
   }

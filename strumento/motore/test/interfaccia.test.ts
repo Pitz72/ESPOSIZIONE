@@ -11,38 +11,38 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  agisci,
-  nuovaPartita,
-  NOMI_GRADO_MINUSCOLI,
-  passaOre,
-  prepara,
-  saltaA,
-  vale,
-  vista,
-  type Ambientazione,
-  type Partita,
-  type Storia,
-  type Vista,
+  act,
+  newGame,
+  GRADE_NAMES_LOWER,
+  passHours,
+  prepare,
+  jumpTo,
+  holds,
+  view,
+  type Setting,
+  type Game,
+  type Story,
+  type View,
 } from "../src/index.ts";
 
 const MOTORE = join(import.meta.dirname, "..");
 const leggi = (p: string) => readFileSync(p, "utf8");
-const amb = JSON.parse(leggi(join(MOTORE, "dati/porto.ambientazione.json"))) as Ambientazione;
-const storia = JSON.parse(leggi(join(MOTORE, "dati/santa-rita.storia.json"))) as Storia;
-const g = prepara(amb, storia);
+const amb = JSON.parse(leggi(join(MOTORE, "dati/porto.ambientazione.json"))) as Setting;
+const storia = JSON.parse(leggi(join(MOTORE, "dati/santa-rita.storia.json"))) as Story;
+const g = prepare(amb, storia);
 
 /** Partite giocate a caso, con un seme: ogni vista che passa, con la partita da cui viene. */
-function* partiteACaso(quante: number, passi: number): Generator<{ v: Vista; p: Partita }> {
+function* partiteACaso(quante: number, passi: number): Generator<{ v: View; p: Game }> {
   for (let n = 1; n <= quante; n++) {
-    let p = nuovaPartita(g, n);
+    let p = newGame(g, n);
     let rng = n * 7919;
     for (let i = 0; i < passi; i++) {
-      const v = vista(g, p);
+      const v = view(g, p);
       yield { v, p };
-      const aperte = v.scelte.flatMap((s) => [s, ...(s.varianti ?? [])]).filter((s) => s.disponibile);
-      if (v.finale || !aperte.length) break;
+      const aperte = v.choices.flatMap((s) => [s, ...(s.variants ?? [])]).filter((s) => s.available);
+      if (v.ending || !aperte.length) break;
       rng = (rng * 1103515245 + 12345) % 2147483648;
-      p = agisci(g, p, aperte[rng % aperte.length].id).partita;
+      p = act(g, p, aperte[rng % aperte.length].id).game;
     }
   }
 }
@@ -50,31 +50,31 @@ function* partiteACaso(quante: number, passi: number): Generator<{ v: Vista; p: 
 test("la memoria dice in id e numeri ciò che la vista dice a parole", () => {
   let confronti = 0;
   for (const { v } of partiteACaso(40, 80)) {
-    const m = v.memoria;
-    assert.equal(m.scena, v.scena.id);
-    assert.equal(amb.places.find((l) => l.id === m.luogo)?.name, v.scena.luogo, "il luogo");
-    assert.equal(amb.places.find((l) => l.id === m.luogo)?.zone, m.zona, "la zona");
-    assert.equal(amb.periods.find((x) => x.id === m.momento)?.name, v.stato.momento, "il momento");
-    assert.ok(m.oraNelMomento >= 0 && m.oraNelMomento < amb.periods.find((x) => x.id === m.momento)!.hours, "l'ora nel momento");
-    assert.equal(m.ora, v.stato.ora);
-    assert.equal(m.traccia[m.zona], v.stato.tracciaQui, "la Traccia di qui");
-    storia.deadlines.forEach((s, i) => assert.ok(v.stato.scadenze[i].endsWith(`${m.scadenze[s.id].fatte} su ${m.scadenze[s.id].su}`), "le scadenze"));
-    const diversi = (storia.states ?? []).filter((s) => m.mondo[s.id].valore !== s.initial);
-    assert.equal(diversi.length, v.stato.mondo.length, "gli stati del mondo");
-    assert.deepEqual(Object.keys(m.cose).sort(), v.stato.cose.map((c) => c.id).sort(), "le cose");
-    assert.deepEqual(Object.keys(m.notizie).sort(), v.stato.notizie.map((x) => x.id).sort(), "le notizie");
-    assert.deepEqual([...m.tratti].sort(), v.stato.tratti.map((t) => t.id).sort(), "i tratti");
-    assert.deepEqual(Object.keys(m.compagni).sort(), v.stato.compagni.map((c) => c.id).sort(), "i compagni");
-    assert.deepEqual([...m.presenti].sort(), v.stato.presenti.map((x) => x.id).sort(), "chi c'è");
-    assert.equal(m.ferite.length, v.stato.ferite.length, "le ferite");
-    if (v.confronto) {
+    const m = v.memory;
+    assert.equal(m.scene, v.scene.id);
+    assert.equal(amb.places.find((l) => l.id === m.place)?.name, v.scene.place, "il luogo");
+    assert.equal(amb.places.find((l) => l.id === m.place)?.zone, m.zone, "la zona");
+    assert.equal(amb.periods.find((x) => x.id === m.period)?.name, v.status.period, "il momento");
+    assert.ok(m.hourInPeriod >= 0 && m.hourInPeriod < amb.periods.find((x) => x.id === m.period)!.hours, "l'ora nel momento");
+    assert.equal(m.hours, v.status.hours);
+    assert.equal(m.trace[m.zone], v.status.traceHere, "la Traccia di qui");
+    storia.deadlines.forEach((s, i) => assert.ok(v.status.deadlines[i].endsWith(`${m.deadlines[s.id].filled} su ${m.deadlines[s.id].boxes}`), "le scadenze"));
+    const diversi = (storia.states ?? []).filter((s) => m.world[s.id].value !== s.initial);
+    assert.equal(diversi.length, v.status.world.length, "gli stati del mondo");
+    assert.deepEqual(Object.keys(m.items).sort(), v.status.items.map((c) => c.id).sort(), "le cose");
+    assert.deepEqual(Object.keys(m.clues).sort(), v.status.clues.map((x) => x.id).sort(), "le notizie");
+    assert.deepEqual([...m.traits].sort(), v.status.traits.map((t) => t.id).sort(), "i tratti");
+    assert.deepEqual(Object.keys(m.companions).sort(), v.status.companions.map((c) => c.id).sort(), "i compagni");
+    assert.deepEqual([...m.present].sort(), v.status.present.map((x) => x.id).sort(), "chi c'è");
+    assert.equal(m.wounds.length, v.status.wounds.length, "le ferite");
+    if (v.confrontation) {
       confronti++;
-      assert.equal(NOMI_GRADO_MINUSCOLI[v.confronto.grado], v.confronto.copertura, "la copertura del confronto");
-      assert.ok(amb.opponents.some((a) => a.id === v.confronto!.avversarioId), "l'avversario");
+      assert.equal(GRADE_NAMES_LOWER[v.confrontation.grade], v.confrontation.cover, "la copertura del confronto");
+      assert.ok(amb.opponents.some((a) => a.id === v.confrontation!.opponentId), "l'avversario");
     }
-    if (v.sospeso?.tipo === "quasi") assert.ok(v.sospeso.prova && v.sospeso.prova.azione, "la prova finita nel Quasi");
-    const rp = v.scelte.find((s) => s.id === "riprova");
-    if (rp) assert.ok(rp.ripete, "«Ci riprovo» dice che cosa ritenta");
+    if (v.pending?.kind === "almost") assert.ok(v.pending.check && v.pending.check.action, "la prova finita nel Quasi");
+    const rp = v.choices.find((s) => s.id === "retry");
+    if (rp) assert.ok(rp.retries, "«Ci riprovo» dice che cosa ritenta");
   }
   assert.ok(confronti > 0, "le partite a caso devono passare da un confronto");
 });
@@ -82,11 +82,11 @@ test("la memoria dice in id e numeri ciò che la vista dice a parole", () => {
 test("il quadro dice se una prova può uccidere, e la posta lo scrive (§38)", () => {
   let mortali = 0;
   for (const { v } of partiteACaso(40, 80)) {
-    for (const s of v.scelte.flatMap((x) => [x, ...(x.varianti ?? [])])) {
-      if (!s.quadro) continue;
-      if (s.quadro.dopo.mortale) {
+    for (const s of v.choices.flatMap((x) => [x, ...(x.variants ?? [])])) {
+      if (!s.frame) continue;
+      if (s.frame.outcomes.deadly) {
         mortali++;
-        assert.match(s.quadro.dopo.posta, /vita/i, `${s.id}: può uccidere, e la posta deve dirlo`);
+        assert.match(s.frame.outcomes.stake, /vita/i, `${s.id}: può uccidere, e la posta deve dirlo`);
       }
     }
   }
@@ -94,15 +94,15 @@ test("il quadro dice se una prova può uccidere, e la posta lo scrive (§38)", (
 });
 
 test("vale, passaOre e saltaA rispondono senza toccare la partita che ricevono", () => {
-  const p = nuovaPartita(g, 3);
+  const p = newGame(g, 3);
   const prima = JSON.stringify(p);
-  assert.equal(vale(g, p, { period: vista(g, p).memoria.momento }), true);
-  const r = passaOre(g, p, 3);
-  assert.equal(vista(g, r.partita).memoria.ora, vista(g, p).memoria.ora + 3);
+  assert.equal(holds(g, p, { period: view(g, p).memory.period }), true);
+  const r = passHours(g, p, 3);
+  assert.equal(view(g, r.game).memory.hours, view(g, p).memory.hours + 3);
   const altrove = storia.scenes.find((s) => s.id !== storia.start && !s.ending)!.id;
-  const q = saltaA(g, p, altrove, { registro_preso: true });
-  assert.equal(vista(g, q).memoria.scena, altrove);
-  assert.equal(vista(g, q).memoria.fatti.registro_preso, true);
+  const q = jumpTo(g, p, altrove, { registro_preso: true });
+  assert.equal(view(g, q).memory.scene, altrove);
+  assert.equal(view(g, q).memory.facts.registro_preso, true);
   assert.equal(JSON.stringify(p), prima, "la partita di partenza non cambia");
 });
 

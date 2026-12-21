@@ -1,6 +1,6 @@
 /**
  * L'app web della Santa Rita: un'interfaccia sul motore, come la riga di comando
- * e il librogame. Chiede al motore `vista` e `agisci`, e disegna quello che riceve:
+ * e il librogame. Chiede al motore `view` e `act`, e disegna quello che riceve:
  * tutte le regole stanno nel motore, qui ci sono soltanto luce, carta e dadi.
  */
 
@@ -8,37 +8,37 @@ import ambJson from "../dati/porto.ambientazione.json" with { type: "json" };
 import storiaJson from "../dati/santa-rita.storia.json" with { type: "json" };
 // Il motore si usa soltanto dalla sua interfaccia pubblica: la partita si conserva e si passa, ma non si legge.
 import {
-  agisci,
-  apri,
-  nuovaPartita,
-  numerazione,
-  NOMI_GRAVITA,
-  prepara,
-  salva as salvaPartita,
-  vista,
-  type Ambientazione,
-  type DatiEsito,
-  type DatiTiro,
-  type Evento,
-  type Fascia,
-  type Memoria,
-  type Partita,
-  type Quadro,
-  type Storia,
-  type Vista,
-  type VistaScelta,
+  act,
+  load,
+  newGame,
+  paragraphNumbers,
+  SEVERITY_NAMES,
+  prepare,
+  save as salvaPartita,
+  view,
+  type Setting,
+  type OutcomeData,
+  type RollData,
+  type Event,
+  type Band,
+  type Memory,
+  type Game,
+  type Frame,
+  type Story,
+  type View,
+  type ChoiceView,
 } from "../src/index.ts";
 import { CIELI, disegna as disegnaPanorama } from "./panorama.ts";
 import * as suono from "./suono.ts";
 
-const amb = ambJson as unknown as Ambientazione;
-const storia = storiaJson as unknown as Storia;
-const g = prepara(amb, storia);
-const paragrafo = numerazione(storia);
+const amb = ambJson as unknown as Setting;
+const storia = storiaJson as unknown as Story;
+const g = prepare(amb, storia);
+const paragrafo = paragraphNumbers(storia);
 const CHIAVE = "esposizione:santa-rita:app:4";
 const GRADI = ["al coperto", "in vista", "allo scoperto"];
-const FASCE: Record<Fascia, string> = { pieno: "In pieno", riesci: "Riesci", quasi: "Quasi", non: "Non riesci" };
-const PARTE: Record<string, string> = { tratto: "tratto", notizia: "notizia", proprieta: "luogo", legame: "legame", "stato d'animo": "umore", scena: "scena", cosa: "cosa", aiuto: "aiuto", ferita: "ferita", logorio: "logorio" };
+const FASCE: Record<Band, string> = { full: "In pieno", success: "Riesci", almost: "Quasi", failure: "Non riesci" };
+const PARTE: Record<string, string> = { trait: "tratto", clue: "notizia", property: "luogo", bond: "legame", mood: "umore", scene: "scena", item: "cosa", help: "aiuto", wound: "ferita", strain: "logorio", catalog: "catalogo", skill: "capacità" };
 const moto = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface VoceDiario {
@@ -50,7 +50,7 @@ interface VoceDiario {
   testo: string;
   continua?: boolean;
   scelta?: string;
-  eventi: Evento[];
+  eventi: Event[];
 }
 
 /**
@@ -62,19 +62,19 @@ interface Misure {
   quasi: Array<{ scena: string; azione: string; grado: number; ora: number; nave: string; tracciaQui: number; scelto: string }>;
 }
 
-let partita: Partita;
+let partita: Game;
 let diario: VoceDiario[] = [];
 let misure: Misure = { quadri: [], quasi: [] };
 /** Quando si è aperto il quadro in lettura. */
 let apertoAlle: number | null = null;
-let ultimi: Evento[] = [];
+let ultimi: Event[] = [];
 let quadri = 0;
 let iniziata = false;
-let rollio: { id: string; esito: ReturnType<typeof agisci>; prima: Partita; testo: string } | null = null;
+let rollio: { id: string; esito: ReturnType<typeof act>; prima: Game; testo: string } | null = null;
 let fase: "quadro" | "tiro" | "timbro" = "quadro";
-let aperta: VistaScelta | null = null;
+let aperta: ChoiceView | null = null;
 /** La prova di partenza, con le sue varianti: da solo, con l'aiuto di un compagno, fatta da lui. */
-let base: VistaScelta | null = null;
+let base: ChoiceView | null = null;
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 
@@ -94,29 +94,51 @@ function salva(): void {
   }
 }
 
-function carica(): { partita: Partita; diario: VoceDiario[]; quadri: number; misure?: Misure; suono?: boolean } | null {
+/**
+ * Il diario salvato nel browser prima del 21 dicembre 2026 porta gli eventi con le chiavi italiane
+ * (`tipo`, `testo`, `dati`): qui prendono quelle dell'interfaccia di adesso.
+ */
+const TIPI_DI_PRIMA: Record<string, Event["kind"]> = {
+  testo: "text", tiro: "roll", esito: "outcome", traccia: "trace", imprevisto: "mishap", ferita: "wound", tempo: "time", logorio: "strain",
+  crescita: "growth", protezione: "protection", scadenza: "deadline", morte: "death", confronto: "confrontation", memoria: "memory",
+  notizia: "clue", convinzione: "belief", tratto: "trait", persona: "person", statoAnimo: "mood", cosa: "item", mondo: "world", risposta: "answer",
+};
+const FASCE_DI_PRIMA: Record<string, Band> = { pieno: "full", riesci: "success", quasi: "almost", non: "failure" };
+function eventoDiPrima(e: Event | { tipo: string; testo: string; dati?: Record<string, unknown> }): Event {
+  if (!("tipo" in e)) return e;
+  const d = e.dati as Record<string, never> | undefined;
+  const data = !d ? undefined
+    : "dadi" in d ? { dice: d.dadi, bonus: d.bonus, total: d.totale, threshold: d.soglia, margin: d.margine, band: FASCE_DI_PRIMA[d.fascia], grade: d.grado }
+    : "come" in d ? { band: FASCE_DI_PRIMA[d.fascia], grade: d.grado, how: d.come }
+    : "persona" in d ? { person: d.persona, topic: d.argomento }
+    : undefined;
+  return { kind: TIPI_DI_PRIMA[e.tipo] ?? "text", text: e.testo, ...(data ? { data } : {}) } as Event;
+}
+
+function carica(): { partita: Game; diario: VoceDiario[]; quadri: number; misure?: Misure; suono?: boolean } | null {
   try {
     const s = localStorage.getItem(CHIAVE);
     if (!s) return null;
     const d = JSON.parse(s);
     // Le partite salvate prima del 21 dicembre 2026 sono nude, senza involucro: sono il formato 1.
-    const a = apri(g, d.salvataggio ?? d.partita);
-    d.partita = a.partita;
-    avvisiApertura = a.avvisi;
-    vista(g, d.partita);
+    const a = load(g, d.salvataggio ?? d.partita);
+    d.partita = a.game;
+    avvisiApertura = a.notices;
+    view(g, d.partita);
+    for (const voce of d.diario ?? []) voce.eventi = (voce.eventi ?? []).map(eventoDiPrima);
     return d;
   } catch {
     return null;
   }
 }
 
-function voceDi(p: Partita, continua = false): VoceDiario {
-  const v = vista(g, p);
-  return { scena: v.scena.id, titolo: v.scena.titolo, luogo: v.scena.luogo, momento: v.scena.momento, n: paragrafo.get(v.scena.id), testo: v.scena.testo, continua, eventi: [] };
+function voceDi(p: Game, continua = false): VoceDiario {
+  const v = view(g, p);
+  return { scena: v.scene.id, titolo: v.scene.title, luogo: v.scene.place, momento: v.scene.period, n: paragrafo.get(v.scene.id), testo: v.scene.text, continua, eventi: [] };
 }
 
 function nuova(): void {
-  partita = nuovaPartita(g, Math.floor(Math.random() * 1_000_000));
+  partita = newGame(g, Math.floor(Math.random() * 1_000_000));
   diario = [voceDi(partita)];
   ultimi = [];
   quadri = 0;
@@ -140,7 +162,7 @@ function prosa(s: string): string {
 }
 
 /** La partita in id e numeri, come la dà il motore: luogo, momento, ore, Traccia, scadenze. */
-const memoria = (p: Partita): Memoria => vista(g, p).memoria;
+const memoria = (p: Game): Memory => view(g, p).memory;
 
 // ---------------------------------------------------------------------------
 // Il panorama
@@ -172,11 +194,11 @@ function anima(): void {
   requestAnimationFrame(anima);
 }
 
-function aggiornaPanorama(p: Partita): void {
+function aggiornaPanorama(p: Game): void {
   const m = memoria(p);
-  const { luogo, momento } = m;
+  const { place: luogo, period: momento } = m;
   const cambia = luogo !== panoramaStato.luogo || momento !== panoramaStato.momento;
-  panoramaStato = { luogo, momento, tensione: m.traccia[m.zona] ?? 0 };
+  panoramaStato = { luogo, momento, tensione: m.trace[m.zone] ?? 0 };
   document.documentElement.style.setProperty("--acc", CIELI[momento]?.accento ?? "#8ccde2");
   if (cambia && moto()) {
     const pan = $(".panorama");
@@ -194,18 +216,18 @@ function aggiornaPanorama(p: Partita): void {
 
 const DADO = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
-function eventiHtml(ev: Evento[]): string {
+function eventiHtml(ev: Event[]): string {
   const out: string[] = [];
   for (const e of ev) {
-    if (e.tipo === "tiro" && e.dati && "dadi" in e.dati) {
-      const d = e.dati as DatiTiro;
+    if (e.kind === "roll" && e.data && "dice" in e.data) {
+      const d = e.data as RollData;
       const b = d.bonus >= 0 ? `+ ${d.bonus}` : `− ${-d.bonus}`;
-      out.push(`<li class="ev tiro"><span class="glifi">${DADO[d.dadi[0]]}${DADO[d.dadi[1]]}</span>${esc(e.testo.split(":")[0])}: ${d.dadi[0]} + ${d.dadi[1]} ${b} = ${d.totale} contro ${d.soglia}</li>`);
-    } else if (e.tipo === "esito" && e.dati && "fascia" in e.dati) {
-      const d = e.dati as DatiEsito;
-      out.push(`<li class="ev esito" data-g="${d.grado}" data-f="${d.fascia}">${esc(e.testo)}</li>`);
+      out.push(`<li class="ev tiro"><span class="glifi">${DADO[d.dice[0]]}${DADO[d.dice[1]]}</span>${esc(e.text.split(":")[0])}: ${d.dice[0]} + ${d.dice[1]} ${b} = ${d.total} contro ${d.threshold}</li>`);
+    } else if (e.kind === "outcome" && e.data && "band" in e.data) {
+      const d = e.data as OutcomeData;
+      out.push(`<li class="ev esito" data-g="${d.grade}" data-f="${d.band}">${esc(e.text)}</li>`);
     } else {
-      out.push(`<li class="ev ${e.tipo}">${esc(e.testo)}</li>`);
+      out.push(`<li class="ev ${e.kind}">${esc(e.text)}</li>`);
     }
   }
   return out.length ? `<ul class="eventi">${out.join("")}</ul>` : "";
@@ -238,56 +260,56 @@ function disegnaDiario(): void {
 // Le scelte
 // ---------------------------------------------------------------------------
 
-function etichetta(s: VistaScelta): string {
+function etichetta(s: ChoiceView): string {
   const tipo = etichettaTipo(s);
   // Uno snodo lo si dice sempre, accanto al resto (§15.5).
-  return s.snodo ? (tipo ? `${tipo} · senza ritorno` : "senza ritorno") : tipo;
+  return s.noReturn ? (tipo ? `${tipo} · senza ritorno` : "senza ritorno") : tipo;
 }
 
-function etichettaTipo(s: VistaScelta): string {
-  if (s.tipo === "finestra") return "finestra";
-  if (s.tipo === "difesa") return "difesa";
-  if (s.tipo === "parlare" || s.quadro?.unColpoSolo) return "una volta sola";
-  if (s.ripiego) return "ripiego";
-  if (s.tipo === "riprova") return "ti costa un'ora";
-  if (s.tipo === "ripensa") return "ci ripensi";
-  if (s.tipo === "deduci") return "ragioni";
+function etichettaTipo(s: ChoiceView): string {
+  if (s.kind === "window") return "finestra";
+  if (s.kind === "defend") return "difesa";
+  if (s.kind === "talk" || s.frame?.oneShot) return "una volta sola";
+  if (s.fallback) return "ripiego";
+  if (s.kind === "retry") return "ti costa un'ora";
+  if (s.kind === "rethink") return "ci ripensi";
+  if (s.kind === "deduce") return "ragioni";
   return "";
 }
 
-function disegnaScelte(v: Vista): void {
+function disegnaScelte(v: View): void {
   let i = 0;
-  const conf = v.confronto
-    ? `<div class="confronto" data-finestra="${v.confronto.finestra}" data-difesa="${v.confronto.inDifesa}">
-        <div class="conf-testa"><span class="conf-nome">${esc(v.confronto.avversario)}</span><span class="conf-natura">${esc(v.confronto.natura)}</span></div>
-        <div class="copertura">${GRADI.map((gr, k) => `<span data-g="${k}" class="${gr === v.confronto!.copertura ? "attuale" : ""}">${gr}</span>`).join("")}</div>
-        ${v.confronto.inDifesa ? '<p class="allarme">Ti attacca. Difenditi.</p>' : v.confronto.finestra ? '<p class="allarme finestra">La finestra è aperta: decidi tu come finisce.</p>' : ""}
+  const conf = v.confrontation
+    ? `<div class="confronto" data-finestra="${v.confrontation.window}" data-difesa="${v.confrontation.defending}">
+        <div class="conf-testa"><span class="conf-nome">${esc(v.confrontation.opponent)}</span><span class="conf-natura">${esc(v.confrontation.nature)}</span></div>
+        <div class="copertura">${GRADI.map((gr, k) => `<span data-g="${k}" class="${gr === v.confrontation!.cover ? "attuale" : ""}">${gr}</span>`).join("")}</div>
+        ${v.confrontation.defending ? '<p class="allarme">Ti attacca. Difenditi.</p>' : v.confrontation.window ? '<p class="allarme finestra">La finestra è aperta: decidi tu come finisce.</p>' : ""}
       </div>`
     : "";
-  const sospeso = v.sospeso ? `<p class="sospeso" data-t="${v.sospeso.tipo}">${esc(v.sospeso.testo)}</p>` : "";
+  const sospeso = v.pending ? `<p class="sospeso" data-t="${v.pending.kind}">${esc(v.pending.text)}</p>` : "";
   // Prima le scelte che puoi fare, poi, raccolte in fondo, quelle chiuse con ciò che manca.
-  const aperte = v.scelte.filter(sceglibile);
-  const chiuse = v.scelte.filter((s) => !sceglibile(s));
+  const aperte = v.choices.filter(sceglibile);
+  const chiuse = v.choices.filter((s) => !sceglibile(s));
   numerate = aperte.map((s) => s.id);
   const chiuseHtml = chiuse
-    .map((s) => `<li><div class="risposta chiusa" data-da="${s.chiusaDa ?? ""}"><span class="num">·</span><span class="t">${esc(s.testo)}<small>${s.chiusaDa === "convinzione" ? "" : "Richiede: "}${esc(s.richiede ?? "non disponibile")}</small></span></div></li>`)
+    .map((s) => `<li><div class="risposta chiusa" data-da="${s.closedBy ?? ""}"><span class="num">·</span><span class="t">${esc(s.text)}<small>${s.closedBy === "belief" ? "" : "Richiede: "}${esc(s.requiresText ?? "non disponibile")}</small></span></div></li>`)
     .join("");
   const voci = aperte
     .map((s) => {
       // Una prova che da solo non puoi tentare, ma con un compagno sì, resta cliccabile (§33).
-      const conAltri = !s.disponibile && s.varianti?.some((x) => x.disponibile);
+      const conAltri = !s.available && s.variants?.some((x) => x.available);
       i++;
-      const q = s.quadro;
+      const q = s.frame;
       const tag = etichetta(s);
-      return `<li><button type="button" class="risposta${q ? " prova" : ""}${s.tipo === "quasi" ? " quasi" : ""}${s.snodo ? " snodo" : ""}" data-scelta="${esc(s.id)}" aria-keyshortcuts="${i}">
+      return `<li><button type="button" class="risposta${q ? " prova" : ""}${s.kind === "almost" ? " quasi" : ""}${s.noReturn ? " snodo" : ""}" data-scelta="${esc(s.id)}" aria-keyshortcuts="${i}">
         <span class="num">${i}</span>
-        <span class="t">${esc(s.testo)}${tag ? `<em class="tag">${tag}</em>` : ""}${s.costa ? `<small>Costa: ${esc(s.costa)}</small>` : ""}${conAltri ? `<small>Da solo no: ${esc(s.richiede ?? "")}. Con un compagno sì.</small>` : s.varianti?.some((x) => x.disponibile) ? "<small>Puoi farti aiutare, o lasciarla fare a chi è con te.</small>" : ""}</span>
-        ${q ? `<span class="pill" data-g="${q.grado}">${GRADI[q.grado]}<b>${q.riesci.nonSiTira ? "sicuro" : `${q.riesci.probabilita}%`}</b></span>` : ""}
+        <span class="t">${esc(s.text)}${tag ? `<em class="tag">${tag}</em>` : ""}${s.cost ? `<small>Costa: ${esc(s.cost)}</small>` : ""}${conAltri ? `<small>Da solo no: ${esc(s.requiresText ?? "")}. Con un compagno sì.</small>` : s.variants?.some((x) => x.available) ? "<small>Puoi farti aiutare, o lasciarla fare a chi è con te.</small>" : ""}</span>
+        ${q ? `<span class="pill" data-g="${q.grade}">${GRADI[q.grade]}<b>${q.odds.noRoll ? "sicuro" : `${q.odds.chance}%`}</b></span>` : ""}
       </button></li>`;
     })
     .join("");
-  const titolo = v.sospeso || v.confronto ? "" : '<p class="dock-titolo">Che cosa fai?</p>';
-  $("#dock").innerHTML = v.finale
+  const titolo = v.pending || v.confrontation ? "" : '<p class="dock-titolo">Che cosa fai?</p>';
+  $("#dock").innerHTML = v.ending
     ? ""
     : `${conf}${sospeso}${titolo}<ol class="risposte">${voci}</ol>${chiuseHtml ? `<details class="chiuse"${chiuse.length <= 3 ? " open" : ""}><summary>Per ora non puoi (${chiuse.length})</summary><ul class="risposte">${chiuseHtml}</ul></details>` : ""}`;
 }
@@ -295,8 +317,8 @@ function disegnaScelte(v: Vista): void {
 /** Le scelte che i tasti numerati raggiungono, nell'ordine in cui sono mostrate. */
 let numerate: string[] = [];
 
-function sceglibile(s: VistaScelta): boolean {
-  return s.disponibile || !!s.varianti?.some((x) => x.disponibile);
+function sceglibile(s: ChoiceView): boolean {
+  return s.available || !!s.variants?.some((x) => x.available);
 }
 
 // ---------------------------------------------------------------------------
@@ -334,7 +356,7 @@ function scegliLinguetta(id: Linguetta): void {
   } catch {
     /* si ricorda solo finché la pagina è aperta */
   }
-  disegnaScheda(vista(g, partita));
+  disegnaScheda(view(g, partita));
 }
 
 function pip(n: number, pieni: number, cls = ""): string {
@@ -343,11 +365,11 @@ function pip(n: number, pieni: number, cls = ""): string {
 
 const STATO_NOTIZIA: Record<string, string> = { sentita: "sentita dire", verificata: "verificata", smentita: "smentita" };
 
-function disegnaScheda(v: Vista): void {
-  const m = v.memoria;
+function disegnaScheda(v: View): void {
+  const m = v.memory;
   // A che ora della giornata siamo, contando i momenti nell'ordine dell'ambientazione: quelli prima di adesso, più le ore di questo.
-  const iMomento = amb.periods.findIndex((x) => x.id === m.momento);
-  const nelGiorno = amb.periods.slice(0, iMomento).reduce((s, x) => s + x.hours, 0) + m.oraNelMomento;
+  const iMomento = amb.periods.findIndex((x) => x.id === m.period);
+  const nelGiorno = amb.periods.slice(0, iMomento).reduce((s, x) => s + x.hours, 0) + m.hourInPeriod;
   let k = 0;
   const tempo = amb.periods
     .map((m) => `<div class="giornata-m" data-m="${m.id}" style="grid-template-columns: repeat(${m.hours}, 1fr)">${Array.from({ length: m.hours }, () => { const c = k < nelGiorno ? "fatto" : k === nelGiorno ? "ora" : ""; k++; return `<span class="${c}"></span>`; }).join("")}<em>${esc(m.name.split(",")[0].replace(/^(l'|il |la )/, ""))}</em></div>`)
@@ -355,60 +377,60 @@ function disegnaScheda(v: Vista): void {
   // La prima scadenza è quella che chiude la storia; le altre annunciano che cosa sta per cambiare (§11.4).
   const scadenza = storia.deadlines
     .map((sc, i) => {
-      const pieno = m.scadenze[sc.id].fatte;
+      const pieno = m.deadlines[sc.id].filled;
       if (i > 0 && pieno >= sc.boxes) return "";
       return `<div class="scadenza${i === 0 && pieno >= sc.boxes - 2 ? " urgente" : ""}${i > 0 ? " annuncio" : ""}"><div class="sez"><span>${esc(sc.name)}</span><span>${pieno} / ${sc.boxes}</span></div><span class="pips nave" style="grid-template-columns: repeat(${sc.boxes}, 1fr)">${Array.from({ length: sc.boxes }, (_, k) => `<i class="${k < pieno ? "on" : ""}"></i>`).join("")}</span></div>`;
     })
     .join("");
   const mondo = [
-    v.stato.qui.length ? `<li class="qui-ora"><span>Qui</span><b>${esc(v.stato.qui.join(", ").toLowerCase())}</b></li>` : "",
+    v.status.here.length ? `<li class="qui-ora"><span>Qui</span><b>${esc(v.status.here.join(", ").toLowerCase())}</b></li>` : "",
     // Chi c'è, per la sua routine (§11.6): il nome breve, «Bressan» e non «Bressan, l'archivista».
-    v.stato.presenti.length ? `<li class="qui-ora"><span>Chi c'è</span><b>${esc(v.stato.presenti.map((x) => x.nome.split(",")[0]).join(", "))}</b></li>` : "",
-    ...v.stato.mondo.map((m) => `<li class="mondo"><span>${esc(m)}</span></li>`),
+    v.status.present.length ? `<li class="qui-ora"><span>Chi c'è</span><b>${esc(v.status.present.map((x) => x.name.split(",")[0]).join(", "))}</b></li>` : "",
+    ...v.status.world.map((m) => `<li class="mondo"><span>${esc(m)}</span></li>`),
   ].join("");
   const logorio = amb.strains
     .map((l) => {
-      const st = m.logorio[l.id];
+      const st = m.strains[l.id];
       return `<div class="metro" data-s="${st}"><span class="nome">${esc(l.name)}</span><span class="stato">${esc(l.stages[st - 1])}</span>${pip(3, st, "stadio")}</div>`;
     })
     .join("");
-  const umori = v.stato.statiAnimo.map((s) => `<li class="umore"><span>${esc(s)}</span></li>`).join("");
-  const ferite = m.ferite.length
-    ? m.ferite.map((f) => `<li class="ferita" data-g="${NOMI_GRAVITA[f.gravita]}"><span>${esc(f.nome)}</span><b>${NOMI_GRAVITA[f.gravita]}</b></li>`).join("")
+  const umori = v.status.moods.map((s) => `<li class="umore"><span>${esc(s)}</span></li>`).join("");
+  const ferite = m.wounds.length
+    ? m.wounds.map((f) => `<li class="ferita" data-g="${SEVERITY_NAMES[f.severity]}"><span>${esc(f.name)}</span><b>${SEVERITY_NAMES[f.severity]}</b></li>`).join("")
     : '<li class="vuoto">Nessuna ferita</li>';
-  const prot = Object.entries(m.protezioni).map(([id, s]) => `<li><span>${esc(amb.protections.find((x) => x.id === id)?.name ?? id)}</span><b>${["intatta", "rovinata", "rotta"][s]}</b></li>`).join("");
-  const qui = m.luogo;
+  const prot = Object.entries(m.protections).map(([id, s]) => `<li><span>${esc(amb.protections.find((x) => x.id === id)?.name ?? id)}</span><b>${["intatta", "rovinata", "rotta"][s]}</b></li>`).join("");
+  const qui = m.place;
   const traccia = amb.places
-    .map((l) => `<li class="${l.id === qui ? "qui" : ""}"><span>${esc(l.name.replace(/^(La |L'|I |Il )/, ""))}</span>${pip(3, m.traccia[l.zone] ?? 0, "occhi")}</li>`)
+    .map((l) => `<li class="${l.id === qui ? "qui" : ""}"><span>${esc(l.name.replace(/^(La |L'|I |Il )/, ""))}</span>${pip(3, m.trace[l.zone] ?? 0, "occhi")}</li>`)
     .join("");
   const capacita = amb.skills
     .map((c) => {
-      const liv = m.livelli[c.id] ?? 0;
+      const liv = m.levels[c.id] ?? 0;
       return `<li><span>${esc(c.name)}</span><span class="liv">${["Inesperto", "Pratico", "Esperto", "Maestro"][liv]}</span>${pip(3, liv, "liv")}</li>`;
     })
     .join("");
-  const tratti = v.stato.tratti.map((t) => `<li><b class="nome-t">${esc(t.nome)}</b><small>${esc(t.effetti)}${t.origine ? ` · ${esc(t.origine)}` : ""}</small></li>`).join("");
-  const convinzioni = v.stato.convinzioni.length
-    ? v.stato.convinzioni.map((c) => `<li class="${c.inDubbio ? "dubbio" : ""}">«${esc(c.testo)}»${c.inDubbio ? "<small>in dubbio</small>" : ""}</li>`).join("")
+  const tratti = v.status.traits.map((t) => `<li><b class="nome-t">${esc(t.name)}</b><small>${esc(t.effectsText)}${t.origin ? ` · ${esc(t.origin)}` : ""}</small></li>`).join("");
+  const convinzioni = v.status.beliefs.length
+    ? v.status.beliefs.map((c) => `<li class="${c.inDoubt ? "dubbio" : ""}">«${esc(c.text)}»${c.inDoubt ? "<small>in dubbio</small>" : ""}</li>`).join("")
     : '<li class="vuoto">Nessuna</li>';
-  const persone = v.stato.persone.length ? v.stato.persone.map((p) => `<li><b class="nome-t">${esc(p.nome)}</b><small>${esc(p.parole)}</small></li>`).join("") : '<li class="vuoto">Non conosci ancora nessuno.</li>';
-  const taccuino = v.stato.notizie.length
-    ? v.stato.notizie.map((n) => `<li data-s="${n.stato}">${esc(n.testo)}<small>${STATO_NOTIZIA[n.stato]}${n.contrasto.length ? " · non può essere vera insieme a un'altra" : ""}</small></li>`).join("")
+  const persone = v.status.people.length ? v.status.people.map((p) => `<li><b class="nome-t">${esc(p.name)}</b><small>${esc(p.words)}</small></li>`).join("") : '<li class="vuoto">Non conosci ancora nessuno.</li>';
+  const taccuino = v.status.clues.length
+    ? v.status.clues.map((n) => `<li data-s="${n.status}">${esc(n.text)}<small>${STATO_NOTIZIA[n.status]}${n.conflictsWith.length ? " · non può essere vera insieme a un'altra" : ""}</small></li>`).join("")
     : '<li class="vuoto">Non sai ancora niente di preciso.</li>';
   // Lasciare una cosa si può quando non c'è altro da decidere (§7.3): fuori dai confronti e dalle scelte sospese.
-  const puoiLasciare = !v.sospeso && !v.confronto && !v.finale;
+  const puoiLasciare = !v.pending && !v.confrontation && !v.ending;
   const POSTI = ["", "un posto", "due posti", "tre posti"];
-  const cose = v.stato.cose
-    .map((o) => `<li><span>${esc(o.nome)}${o.quante > 1 ? ` ×${o.quante}` : ""}</span><span class="cosa-dx">${o.stato ? `<b>${esc(o.stato)}</b>` : ""}${o.posti ? `<b>${POSTI[o.posti] ?? `${o.posti} posti`}</b>` : ""}${puoiLasciare && o.posti ? `<button type="button" class="lascia" data-lascia="${esc(o.id)}" aria-label="Lascia qui: ${esc(o.nome)}">lascia</button>` : ""}</span></li>`)
+  const cose = v.status.items
+    .map((o) => `<li><span>${esc(o.name)}${o.count > 1 ? ` ×${o.count}` : ""}</span><span class="cosa-dx">${o.state ? `<b>${esc(o.state)}</b>` : ""}${o.slots ? `<b>${POSTI[o.slots] ?? `${o.slots} posti`}</b>` : ""}${puoiLasciare && o.slots ? `<button type="button" class="lascia" data-lascia="${esc(o.id)}" aria-label="Lascia qui: ${esc(o.name)}">lascia</button>` : ""}</span></li>`)
     .join("") || '<li class="vuoto">Niente</li>';
-  const posti = v.stato.posti ? `<span>${v.stato.posti.occupati} / ${v.stato.posti.capienza} posti</span>` : "";
-  const compagni = v.stato.compagni.length
-    ? `<section><div class="sez"><span>Con te</span></div><ul class="lista-scheda">${v.stato.compagni.map((c) => `<li><b class="nome-t">${esc(c.nome)}</b><small>${esc(c.capacita.join(" · "))} · ${esc(c.tratti.join(", "))}${c.ferite.length ? ` · ferite: ${esc(c.ferite.join(", "))}` : ""}${c.cose.length ? ` · porta per te: ${esc(c.cose.join(", ").toLowerCase())}` : ""}</small></li>`).join("")}</ul></section>`
+  const posti = v.status.slots ? `<span>${v.status.slots.used} / ${v.status.slots.capacity} posti</span>` : "";
+  const compagni = v.status.companions.length
+    ? `<section><div class="sez"><span>Con te</span></div><ul class="lista-scheda">${v.status.companions.map((c) => `<li><b class="nome-t">${esc(c.name)}</b><small>${esc(c.skills.join(" · "))} · ${esc(c.traits.join(", "))}${c.wounds.length ? ` · ferite: ${esc(c.wounds.join(", "))}` : ""}${c.items.length ? ` · porta per te: ${esc(c.items.join(", ").toLowerCase())}` : ""}</small></li>`).join("")}</ul></section>`
     : "";
 
   // Ciò che cambia a ogni scelta sta sempre sotto gli occhi; ciò che si consulta sta nelle linguette.
   const adesso = `
-    <section class="carta-ora"><div class="sez"><span>La giornata</span><span>ora ${m.ora}</span></div><div class="giornata">${tempo}</div></section>
+    <section class="carta-ora"><div class="sez"><span>La giornata</span><span>ora ${m.hours}</span></div><div class="giornata">${tempo}</div></section>
     <section class="carta-ora">${scadenza}${mondo ? `<ul class="righe-scheda mondo-lista">${mondo}</ul>` : ""}</section>
     <section class="carta-ora"><div class="sez"><span>Come stai</span></div>${logorio}<ul class="righe-scheda">${umori}${ferite}${prot}</ul></section>
     <section class="carta-ora"><div class="sez"><span>Traccia</span><span>chi ti ha notato</span></div><ul class="righe-scheda">${traccia}</ul></section>`;
@@ -416,19 +438,19 @@ function disegnaScheda(v: Vista): void {
     adesso,
     tu: `<section><div class="sez"><span>Tratti</span></div><ul class="lista-scheda">${tratti}</ul></section>
       <section><div class="sez"><span>Capacità</span></div><ul class="righe-scheda capacita">${capacita}</ul></section>`,
-    cose: `<section><div class="sez"><span>Cose</span>${posti}</div><ul class="righe-scheda cose-lista">${cose}</ul>${puoiLasciare && v.stato.cose.some((o) => o.posti) ? '<p class="nota-scheda">Ciò che lasci resta qui, e lo ritrovi se torni.</p>' : ""}</section>${compagni}`,
-    taccuino: `<section><div class="sez"><span>Taccuino</span><span>${v.stato.notizie.length} notizie</span></div><ul class="taccuino">${taccuino}</ul>${v.stato.parole.length ? `<p class="parole">${v.stato.parole.map((p) => `<span>${esc(p)}</span>`).join("")}</p>` : ""}</section>
+    cose: `<section><div class="sez"><span>Cose</span>${posti}</div><ul class="righe-scheda cose-lista">${cose}</ul>${puoiLasciare && v.status.items.some((o) => o.slots) ? '<p class="nota-scheda">Ciò che lasci resta qui, e lo ritrovi se torni.</p>' : ""}</section>${compagni}`,
+    taccuino: `<section><div class="sez"><span>Taccuino</span><span>${v.status.clues.length} notizie</span></div><ul class="taccuino">${taccuino}</ul>${v.status.keywords.length ? `<p class="parole">${v.status.keywords.map((p) => `<span>${esc(p)}</span>`).join("")}</p>` : ""}</section>
       <section><div class="sez"><span>Convinzioni</span></div><ul class="taccuino convinzioni">${convinzioni}</ul></section>`,
-    persone: `${compagni}<section><div class="sez"><span>Persone</span></div><ul class="lista-scheda">${persone}</ul></section>${v.stato.bugie.length ? `<section><div class="sez"><span>Bugie</span></div><ul class="lista-scheda">${v.stato.bugie.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></section>` : ""}`,
+    persone: `${compagni}<section><div class="sez"><span>Persone</span></div><ul class="lista-scheda">${persone}</ul></section>${v.status.lies.length ? `<section><div class="sez"><span>Bugie</span></div><ul class="lista-scheda">${v.status.lies.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></section>` : ""}`,
   };
   $("#ora-corpo").innerHTML = adesso;
 
   const largo = schermoLargo();
   if (largo && linguetta === "adesso") linguetta = "tu";
   const conta: Partial<Record<Linguetta, string>> = {
-    cose: v.stato.posti ? `${v.stato.posti.occupati}/${v.stato.posti.capienza}` : String(v.stato.cose.length),
-    taccuino: String(v.stato.notizie.length),
-    persone: String(v.stato.persone.length),
+    cose: v.status.slots ? `${v.status.slots.used}/${v.status.slots.capacity}` : String(v.status.items.length),
+    taccuino: String(v.status.clues.length),
+    persone: String(v.status.people.length),
   };
   $("#linguette").innerHTML = LINGUETTE.filter((l) => !(largo && l.id === "adesso"))
     .map((l) => `<button type="button" role="tab" class="linguetta${l.id === linguetta ? " attiva" : ""}${nuove.has(l.id) ? " nuova" : ""}" data-linguetta="${l.id}" aria-selected="${l.id === linguetta}">${l.nome}${conta[l.id] ? `<b>${conta[l.id]}</b>` : ""}</button>`)
@@ -437,8 +459,8 @@ function disegnaScheda(v: Vista): void {
 
   // La striscia sotto il panorama, per chi non ha la colonna di sinistra: la nave e come stai, in una riga.
   const nave = storia.deadlines[0];
-  const fatica = amb.strains.map((l) => ({ l, s: m.logorio[l.id] })).filter((x) => x.s > 1);
-  $("#striscia").innerHTML = `<span class="st-nave${m.scadenze[nave.id].fatte >= nave.boxes - 2 ? " urgente" : ""}">${esc(nave.name)} <b>${m.scadenze[nave.id].fatte}/${nave.boxes}</b></span>${v.stato.mondo.map((m) => `<span class="st-mondo">${esc(m.split(",")[0])}</span>`).join("")}${fatica.map((x) => `<span class="st-male">${esc(x.l.name)}: ${esc(x.l.stages[x.s - 1])}</span>`).join("")}${m.ferite.length ? `<span class="st-male">${m.ferite.length === 1 ? "ferito" : `${m.ferite.length} ferite`}</span>` : ""}`;
+  const fatica = amb.strains.map((l) => ({ l, s: m.strains[l.id] })).filter((x) => x.s > 1);
+  $("#striscia").innerHTML = `<span class="st-nave${m.deadlines[nave.id].filled >= nave.boxes - 2 ? " urgente" : ""}">${esc(nave.name)} <b>${m.deadlines[nave.id].filled}/${nave.boxes}</b></span>${v.status.world.map((m) => `<span class="st-mondo">${esc(m.split(",")[0])}</span>`).join("")}${fatica.map((x) => `<span class="st-male">${esc(x.l.name)}: ${esc(x.l.stages[x.s - 1])}</span>`).join("")}${m.wounds.length ? `<span class="st-male">${m.wounds.length === 1 ? "ferito" : `${m.wounds.length} ferite`}</span>` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -457,53 +479,53 @@ function dado(id: string): string {
 
 const segno = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 
-function sezioneRiesci(q: Quadro): string {
-  const r = q.riesci;
-  const righe = r.righe
+function sezioneRiesci(q: Frame): string {
+  const r = q.odds;
+  const righe = r.lines
     .map((x) => {
-      const v = x.mostra;
-      const parte = x.parte && x.tipo !== "soglia" && x.tipo !== "livello" ? `<em class="parte">${PARTE[x.parte] ?? x.parte}</em>` : "";
-      return `<li class="${x.conta ? "" : "spenta"}"><span class="v">${v}</span><span class="c">${esc(x.testo)}${parte}${x.nota ? `<small>${esc(x.nota)}</small>` : ""}</span></li>`;
+      const v = x.shown;
+      const parte = x.source && x.kind !== "threshold" && x.kind !== "level" ? `<em class="parte">${PARTE[x.source] ?? x.source}</em>` : "";
+      return `<li class="${x.counts ? "" : "spenta"}"><span class="v">${v}</span><span class="c">${esc(x.text)}${parte}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></li>`;
     })
     .join("");
-  const f = r.fasce;
-  const barra = r.nonSiTira
+  const f = r.bands;
+  const barra = r.noRoll
     ? '<p class="carta-nota">Sotto Facile: non si tira, riesci.</p>'
-    : `<div class="fasce" role="img" aria-label="In pieno ${f.pieno}, riesci ${f.riesci}, quasi ${f.quasi}, non riesci ${f.non}, su 100">
-        ${(["pieno", "riesci", "quasi", "non"] as Fascia[]).map((k) => `<span data-f="${k}" style="flex-grow:${Math.max(f[k], 0.001)}"><b>${f[k]}</b><i>${FASCE[k]}</i></span>`).join("")}
+    : `<div class="fasce" role="img" aria-label="In pieno ${f.full}, riesci ${f.success}, quasi ${f.almost}, non riesci ${f.failure}, su 100">
+        ${(["full", "success", "almost", "failure"] as Band[]).map((k) => `<span data-f="${k}" style="flex-grow:${Math.max(f[k], 0.001)}"><b>${f[k]}</b><i>${FASCE[k]}</i></span>`).join("")}
       </div>
-      <p class="carta-dadi">I dadi devono fare ${r.dadi}</p>`;
+      <p class="carta-dadi">I dadi devono fare ${r.diceNeeded}</p>`;
   return `<section class="sez-carta"><h4>Ci riesci?</h4><ol class="carta-righe">${righe}</ol>${barra}</section>`;
 }
 
-function sezioneCosta(q: Quadro): string {
-  const c = q.costo;
-  const righe = c.righe
+function sezioneCosta(q: Frame): string {
+  const c = q.cost;
+  const righe = c.lines
     .map((x) => {
-      const v = x.tipo === "partenza" ? String(x.valore) : segno(x.valore);
-      return `<li class="${x.conta ? "" : "spenta"}"><span class="v">${v}</span><span class="c">${esc(x.testo)}${x.nota ? `<small>${esc(x.nota)}</small>` : ""}</span></li>`;
+      const v = x.kind === "base" ? String(x.value) : segno(x.value);
+      return `<li class="${x.counts ? "" : "spenta"}"><span class="v">${v}</span><span class="c">${esc(x.text)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></li>`;
     })
     .join("");
   return `<section class="sez-carta"><h4>Quanto ti costa?</h4><ol class="carta-righe">${righe}</ol>
-    <div class="carta-totale"><span class="v">${segno(c.somma).replace("+", "")}</span><span class="grado" data-g="${q.grado}">${GRADI[q.grado]}</span></div>
-    ${c.nota ? `<p class="carta-nota">${esc(c.nota)}</p>` : ""}</section>`;
+    <div class="carta-totale"><span class="v">${segno(c.total).replace("+", "")}</span><span class="grado" data-g="${q.grade}">${GRADI[q.grade]}</span></div>
+    ${c.note ? `<p class="carta-nota">${esc(c.note)}</p>` : ""}</section>`;
 }
 
-function sezioneDopo(q: Quadro): string {
-  const d = q.dopo;
+function sezioneDopo(q: Frame): string {
+  const d = q.outcomes;
   return `<section class="sez-carta"><h4>Che cosa cambia?</h4><ul class="carta-dopo">
-      <li><b>Riesci</b> ${esc(d.riesci)}${q.riesci.fasce.pieno ? `; in pieno, ${esc(d.pieno)}` : ""}</li>
-      <li><b>Quasi</b> scegli tu: ${esc(d.quasi.join(" · "))}</li>
-      <li><b>Non riesci</b> ${esc(d.nonRiesci)}</li>
-      ${d.persone.map((x) => `<li><b>Persone</b> ${esc(x)}</li>`).join("")}
+      <li><b>Riesci</b> ${esc(d.success)}${q.odds.bands.full ? `; in pieno, ${esc(d.full)}` : ""}</li>
+      <li><b>Quasi</b> scegli tu: ${esc(d.almost.join(" · "))}</li>
+      <li><b>Non riesci</b> ${esc(d.failure)}</li>
+      ${d.people.map((x) => `<li><b>Persone</b> ${esc(x)}</li>`).join("")}
     </ul>
-    ${d.posta ? `<p class="carta-posta">${esc(d.posta)}</p>` : ""}
-    ${q.unColpoSolo ? '<p class="carta-nota">Una volta sola: non si ritenta.</p>' : ""}
-    ${q.ritento ? '<p class="carta-nota">Ritentare ti costa un\'ora.</p>' : ""}</section>`;
+    ${d.stake ? `<p class="carta-posta">${esc(d.stake)}</p>` : ""}
+    ${q.oneShot ? '<p class="carta-nota">Una volta sola: non si ritenta.</p>' : ""}
+    ${q.isRetry ? '<p class="carta-nota">Ritentare ti costa un\'ora.</p>' : ""}</section>`;
 }
 
-function apriFoglio(s: VistaScelta): void {
-  const q = s.quadro!;
+function apriFoglio(s: ChoiceView): void {
+  const q = s.frame!;
   aperta = s;
   fase = "quadro";
   $("#foglio-carta").innerHTML = `
@@ -511,23 +533,23 @@ function apriFoglio(s: VistaScelta): void {
       <span>Capitaneria del porto</span>
       <span>Quadro n. ${String(quadri + 1).padStart(4, "0")}</span>
     </header>
-    <p class="carta-quando">${esc(vista(g, partita).scena.momento.split(",")[0])} · ora ${memoria(partita).ora} · ${esc(q.capacita)}, ${esc(q.ambito)}</p>
-    <h3 class="carta-azione">${esc(s.testo)}</h3>
-    <section class="sez-carta"><h4>Puoi farlo?</h4><p class="carta-puoi">${q.puoi.aperta ? "Sì" : "No"}${q.puoi.righe.length ? ` · ${esc(q.puoi.righe.join(" · "))}` : ""}</p></section>
+    <p class="carta-quando">${esc(view(g, partita).scene.period.split(",")[0])} · ora ${memoria(partita).hours} · ${esc(q.skill)}, ${esc(q.domain)}</p>
+    <h3 class="carta-azione">${esc(s.text)}</h3>
+    <section class="sez-carta"><h4>Puoi farlo?</h4><p class="carta-puoi">${q.can.open ? "Sì" : "No"}${q.can.lines.length ? ` · ${esc(q.can.lines.join(" · "))}` : ""}</p></section>
     ${sezioneRiesci(q)}
     ${sezioneCosta(q)}
     ${sezioneDopo(q)}
     <div class="timbri" id="timbri" hidden></div>`;
-  const modi = base ? [base, ...(base.varianti ?? [])] : [s];
+  const modi = base ? [base, ...(base.variants ?? [])] : [s];
   $("#chi").innerHTML = modi.length > 1
-    ? modi.map((m) => `<button type="button" class="chi-b${m.id === s.id ? " attivo" : ""}" data-chi="${esc(m.id)}" ${m.disponibile ? "" : "disabled"}>${m.id === base!.id ? "Da solo" : m.id.includes("@aiuto:") ? `Con ${esc(nomeDi(m.id))}` : `${esc(nomeDi(m.id))} al posto tuo`}</button>`).join("")
+    ? modi.map((m) => `<button type="button" class="chi-b${m.id === s.id ? " attivo" : ""}" data-chi="${esc(m.id)}" ${m.available ? "" : "disabled"}>${m.id === base!.id ? "Da solo" : m.id.includes("@aiuto:") ? `Con ${esc(nomeDi(m.id))}` : `${esc(nomeDi(m.id))} al posto tuo`}</button>`).join("")
     : "";
   $("#chi").hidden = modi.length <= 1;
   $("#vassoio").innerHTML = dado("d1") + dado("d2");
   $("#vassoio").hidden = true;
   $("#conto").textContent = "";
   $("#tira").hidden = false;
-  $("#tira").textContent = q.riesci.nonSiTira ? "Procedi" : "Tira i dadi";
+  $("#tira").textContent = q.odds.noRoll ? "Procedi" : "Tira i dadi";
   $("#altra").hidden = false;
   $("#foglio").hidden = false;
   $("#foglio").scrollTop = 0;
@@ -547,27 +569,27 @@ function chiudiFoglio(): void {
 }
 
 /** Registra quanto è rimasto aperto il quadro (§54.3): che si tiri o che si scelga un'altra via. */
-function misuraLettura(s: VistaScelta, tirato: boolean): void {
-  if (apertoAlle === null || !s.quadro) return;
+function misuraLettura(s: ChoiceView, tirato: boolean): void {
+  if (apertoAlle === null || !s.frame) return;
   const secondi = Math.round((performance.now() - apertoAlle) / 100) / 10;
   apertoAlle = null;
-  misure.quadri.push({ n: misure.quadri.length + 1, scena: memoria(partita).scena, azione: s.testo, grado: s.quadro.grado, probabilita: s.quadro.riesci.nonSiTira ? 100 : s.quadro.riesci.probabilita, secondi, tirato });
+  misure.quadri.push({ n: misure.quadri.length + 1, scena: memoria(partita).scene, azione: s.text, grado: s.frame.grade, probabilita: s.frame.odds.noRoll ? 100 : s.frame.odds.chance, secondi, tirato });
 }
 
 /** Registra una scelta nel Quasi, con la situazione in cui la si fa (§54.3, domanda 3). */
-function misuraQuasi(s: VistaScelta): void {
-  const v = vista(g, partita);
-  const q = v.sospeso?.prova;
-  if (!q || s.tipo !== "quasi") return;
+function misuraQuasi(s: ChoiceView): void {
+  const v = view(g, partita);
+  const q = v.pending?.check;
+  if (!q || s.kind !== "almost") return;
   const sc = storia.deadlines[0];
   misure.quasi.push({
-    scena: q.scena,
-    azione: q.azione,
-    grado: q.grado,
-    ora: v.memoria.ora,
-    nave: `${v.memoria.scadenze[sc.id].fatte} su ${sc.boxes}`,
-    tracciaQui: v.stato.tracciaQui,
-    scelto: { "quasi:tutto": "tutto", "quasi:meta": "la metà", "quasi:lascia": "lascio perdere", "quasi:ferita": "di striscio", "quasi:perdi": "perdo terreno" }[s.id] ?? s.id,
+    scena: q.scene,
+    azione: q.action,
+    grado: q.grade,
+    ora: v.memory.hours,
+    nave: `${v.memory.deadlines[sc.id].filled} su ${sc.boxes}`,
+    tracciaQui: v.status.traceHere,
+    scelto: { "almost:all": "tutto", "almost:half": "la metà", "almost:giveUp": "lascio perdere", "almost:graze": "di striscio", "almost:loseGround": "perdo terreno" }[s.id] ?? s.id,
   });
 }
 
@@ -591,13 +613,13 @@ function tira(): void {
   const s = aperta;
   misuraLettura(s, true);
   const prima = partita;
-  const esito = agisci(g, partita, s.id);
-  rollio = { id: s.id, esito, prima, testo: s.testo };
+  const esito = act(g, partita, s.id);
+  rollio = { id: s.id, esito, prima, testo: s.text };
   quadri++;
   // La partita si registra subito: ricaricare la pagina non cambia i dadi.
-  partita = esito.partita;
+  partita = esito.game;
   salvaConRollio();
-  const tiro = esito.eventi.find((e) => e.tipo === "tiro" && e.dati && "dadi" in e.dati)?.dati as DatiTiro | undefined;
+  const tiro = esito.events.find((e) => e.kind === "roll" && e.data && "dice" in e.data)?.data as RollData | undefined;
   fase = "tiro";
   $("#tira").hidden = true;
   $("#altra").hidden = true;
@@ -606,39 +628,39 @@ function tira(): void {
   if (tiro) {
     vassoio.hidden = false;
     suono.dadi();
-    lancia($("#d1"), tiro.dadi[0]);
-    lancia($("#d2"), tiro.dadi[1]);
+    lancia($("#d1"), tiro.dice[0]);
+    lancia($("#d2"), tiro.dice[1]);
   }
-  setTimeout(() => timbra(tiro, esito.eventi), moto() && tiro ? 1250 : 50);
+  setTimeout(() => timbra(tiro, esito.events), moto() && tiro ? 1250 : 50);
 }
 
 function salvaConRollio(): void {
   // Il diario si completa quando si chiude il foglio; se la pagina si ricarica prima, lo completa adesso.
   const d = diario;
   diario = [...diario];
-  if (rollio) registra(rollio.testo, rollio.esito.eventi, rollio.prima, true);
+  if (rollio) registra(rollio.testo, rollio.esito.events, rollio.prima, true);
   salva();
   diario = d;
 }
 
-function timbra(tiro: DatiTiro | undefined, ev: Evento[]): void {
+function timbra(tiro: RollData | undefined, ev: Event[]): void {
   fase = "timbro";
-  const esitoEv = ev.find((e) => e.tipo === "esito" && e.dati && "fascia" in e.dati)?.dati as DatiEsito | undefined;
-  const fascia: Fascia = tiro?.fascia ?? esitoEv?.fascia ?? "riesci";
-  const grado = tiro?.grado ?? esitoEv?.grado ?? 0;
+  const esitoEv = ev.find((e) => e.kind === "outcome" && e.data && "band" in e.data)?.data as OutcomeData | undefined;
+  const fascia: Band = tiro?.band ?? esitoEv?.band ?? "success";
+  const grado = tiro?.grade ?? esitoEv?.grade ?? 0;
   const t = $("#timbri");
-  t.innerHTML = `<div class="timbro" data-f="${fascia}"><b>${FASCE[fascia]}</b><span>${fascia === "quasi" ? "scegli tu" : tiro ? `margine ${segno(tiro.margine)}` : "non si tira"}</span></div>
+  t.innerHTML = `<div class="timbro" data-f="${fascia}"><b>${FASCE[fascia]}</b><span>${fascia === "almost" ? "scegli tu" : tiro ? `margine ${segno(tiro.margin)}` : "non si tira"}</span></div>
     <div class="timbro grado-t" data-g="${grado}"><b>${GRADI[grado]}</b><span>il costo</span></div>`;
   t.hidden = false;
   if (tiro) {
     const b = tiro.bonus >= 0 ? `+ ${tiro.bonus}` : `− ${-tiro.bonus}`;
-    $("#conto").innerHTML = `${tiro.dadi[0]} + ${tiro.dadi[1]} ${b} = <b>${tiro.totale}</b> contro ${tiro.soglia}`;
+    $("#conto").innerHTML = `${tiro.dice[0]} + ${tiro.dice[1]} ${b} = <b>${tiro.total}</b> contro ${tiro.threshold}`;
   }
-  const bene = fascia === "pieno" || fascia === "riesci";
+  const bene = fascia === "full" || fascia === "success";
   suono.timbro(bene);
-  effetto(bene ? "luce" : fascia === "quasi" ? "scossa" : grado === 2 ? "scossa-forte" : "scossa");
+  effetto(bene ? "luce" : fascia === "almost" ? "scossa" : grado === 2 ? "scossa-forte" : "scossa");
   $("#tira").hidden = false;
-  $("#tira").textContent = fascia === "quasi" ? "Scegli come finisce" : "Continua";
+  $("#tira").textContent = fascia === "almost" ? "Scegli come finisce" : "Continua";
   $<HTMLButtonElement>("#tira").focus();
 }
 
@@ -647,8 +669,8 @@ function continua(): void {
   const r = rollio;
   rollio = null;
   chiudiFoglio();
-  registra(r.testo, r.esito.eventi, r.prima);
-  reazioni(r.esito.eventi, r.prima, partita);
+  registra(r.testo, r.esito.events, r.prima);
+  reazioni(r.esito.events, r.prima, partita);
   salva();
   disegnaTutto();
   controllaFinale();
@@ -658,21 +680,21 @@ function continua(): void {
 // Agire
 // ---------------------------------------------------------------------------
 
-function registra(scelta: string, ev: Evento[], prima: Partita, soloDati = false): void {
+function registra(scelta: string, ev: Event[], prima: Game, soloDati = false): void {
   const ultima = diario[diario.length - 1];
   diario[diario.length - 1] = { ...ultima, scelta, eventi: ev };
-  const nuovaVoce = voceDi(partita, memoria(partita).scena === memoria(prima).scena);
+  const nuovaVoce = voceDi(partita, memoria(partita).scene === memoria(prima).scene);
   diario.push(nuovaVoce);
   if (!soloDati) ultimi = ev;
 }
 
-function esegui(s: VistaScelta): void {
+function esegui(s: ChoiceView): void {
   const prima = partita;
   misuraQuasi(s);
-  const r = agisci(g, partita, s.id);
-  partita = r.partita;
-  registra(s.testo, r.eventi, prima);
-  reazioni(r.eventi, prima, partita);
+  const r = act(g, partita, s.id);
+  partita = r.game;
+  registra(s.text, r.events, prima);
+  reazioni(r.events, prima, partita);
   salva();
   disegnaTutto();
   controllaFinale();
@@ -680,12 +702,12 @@ function esegui(s: VistaScelta): void {
 
 function scegli(id: string): void {
   if (rollio) return;
-  const s = vista(g, partita).scelte.find((x) => x.id === id && (x.disponibile || x.varianti?.some((y) => y.disponibile)));
+  const s = view(g, partita).choices.find((x) => x.id === id && (x.available || x.variants?.some((y) => y.available)));
   if (!s) return;
-  if (s.quadro) {
+  if (s.frame) {
     base = s;
     apertoAlle = performance.now();
-    apriFoglio(s.disponibile ? s : s.varianti!.find((x) => x.disponibile)!);
+    apriFoglio(s.available ? s : s.variants!.find((x) => x.available)!);
   } else esegui(s);
 }
 
@@ -718,49 +740,49 @@ function avviso(tipo: string, titolo: string, testo: string): void {
   setTimeout(() => el.remove(), 5800);
 }
 
-function reazioni(ev: Evento[], prima: Partita, dopo: Partita): void {
+function reazioni(ev: Event[], prima: Game, dopo: Game): void {
   // Un segno sulle linguette in cui è cambiato qualcosa.
-  const dove: Partial<Record<Evento["tipo"], Linguetta>> = { notizia: "taccuino", convinzione: "taccuino", memoria: "taccuino", cosa: "cose", persona: "persone", tratto: "tu", crescita: "tu" };
-  if (!schermoLargo()) Object.assign(dove, { logorio: "adesso", ferita: "adesso", statoAnimo: "adesso", mondo: "adesso", scadenza: "adesso", traccia: "adesso" });
+  const dove: Partial<Record<Event["kind"], Linguetta>> = { clue: "taccuino", belief: "taccuino", memory: "taccuino", item: "cose", person: "persone", trait: "tu", growth: "tu" };
+  if (!schermoLargo()) Object.assign(dove, { strain: "adesso", wound: "adesso", mood: "adesso", world: "adesso", deadline: "adesso", trace: "adesso" });
   for (const e of ev) {
-    const l = dove[e.tipo];
+    const l = dove[e.kind];
     if (l && l !== linguetta) nuove.add(l);
   }
   for (const e of ev) {
-    if (e.tipo === "ferita" && /^Ferita/.test(e.testo)) {
+    if (e.kind === "wound" && /^Ferita/.test(e.text)) {
       effetto("ferita");
       suono.ferita();
-      avviso("rosso", "Sei ferito", e.testo.replace(/^Ferita \w+: /, ""));
-    } else if (e.tipo === "protezione") avviso("", "La giacca ti salva", e.testo);
-    else if (e.tipo === "imprevisto") avviso("imprevisto", "Imprevisto", e.testo);
-    else if (e.tipo === "crescita" && /ora sei/.test(e.testo)) avviso("oro", "Stai migliorando", e.testo);
-    else if (e.tipo === "crescita") avviso("oro", "Rispetto alla prima volta", e.testo);
-    else if (e.tipo === "notizia") {
+      avviso("rosso", "Sei ferito", e.text.replace(/^Ferita \w+: /, ""));
+    } else if (e.kind === "protection") avviso("", "La giacca ti salva", e.text);
+    else if (e.kind === "mishap") avviso("imprevisto", "Imprevisto", e.text);
+    else if (e.kind === "growth" && /ora sei/.test(e.text)) avviso("oro", "Stai migliorando", e.text);
+    else if (e.kind === "growth") avviso("oro", "Rispetto alla prima volta", e.text);
+    else if (e.kind === "clue") {
       suono.penna();
-      const [titolo, ...resto] = e.testo.split(": ");
-      avviso(/^Smentita/.test(e.testo) ? "rosso" : "inchiostro", resto.length ? `Nel taccuino · ${titolo}` : "Nel taccuino", resto.join(": ") || e.testo);
-    } else if (e.tipo === "convinzione") avviso("inchiostro", "Ciò che credi", e.testo);
-    else if (e.tipo === "tratto") avviso("oro", "Chi sei", e.testo);
-    else if (e.tipo === "persona") avviso("", "Persone", e.testo);
-    else if (e.tipo === "statoAnimo") avviso("ambra", "Come ti senti", e.testo);
-    else if (e.tipo === "memoria" && e.testo.startsWith("Parola chiave")) avviso("inchiostro", "Parola chiave", e.testo.slice(15));
-    else if (e.tipo === "logorio") avviso("ambra", "Come stai", e.testo);
-    else if (e.tipo === "mondo") avviso("ambra", "Il mondo cambia", e.testo);
-    else if (e.tipo === "cosa" && /^(Non hai posto|Trovi|Adesso sai|.+ lascia qui)/.test(e.testo)) avviso("inchiostro", "Le cose", e.testo);
-    else if (e.tipo === "morte") effetto("ferita");
+      const [titolo, ...resto] = e.text.split(": ");
+      avviso(/^Smentita/.test(e.text) ? "rosso" : "inchiostro", resto.length ? `Nel taccuino · ${titolo}` : "Nel taccuino", resto.join(": ") || e.text);
+    } else if (e.kind === "belief") avviso("inchiostro", "Ciò che credi", e.text);
+    else if (e.kind === "trait") avviso("oro", "Chi sei", e.text);
+    else if (e.kind === "person") avviso("", "Persone", e.text);
+    else if (e.kind === "mood") avviso("ambra", "Come ti senti", e.text);
+    else if (e.kind === "memory" && e.text.startsWith("Parola chiave")) avviso("inchiostro", "Parola chiave", e.text.slice(15));
+    else if (e.kind === "strain") avviso("ambra", "Come stai", e.text);
+    else if (e.kind === "world") avviso("ambra", "Il mondo cambia", e.text);
+    else if (e.kind === "item" && /^(Non hai posto|Trovi|Adesso sai|.+ lascia qui)/.test(e.text)) avviso("inchiostro", "Le cose", e.text);
+    else if (e.kind === "death") effetto("ferita");
   }
   const mPrima = memoria(prima);
   const mDopo = memoria(dopo);
-  for (const [zona, v] of Object.entries(mDopo.traccia)) {
-    if (v > (mPrima.traccia[zona] ?? 0)) {
+  for (const [zona, v] of Object.entries(mDopo.trace)) {
+    if (v > (mPrima.trace[zona] ?? 0)) {
       const nome = amb.places.find((l) => l.zone === zona)?.name ?? zona;
       avviso("occhi", "Ti hanno notato", `${nome}: Traccia ${v}${v >= 2 ? ". Qui ti guardano." : ""}`);
-      if (zona === mDopo.zona) effetto("notato");
+      if (zona === mDopo.zone) effetto("notato");
     }
   }
   const sc = storia.deadlines[0];
-  const fatte = mDopo.scadenze[sc.id].fatte;
-  if (fatte >= sc.boxes - 2 && fatte > mPrima.scadenze[sc.id].fatte) {
+  const fatte = mDopo.deadlines[sc.id].filled;
+  if (fatte >= sc.boxes - 2 && fatte > mPrima.deadlines[sc.id].filled) {
     avviso("rosso", "Il tempo stringe", `${sc.name}: ${fatte} su ${sc.boxes}`);
     suono.campana();
   }
@@ -771,34 +793,34 @@ function reazioni(ev: Evento[], prima: Partita, dopo: Partita): void {
 // ---------------------------------------------------------------------------
 
 function controllaFinale(): void {
-  const v = vista(g, partita);
-  if (!v.finale) return;
-  const tipo = v.finale;
-  const m = v.memoria;
-  const tiri = diario.flatMap((d) => d.eventi).filter((e) => e.tipo === "tiro").length;
-  const traccia = Object.values(m.traccia).reduce((a, b) => a + b, 0);
+  const v = view(g, partita);
+  if (!v.ending) return;
+  const tipo = v.ending;
+  const m = v.memory;
+  const tiri = diario.flatMap((d) => d.eventi).filter((e) => e.kind === "roll").length;
+  const traccia = Object.values(m.trace).reduce((a, b) => a + b, 0);
   const iniziali = new Set(storia.protagonist.traits);
-  const guadagnati = v.stato.tratti.filter((t) => !iniziali.has(t.id));
-  const persi = storia.protagonist.traits.filter((t) => !m.tratti.includes(t)).map((t) => amb.traits.find((x) => x.id === t)?.name ?? t);
-  const lasciate = storia.protagonist.beliefs.filter((c) => !m.convinzioni[c]).map((c) => storia.beliefs.find((x) => x.id === c)?.text ?? c);
-  const cresciute = amb.skills.filter((c) => (m.livelli[c.id] ?? 0) > (storia.protagonist.levels[c.id] ?? 0)).map((c) => `${c.name}: ${["Inesperto", "Pratico", "Esperto", "Maestro"][m.livelli[c.id]]}`);
+  const guadagnati = v.status.traits.filter((t) => !iniziali.has(t.id));
+  const persi = storia.protagonist.traits.filter((t) => !m.traits.includes(t)).map((t) => amb.traits.find((x) => x.id === t)?.name ?? t);
+  const lasciate = storia.protagonist.beliefs.filter((c) => !m.beliefs[c]).map((c) => storia.beliefs.find((x) => x.id === c)?.text ?? c);
+  const cresciute = amb.skills.filter((c) => (m.levels[c.id] ?? 0) > (storia.protagonist.levels[c.id] ?? 0)).map((c) => `${c.name}: ${["Inesperto", "Pratico", "Esperto", "Maestro"][m.levels[c.id]]}`);
   const cambio = [
     ...cresciute.map((x) => `<li>${esc(x)}</li>`),
-    ...guadagnati.map((t) => `<li>Adesso: <b>${esc(t.nome)}</b>${t.origine ? `, ${esc(t.origine)}` : ""}</li>`),
+    ...guadagnati.map((t) => `<li>Adesso: <b>${esc(t.name)}</b>${t.origin ? `, ${esc(t.origin)}` : ""}</li>`),
     ...persi.map((t) => `<li>Non più: <b>${esc(t)}</b></li>`),
     ...lasciate.map((c) => `<li>Non credi più: «${esc(c)}»</li>`),
-    ...v.stato.persone.map((p) => `<li>${esc(p.nome)}: ${esc(p.parole)}</li>`),
+    ...v.status.people.map((p) => `<li>${esc(p.name)}: ${esc(p.words)}</li>`),
   ].join("");
   $("#finale").dataset.tipo = tipo;
   $("#finale-corpo").innerHTML = `
-    <p class="fin-sopra">${{ vittoria: "Vittoria", sconfitta: "Sconfitta", morte: "Morte" }[tipo]} · ${esc(v.scena.momento.split(",")[0])} · ora ${m.ora}</p>
-    <h2>${{ vittoria: "Ce l'hai fatta.", sconfitta: "La storia finisce qui.", morte: "La tua storia finisce qui." }[tipo]}</h2>
-    <p class="fin-titolo">${esc(v.scena.titolo)}</p>
+    <p class="fin-sopra">${{ victory: "Vittoria", defeat: "Sconfitta", death: "Morte" }[tipo]} · ${esc(v.scene.period.split(",")[0])} · ora ${m.hours}</p>
+    <h2>${{ victory: "Ce l'hai fatta.", defeat: "La storia finisce qui.", death: "La tua storia finisce qui." }[tipo]}</h2>
+    <p class="fin-titolo">${esc(v.scene.title)}</p>
     <dl class="fin-conti">
-      <div><dt>Ore</dt><dd>${m.ora}</dd></div>
+      <div><dt>Ore</dt><dd>${m.hours}</dd></div>
       <div><dt>Dadi tirati</dt><dd>${tiri}</dd></div>
       <div><dt>Traccia lasciata</dt><dd>${traccia}</dd></div>
-      <div><dt>Nel taccuino</dt><dd>${v.stato.notizie.length} / ${storia.clues.length}</dd></div>
+      <div><dt>Nel taccuino</dt><dd>${v.status.clues.length} / ${storia.clues.length}</dd></div>
     </dl>
     ${cambio ? `<h3 class="fin-cambio">Com'è cambiato il tuo personaggio</h3><ul class="fin-lista">${cambio}</ul>` : ""}`;
   setTimeout(() => {
@@ -809,7 +831,7 @@ function controllaFinale(): void {
 
 function testoRegistro(): string {
   const partitaTesto = diario
-    .map((d) => `${d.continua ? "" : `${d.titolo.toUpperCase()} (${d.luogo}, ${d.momento})\n${d.testo.replaceAll("*", "")}\n`}${d.scelta ? `» ${d.scelta}\n` : ""}${d.eventi.filter((e) => e.tipo !== "tempo").map((e) => `  · ${e.testo}`).join("\n")}`)
+    .map((d) => `${d.continua ? "" : `${d.titolo.toUpperCase()} (${d.luogo}, ${d.momento})\n${d.testo.replaceAll("*", "")}\n`}${d.scelta ? `» ${d.scelta}\n` : ""}${d.eventi.filter((e) => e.kind !== "time").map((e) => `  · ${e.text}`).join("\n")}`)
     .join("\n\n");
   return `${partitaTesto}\n\n${testoMisure()}`;
 }
@@ -821,12 +843,12 @@ function testoMisure(): string {
   const mediana = (xs: number[]) => (xs.length ? (xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2) : 0);
   const primi = misure.quadri.slice(0, 5).map((q) => q.secondi).sort((a, b) => a - b);
   const sc = storia.deadlines[0];
-  const v = vista(g, partita);
-  const m = v.memoria;
+  const v = view(g, partita);
+  const m = v.memory;
   const righe = [
     "————————————————————————————————————————",
     "PER CHI STUDIA LA PARTITA (§54.3 del documento di design)",
-    `Seme ${m.seme} · ora ${m.ora} · ${sc.name}: ${m.scadenze[sc.id].fatte} su ${sc.boxes}${v.finale ? ` · finale: ${v.finale}` : " · partita non finita"}`,
+    `Seme ${m.seed} · ora ${m.hours} · ${sc.name}: ${m.deadlines[sc.id].filled} su ${sc.boxes}${v.ending ? ` · finale: ${v.ending}` : " · partita non finita"}`,
     "",
     `Quadri aperti: ${misure.quadri.length} · tempo di lettura, mediana: ${virgola(Math.round(mediana(tempi) * 10) / 10)} s · nei primi cinque: ${virgola(Math.round(mediana(primi) * 10) / 10)} s`,
     ...misure.quadri.map((q) => `  ${q.n}. ${virgola(q.secondi)} s · ${q.azione} · ${GRADI[q.grado]}, ${q.probabilita}% · ${q.tirato ? "tirato" : "un'altra via"}`),
@@ -850,21 +872,21 @@ async function copiaRegistro(b: HTMLButtonElement, fatto: string): Promise<void>
 // Sotto il cofano
 // ---------------------------------------------------------------------------
 
-function disegnaCofano(v: Vista): void {
+function disegnaCofano(v: View): void {
   const dati = {
-    scena: v.scena.id,
-    luogo: v.scena.luogo,
-    momento: v.scena.momento,
-    confronto: v.confronto ?? null,
-    sospeso: v.sospeso ?? null,
-    scelte: v.scelte.map((s) => ({
+    scena: v.scene.id,
+    luogo: v.scene.place,
+    momento: v.scene.period,
+    confronto: v.confrontation ?? null,
+    sospeso: v.pending ?? null,
+    scelte: v.choices.map((s) => ({
       id: s.id,
-      tipo: s.tipo,
-      disponibile: s.disponibile,
-      ...(s.richiede ? { richiede: s.richiede, chiusaDa: s.chiusaDa } : {}),
-      ...(s.quadro ? { soglia: s.quadro.riesci.soglia, dadi: s.quadro.riesci.dadi, fasce: s.quadro.riesci.fasce, grado: s.quadro.grado } : {}),
+      tipo: s.kind,
+      disponibile: s.available,
+      ...(s.requiresText ? { richiede: s.requiresText, chiusaDa: s.closedBy } : {}),
+      ...(s.frame ? { soglia: s.frame.odds.threshold, dadi: s.frame.odds.diceNeeded, fasce: s.frame.odds.bands, grado: s.frame.grade } : {}),
     })),
-    eventiUltimaAzione: ultimi.map((e) => (e.dati ? { tipo: e.tipo, testo: e.testo, dati: e.dati } : { tipo: e.tipo, testo: e.testo })),
+    eventiUltimaAzione: ultimi.map((e) => (e.data ? { tipo: e.kind, testo: e.text, dati: e.data } : { tipo: e.kind, testo: e.text })),
   };
   $("#cofano-dati").textContent = JSON.stringify(dati, null, 2);
 }
@@ -874,10 +896,10 @@ function disegnaCofano(v: Vista): void {
 // ---------------------------------------------------------------------------
 
 function disegnaTutto(): void {
-  const v = vista(g, partita);
+  const v = view(g, partita);
   aggiornaPanorama(partita);
-  $("#sopra").textContent = `${v.scena.momento.split(",")[0]} · ora ${v.memoria.ora}`;
-  $("#luogo").textContent = v.scena.luogo;
+  $("#sopra").textContent = `${v.scene.period.split(",")[0]} · ora ${v.memory.hours}`;
+  $("#luogo").textContent = v.scene.place;
   disegnaDiario();
   disegnaScelte(v);
   disegnaScheda(v);
@@ -888,14 +910,14 @@ function sovrapposto(id: string, apri: boolean): void {
   $(id).hidden = !apri;
 }
 
-function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number; misure?: Misure }): void {
-  const salvata = dati.partita ? { partita: apri(g, dati.partita).partita, diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure } : carica();
+function avvia(dati: { partita?: Game; diario?: VoceDiario[]; quadri?: number; misure?: Misure }): void {
+  const salvata = dati.partita ? { partita: load(g, dati.partita).game, diario: dati.diario ?? [], quadri: dati.quadri ?? 0, misure: dati.misure } : carica();
   if (salvata) {
     partita = salvata.partita;
     diario = salvata.diario.length ? salvata.diario : [voceDi(partita)];
     quadri = salvata.quadri;
     misure = salvata.misure ?? { quadri: [], quasi: [] };
-    const finita = !!vista(g, partita).finale;
+    const finita = !!view(g, partita).ending;
     $("#continua-partita").hidden = finita;
     $("#inizia").textContent = finita ? "Comincia la storia" : "Nuova partita";
     if (!finita) $("#inizia").className = "secondario";
@@ -903,7 +925,7 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
 
   document.body.classList.add("in-titolo");
   new ResizeObserver(ridimensiona).observe(tela());
-  matchMedia("(min-width: 1200px)").addEventListener("change", () => disegnaScheda(vista(g, partita)));
+  matchMedia("(min-width: 1200px)").addEventListener("change", () => disegnaScheda(view(g, partita)));
   ridimensiona();
   requestAnimationFrame(anima);
   disegnaTutto();
@@ -914,7 +936,7 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
     if (!b) return;
     switch (b.id) {
       case "inizia":
-        if (salvata || vista(g, partita).finale) nuova();
+        if (salvata || view(g, partita).ending) nuova();
         iniziata = true;
         document.body.classList.remove("in-titolo");
         sovrapposto("#titolo", false);
@@ -977,12 +999,12 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
     }
     if (b.dataset.linguetta) return scegliLinguetta(b.dataset.linguetta as Linguetta);
     if (b.dataset.lascia && !rollio) {
-      const cosa = vista(g, partita).stato.cose.find((x) => x.id === b.dataset.lascia);
-      if (cosa) esegui({ id: `lascia:${cosa.id}`, testo: `Lascio qui ${cosa.nome.replace(/^./, (x) => x.toLowerCase())}`, tipo: "posto", disponibile: true });
+      const cosa = view(g, partita).status.items.find((x) => x.id === b.dataset.lascia);
+      if (cosa) esegui({ id: `drop:${cosa.id}`, text: `Lascio qui ${cosa.name.replace(/^./, (x) => x.toLowerCase())}`, kind: "slot", available: true });
       return;
     }
     if (b.dataset.chi && fase === "quadro" && base) {
-      const m = [base, ...(base.varianti ?? [])].find((x) => x.id === b.dataset.chi && x.disponibile);
+      const m = [base, ...(base.variants ?? [])].find((x) => x.id === b.dataset.chi && x.available);
       if (m) apriFoglio(m);
       return;
     }

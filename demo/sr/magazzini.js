@@ -380,7 +380,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var lu = S.luce, p = S.memoria || { cose: {} }, t = S.t;
+      var lu = S.luce, p = S.memoria || { items: {} }, t = S.t;
       K.fasciaColore(P.fascio, lu.fascioGrad || 'gFascioCaldo', lu.fasci);
       var mac = L.q('#magd-macchia');
       if (mac) set(mac, 'opacity', (lu.fasci * 0.24).toFixed(2));
@@ -393,8 +393,8 @@
         m.n.setAttribute('cx', lerp(xL, xR, u).toFixed(1)); m.n.setAttribute('cy', y.toFixed(1));
         m.n.setAttribute('opacity', (lu.fasci * (0.12 + 0.42 * Math.pow(Math.sin(t * 0.9 + m.f), 2) * Math.sin(Math.PI * v))).toFixed(2));
       }
-      set(L.q('#mag-bolla'), 'display', (p.cose.bolla || 0) > 0 ? 'none' : 'inline');
-      set(L.q('#mag-leva'), 'display', (p.cose.leva || 0) > 0 ? 'none' : 'inline');
+      set(L.q('#mag-bolla'), 'display', (p.items.bolla || 0) > 0 ? 'none' : 'inline');
+      set(L.q('#mag-leva'), 'display', (p.items.leva || 0) > 0 ? 'none' : 'inline');
     }
   });
 })();

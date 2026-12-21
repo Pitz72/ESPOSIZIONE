@@ -32,7 +32,7 @@ window.MessaInScena = (function () {
 
   /* le strade fra i luoghi le scrive il motore (la mappa di ESPOSIZIONE 3.1): la scelta si chiama
    * «strada:» più il luogo dove porta, e dice da sé «Vado…» o «Torno…» */
-  var AL_PORTO = 'strada:banchina';
+  var AL_PORTO = 'route:banchina';
 
   /* dove si recita la scena «archivio»: di notte l'archivio è chiuso, e si sta nel cortile */
   function archivioDove(c) { return c.momento === 'notte' ? 'cortile' : 'archivio'; }
@@ -65,7 +65,7 @@ window.MessaInScena = (function () {
       if (c.traccia('banchina') >= 2) r.push({ io: 'Qualche scaricatore smette di lavorare quando passo. Mi hanno notato.' });
       return r;
     },
-    punti: { capitaneria: ['strada:archivio'], vicolo: ['strada:magazzini'], gallo: ['strada:gallo'], scalinata: ['strada:chiesa'], facchini: ['facchini'], torre: ['guardia'], passerella: ['nave'] },
+    punti: { capitaneria: ['route:archivio'], vicolo: ['route:magazzini'], gallo: ['route:gallo'], scalinata: ['route:chiesa'], facchini: ['facchini'], torre: ['guardia'], passerella: ['nave'] },
     guarda: {
       reti: 'Reti stese ad asciugare. Sanno di sale e di alghe.',
       gru: 'La gru del molo. Oggi lavora solo per una nave.',
@@ -82,7 +82,7 @@ window.MessaInScena = (function () {
         var P = R.palco;
         return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3, { a: 0.47, fai: function () { P.scena.facchino = function (tempo) { var q = SRPose.fermo(tempo, { fase: 0.1, testa: -4 }); Rig.armIK(q, 'N', [q.root[0] + 20, q.root[1] + 14], 70); return q; }; } });
       },
-      'strada:archivio': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); }
+      'route:archivio': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); }
     }
   };
   S.facchini = {
@@ -205,7 +205,7 @@ window.MessaInScena = (function () {
 
   /* ---------------- la chiesa dei marinai ---------------- */
   var chiesaVista = false;
-  function luciaCon(c) { return !!(c.p.compagni && c.p.compagni.lucia); }
+  function luciaCon(c) { return !!(c.p.companions && c.p.companions.lucia); }
   function sullaPanca(testo) { return function (R) { return R.siedi(1.0).then(function () { return R.passaTempo(testo); }).then(function () { return R.alzati(0.85); }); }; }
   S.chiesa = {
     palco: 'chiesa', arrivo: 'portale',
@@ -346,8 +346,8 @@ window.MessaInScena = (function () {
       r.push({ io: c.vale({ proprieta: 'buio' }) ? 'Oltre il tavolo il magazzino è buio pesto. Chissà che cosa c\'è, fra i barili.' : 'Alla luce della lanterna vedo anche il resto: barili, cime arrotolate, attrezzi appesi al muro.' });
       return r;
     },
-    punti: { porta: [AL_PORTO], casse: ['prendi:moschetto'], tavolo: ['prendi:bolla'], barili: ['prendi:leva'] },
-    dove: { 'prendi:moschetto': 640, 'prendi:bolla': 860, 'prendi:leva': 1200 },
+    punti: { porta: [AL_PORTO], casse: ['take:moschetto'], tavolo: ['take:bolla'], barili: ['take:leva'] },
+    dove: { 'take:moschetto': 640, 'take:bolla': 860, 'take:leva': 1200 },
     guarda: {
       casse: 'Lana grezza sopra, moschetti sotto. *Tessuti*, dice la scritta.',
       tavolo: 'Carte di carico, conti, una penna secca.',
@@ -356,9 +356,9 @@ window.MessaInScena = (function () {
       barili: function (c) { return c.vale({ proprieta: 'buio' }) ? 'Al buio non vedo che sagome. Ci vorrebbe una luce.' : 'Barili di pece. Puzzano di catrame.'; }
     },
     prima: {
-      'prendi:bolla': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 82], 60); }, 1.0); },
-      'prendi:moschetto': function (R) { return R.gesto(function (t) { return Poses.press(t, [34, 70], 50); }, 1.1); },
-      'prendi:leva': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 100], 70); }, 1.0); }
+      'take:bolla': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 82], 60); }, 1.0); },
+      'take:moschetto': function (R) { return R.gesto(function (t) { return Poses.press(t, [34, 70], 50); }, 1.1); },
+      'take:leva': function (R) { return R.gesto(function (t) { return Poses.press(t, [32, 100], 70); }, 1.0); }
     }
   };
 
@@ -435,7 +435,7 @@ window.MessaInScena = (function () {
     },
     punti: { teodoro: '*' }, apriScelte: true,
     /* se lo pago, si fa da parte; se lo metto a terra, resta a terra */
-    reagisce: function (R, fascia, grado, scelta) { if (/parla/.test(scelta || '') && (fascia === 'riesci' || fascia === 'pieno')) R.stiva({ teodoro: 'pagato' }); }
+    reagisce: function (R, fascia, grado, scelta) { if (/parla/.test(scelta || '') && (fascia === 'success' || fascia === 'full')) R.stiva({ teodoro: 'pagato' }); }
   };
   S.liberare = {
     palco: 'stiva', arrivo: 'scala', sempre: true,
@@ -491,10 +491,10 @@ window.MessaInScena = (function () {
         { chi: 'nostromo', t: 'All\'erta! A poppa!' },
         { did: 'Le lanterne si accendono una dopo l\'altra. Il nostromo blocca la passerella con due uomini.' },
         /* la bugia scoperta (§31): il nostromo si ricorda di chi gli ha detto che veniva da Grimani */
-        c.p.bugie && c.p.bugie.mandato_da_grimani === 'scoperta' ? { chi: 'nostromo', t: 'È quello che diceva di venire da Grimani!' } : null,
+        c.p.lies && c.p.lies.mandato_da_grimani === 'found' ? { chi: 'nostromo', t: 'È quello che diceva di venire da Grimani!' } : null,
         { io: 'Resta il parapetto, e sotto c\'è l\'acqua nera del porto. A poppa, appesa a due cime, oscilla la lancia.' }
       ];
-      if (c.p.compagni && c.p.compagni.lucia) r.push({ did: 'Lucia è già sul parapetto.' }, { chi: 'lucia', t: 'Buttatevi! Vi tengo io!' });
+      if (c.p.companions && c.p.companions.lucia) r.push({ did: 'Lucia è già sul parapetto.' }, { chi: 'lucia', t: 'Buttatevi! Vi tengo io!' });
       return r.filter(Boolean);
     },
     punti: { lancia: '*' }, apriScelte: true,
@@ -575,7 +575,7 @@ window.MessaInScena = (function () {
       if (c.sa('grimani_armi')) r.push({ io: 'So che cosa c\'è davvero in quelle casse.' });
       if (c.sa('nostromo_conta')) r.push({ io: 'Il nostromo guarda le casse, non le facce.' });
       if (c.sa('nome_capitano')) r.push({ io: 'Da qualche parte a poppa, sotto una tenda, c\'è il capitano Nicolò Serra.' });
-      if (c.p.compagni && c.p.compagni.lucia) r.push({ did: 'Lucia mi tocca il braccio.' }, { chi: 'lucia', t: 'Il nostromo lo conosco io. Se c\'è da raccontargli una storia, lascia parlare me.' });
+      if (c.p.companions && c.p.companions.lucia) r.push({ did: 'Lucia mi tocca il braccio.' }, { chi: 'lucia', t: 'Il nostromo lo conosco io. Se c\'è da raccontargli una storia, lascia parlare me.' });
       return r;
     },
     punti: { passerella: ['serra', 'attendi'], nostromo: ['mentire'], fila: ['facchini', 'lavora'], portello: ['portello'], cima: ['nuota'], torre: ['guardia'], indietro: ['via'] },
@@ -712,7 +712,7 @@ window.MessaInScena = (function () {
     },
     dove: { leggi: 738, facchino: 738, sottrarre: 884, chiedere: 884 },
     /* chi sta nel salone reagisce al costo, non all'esito: se sei in vista, l'archivista alza gli occhi */
-    reagisce: function (R, fascia, grado) { if (grado >= 1 || fascia === 'non') { R.bressan({ alza: 1 }); R.attendi(2.4).then(function () { R.bressan({}); }); } },
+    reagisce: function (R, fascia, grado) { if (grado >= 1 || fascia === 'failure') { R.bressan({ alza: 1 }); R.attendi(2.4).then(function () { R.bressan({}); }); } },
     guarda: {
       lavagna: 'La lavagna delle partenze. Nomi di navi, e accanto l\'ora della marea.',
       scaffali: 'Anni di imbarchi, in fila. Matteo ne ha ricopiati la metà.',
@@ -726,7 +726,7 @@ window.MessaInScena = (function () {
     prima: {
       osserva: function (R) { return R.siedi(1.0).then(function () { return R.passaTempo('Un\'ora dopo.'); }).then(function () { return R.alzati(0.85); }); },
       aspetta: function (R) { return R.siedi(1.0).then(function () { return R.passaTempo('Tre ore dopo.'); }).then(function () { return R.alzati(0.85); }); },
-      'strada:banchina': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); },
+      'route:banchina': function (R, c) { return c.momento === 'notte' ? null : R.gesto(function (t) { return Poses.press(t, [20, 104], 74); }, 1.0); },
       facchino: function (R) { return R.gesto(function (t) { return Poses.press(t, [27, 110], 82); }, 1.3); }
     },
     /* che cosa pensa il protagonista prima di una prova: sta in alto, mentre decide se tirare */

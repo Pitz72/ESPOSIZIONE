@@ -19,7 +19,7 @@
 
   window.stato = function () {
     return {
-      modo: Game.modo, scena: Game.scena, palco: Game.palco, ora: Game.partita.ora, x: Math.round(Game.io.x),
+      modo: Game.modo, scena: Game.scena, palco: Game.palco, ora: Game.vista.memory.hours, x: Math.round(Game.io.x),
       riga: $('riga').classList.contains('su') ? $('riga').textContent : '',
       dialogo: $('dialogo').hidden ? '' : $('dialogo').textContent,
       scelte: $('scelte').hidden ? null : [].map.call(document.querySelectorAll('#scelte li'), function (l) { return l.textContent.trim().slice(0, 90); }),
@@ -63,7 +63,7 @@
         log.push(Game.scena + ' > ' + b.textContent.trim().slice(0, 50)); UI.scegli(+b.getAttribute('data-i')); await window.corri(); continue;
       }
       if (Game.modo === 'libero') {
-        var ap = Game.vista.scelte.filter(function (x) { return x.disponibile; });
+        var ap = Game.vista.choices.filter(function (x) { return x.available; });
         if (!ap.length) { log.push('NESSUNA SCELTA in ' + Game.scena); break; }
         var c = ap[Math.floor(rnd() * ap.length)];
         log.push(Game.scena + ' : ' + c.id); Game.scegli(c.id); await window.corri(); continue;

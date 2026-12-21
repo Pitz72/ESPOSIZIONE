@@ -175,8 +175,8 @@
   .ev.convinzione, .ev.tratto { font: italic 400 15px/1.5 var(--testo-f); color: var(--oro); }
   .ev.persona { color: var(--testo); }
   .ev.statoAnimo { font: italic 400 15px/1.5 var(--testo-f); color: #f0bb8e; }
-  .ev.esito[data-f="pieno"] { color: var(--oro); }
-  .ev.esito[data-f="quasi"] { color: var(--in-vista); }
+  .ev.esito[data-f="full"] { color: var(--oro); }
+  .ev.esito[data-f="almost"] { color: var(--in-vista); }
   .ev.traccia { color: var(--occhi); }
   .ev.crescita { color: var(--oro); }
   .ev.confronto { color: var(--testo); }
@@ -465,10 +465,10 @@
   .fasce span { min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; color: #fff; flex-basis: 0; }
   .fasce span b { font: 600 13px/1 var(--mono); }
   .fasce span i { font: normal 500 7.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-  .fasce [data-f="pieno"] { background: #8a6a12; }
-  .fasce [data-f="riesci"] { background: var(--coperto-c); }
-  .fasce [data-f="quasi"] { background: var(--in-vista-c); }
-  .fasce [data-f="non"] { background: var(--scoperto-c); }
+  .fasce [data-f="full"] { background: #8a6a12; }
+  .fasce [data-f="success"] { background: var(--coperto-c); }
+  .fasce [data-f="almost"] { background: var(--in-vista-c); }
+  .fasce [data-f="failure"] { background: var(--scoperto-c); }
   .carta-dadi { margin: 5px 0 0; font: italic 400 12px/1.3 var(--testo-f); color: var(--inch-2); }
   .carta-dopo { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font: 400 12.5px/1.4 var(--testo-f); }
   .carta-dopo b { font: 600 9.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 4px; }
@@ -492,10 +492,10 @@
     animation: cade 0.5s cubic-bezier(.3,1.6,.5,1) both;
     background: rgba(255, 255, 255, 0.06);
   }
-  .timbro[data-f="pieno"] { color: #7a5b08; }
-  .timbro[data-f="riesci"] { color: #1f6b4f; }
-  .timbro[data-f="quasi"] { color: #8a5a04; }
-  .timbro[data-f="non"] { color: #a8321f; }
+  .timbro[data-f="full"] { color: #7a5b08; }
+  .timbro[data-f="success"] { color: #1f6b4f; }
+  .timbro[data-f="almost"] { color: #8a5a04; }
+  .timbro[data-f="failure"] { color: #a8321f; }
   .timbro.grado-t { transform: rotate(6deg); animation-delay: 0.25s; }
   .timbro.grado-t b { font-size: 15px; }
   .timbro.grado-t[data-g="0"] { color: var(--coperto-c); }
@@ -547,16 +547,16 @@
   /* il finale */
   /* il finale copre del tutto il diario: sotto il titolo non si deve leggere niente */
   .velo.finale { z-index: 60; display: grid; place-items: center; padding: 16px; overflow-y: auto; animation: sorge 1s ease both; background-color: var(--fondo); }
-  .velo.finale[data-tipo="vittoria"] { background: radial-gradient(90% 70% at 50% 30%, rgba(242, 164, 136, 0.32), var(--fondo) 70%), var(--fondo); }
-  .velo.finale[data-tipo="sconfitta"] { background: radial-gradient(90% 70% at 50% 30%, rgba(110, 130, 160, 0.24), var(--fondo) 70%), var(--fondo); }
-  .velo.finale[data-tipo="morte"] { background: radial-gradient(90% 70% at 50% 40%, rgba(120, 18, 10, 0.4), #030305 70%), #030305; }
+  .velo.finale[data-tipo="victory"] { background: radial-gradient(90% 70% at 50% 30%, rgba(242, 164, 136, 0.32), var(--fondo) 70%), var(--fondo); }
+  .velo.finale[data-tipo="defeat"] { background: radial-gradient(90% 70% at 50% 30%, rgba(110, 130, 160, 0.24), var(--fondo) 70%), var(--fondo); }
+  .velo.finale[data-tipo="death"] { background: radial-gradient(90% 70% at 50% 40%, rgba(120, 18, 10, 0.4), #030305 70%), #030305; }
   .fin-cambio { margin: 24px 0 8px; font: 500 10.5px/1.4 var(--mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc); }
   .fin-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; color: var(--testo-2); }
   .fin-lista b { color: var(--testo); }
   .finale-box { width: min(620px, 100%); text-align: center; }
   .fin-sopra { margin: 0; font: 500 11px/1.4 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--acc); }
   .finale h2 { margin: 12px 0 0; font: italic 400 clamp(38px, 6vw, 62px)/1.05 var(--display); color: #fbf3e4; animation: titolo 2.2s ease both; }
-  .velo.finale[data-tipo="morte"] h2 { color: #f2b3a6; }
+  .velo.finale[data-tipo="death"] h2 { color: #f2b3a6; }
   .fin-titolo { margin: 8px 0 0; font: italic 400 18px/1.4 var(--testo-f); color: var(--testo-2); }
   .fin-conti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 28px 0 0; padding: 16px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
   .fin-conti dt { font: 500 9.5px/1.4 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tenue); }

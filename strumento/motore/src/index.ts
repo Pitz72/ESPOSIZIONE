@@ -2,21 +2,22 @@
  * ESPOSIZIONE, il motore narrativo: l'interfaccia pubblica.
  *
  * Un gioco (testuale, avventura grafica, gioco di ruolo narrativo, con grafica, suono e
- * voci) usa il motore soltanto da qui. `prepara` e `nuovaPartita` per cominciare, `vista`
- * per sapere che cosa mostrare (a parole in `scena` e `stato`, in id e numeri in
- * `memoria`), `agisci` per risolvere una scelta, `salva` e `apri` per i salvataggi, `vale`
- * per chiedere se una condizione dei dati è vera adesso. La partita è del motore: un gioco
- * la conserva e la passa, ma non la legge e non la cambia. La guida è in README.md, «Per
- * chi costruisce un gioco».
+ * voci) usa il motore soltanto da qui. `prepare` e `newGame` per cominciare, `view` per
+ * sapere che cosa mostrare (a parole in `scene` e `status`, in id e numeri in `memory`),
+ * `act` per risolvere una scelta, `save` e `load` per i salvataggi, `holds` per chiedere
+ * se una condizione dei dati vale adesso. La partita (`Game`) è del motore: un gioco la
+ * conserva e la passa, ma non la legge e non la cambia. I nomi sono quelli del glossario
+ * (GLOSSARIO-CHIAVI.md, seconda parte); la guida è in README.md, «Per chi costruisce un
+ * gioco».
  */
 
 export type * from "./tipi.ts";
-export { prepara, nuovaPartita, vale, NOMI_GRAVITA, type Partita, type Gioco, type Evento, type DatiTiro, type DatiEsito, type DatiRisposta } from "./stato.ts";
-export { vista, agisci, quadroProva, parolePersona, provaUccide, passaOre, saltaA, type Vista, type VistaScelta, type Quadro, type Memoria } from "./motore.ts";
-export { componi, riuscita, tieni, NOMI_GRADO, NOMI_GRADO_MINUSCOLI, type Composizione, type Riga, type Riuscita, type RigaRiuscita } from "./quadro.ts";
-export { almeno, fasce, fascePercento, fasciaDi, probabilita, tiraDueDadi, NOMI_FASCIA } from "./dadi.ts";
-export { controlla, type Rilievo } from "./controlli.ts";
-export { libro, numerazione } from "./libro.ts";
-export { simula, POLITICHE, type Politica, type Resoconto } from "./simulazione.ts";
-export { salva, apri, FORMATO, type Salvataggio, type Apertura } from "./salvataggi.ts";
-export { validaSchema, type ProblemaDiSchema } from "./schema.ts";
+export { prepare, newGame, holds, SEVERITY_NAMES, type Game, type Engine, type Event, type RollData, type OutcomeData, type AnswerData } from "./stato.ts";
+export { view, act, checkFrame, describePerson, checkCanKill, passHours, jumpTo, type View, type ChoiceView, type Frame, type Memory } from "./motore.ts";
+export { composeCost, computeOdds, gradeOf, GRADE_NAMES, GRADE_NAMES_LOWER, type Cost, type CostLine, type Odds, type OddsLine } from "./quadro.ts";
+export { chanceAtLeast, bands, bandsPercent, bandOf, chance, rollTwoDice, BAND_NAMES } from "./dadi.ts";
+export { audit, type Finding } from "./controlli.ts";
+export { gamebook, paragraphNumbers } from "./libro.ts";
+export { simulate, STRATEGIES, type Strategy, type Report } from "./simulazione.ts";
+export { save, load, SAVE_FORMAT, type Save, type Loaded } from "./salvataggi.ts";
+export { validateSchema, type SchemaProblem } from "./schema.ts";

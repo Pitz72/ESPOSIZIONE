@@ -9,26 +9,26 @@
  * ha scritto l'autore.
  */
 
-import type { Ambientazione, Condizione, Effetto, Scelta, Scena, Storia, Testo } from "./tipi.ts";
+import type { Setting, Condition, Effect, Choice, Scene, Story, Text } from "./tipi.ts";
 import { andarci, ingressi, stradeDa } from "./mappa.ts";
 import { completa } from "./completa.ts";
 import { presenza } from "./routine.ts";
 import { condizioni } from "./condizioni.ts";
-import { validaSchema } from "./schema.ts";
-import { provaUccide } from "./motore.ts";
+import { validateSchema } from "./schema.ts";
+import { checkCanKill } from "./motore.ts";
 
 export { condizioni };
 
-export interface Rilievo {
-  controllo: string;
-  grave: boolean;
-  dove: string;
-  testo: string;
+export interface Finding {
+  rule: string;
+  isError: boolean;
+  where: string;
+  text: string;
 }
 
 
 /** Le condizioni che valgono «in positivo»: fuori da ogni `not`. */
-function* positive(c: Condizione | undefined): Generator<Condizione> {
+function* positive(c: Condition | undefined): Generator<Condition> {
   if (!c) return;
   if ("not" in c) return;
   yield c;
@@ -36,12 +36,12 @@ function* positive(c: Condizione | undefined): Generator<Condizione> {
   if ("any" in c) for (const x of c.any) yield* positive(x);
 }
 
-function condizioniDelTesto(t: Testo): Condizione[] {
+function condizioniDelTesto(t: Text): Condition[] {
   return typeof t === "string" ? [] : t.flatMap((b) => (b.if ? [...condizioni(b.if)] : []));
 }
 
-function effettiDellaScena(s: Scena): Effetto[] {
-  const e: Effetto[] = [...(s.onEnter ?? [])];
+function effettiDellaScena(s: Scene): Effect[] {
+  const e: Effect[] = [...(s.onEnter ?? [])];
   for (const c of s.choices ?? []) {
     e.push(...(c.effects ?? []));
     const p = c.check;
@@ -57,7 +57,7 @@ function effettiDellaScena(s: Scena): Effetto[] {
   return e;
 }
 
-function destinazioni(s: Scena): string[] {
+function destinazioni(s: Scene): string[] {
   const d: string[] = [];
   for (const c of s.choices ?? []) {
     if (c.goTo) d.push(c.goTo);
@@ -76,14 +76,14 @@ function destinazioni(s: Scena): string[] {
   return d;
 }
 
-export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
+export function audit(amb: Setting, grezza: Story): Finding[] {
   // Prima lo schema: se la forma dei dati non è quella che il motore legge, gli altri controlli non hanno senso.
-  const forma = [...validaSchema(amb, "ambientazione"), ...validaSchema(grezza, "storia")];
-  if (forma.length) return forma.map((x) => ({ controllo: "schema", grave: true, dove: x.dove, testo: x.testo }));
+  const forma = [...validateSchema(amb, "ambientazione"), ...validateSchema(grezza, "storia")];
+  if (forma.length) return forma.map((x) => ({ rule: "schema", isError: true, where: x.dove, text: x.testo }));
   const storia = completa(amb, grezza);
-  const r: Rilievo[] = [];
-  const err = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: true, dove, testo });
-  const avviso = (controllo: string, dove: string, testo: string) => r.push({ controllo, grave: false, dove, testo });
+  const r: Finding[] = [];
+  const err = (controllo: string, dove: string, testo: string) => r.push({ rule: controllo, isError: true, where: dove, text: testo });
+  const avviso = (controllo: string, dove: string, testo: string) => r.push({ rule: controllo, isError: false, where: dove, text: testo });
 
   const ambiti = new Set(amb.domains.map((a) => a.id));
   const capacita = new Map(amb.skills.map((c) => [c.id, c]));
@@ -101,7 +101,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   const bugieDette = new Set<string>();
 
   // Un rimando a un tratto, una notizia, una cosa, una persona che non esistono.
-  const rimandi = (c: Condizione | undefined, dove: string) => {
+  const rimandi = (c: Condition | undefined, dove: string) => {
     for (const x of condizioni(c)) {
       if ("trait" in x && !tratti.has(x.trait)) err("rimandi", dove, `Tratto inesistente: ${x.trait}.`);
       if ("clue" in x && !notizie.has(x.clue)) err("rimandi", dove, `Notizia inesistente: ${x.clue}.`);
@@ -126,7 +126,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       }
     }
   };
-  const rimandiEffetti = (effetti: Effetto[], dove: string) => {
+  const rimandiEffetti = (effetti: Effect[], dove: string) => {
     for (const e of effetti) {
       if ("clue" in e && !notizie.has(e.clue)) err("rimandi", dove, `Notizia inesistente: ${e.clue}.`);
       if ("verify" in e) {
@@ -158,7 +158,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
 
   // Chi legge i tratti (controllo 8).
   const trattiLetti = new Set<string>();
-  const leggiTratti = (c: Condizione | undefined) => {
+  const leggiTratti = (c: Condition | undefined) => {
     for (const x of condizioni(c)) {
       if ("trait" in x) trattiLetti.add(x.trait);
       if ("companionTrait" in x) trattiLetti.add(x.companionTrait);
@@ -376,13 +376,13 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   const scritte = { fatti: new Set<string>(), notizie: new Set<string>() };
   const lette = { fatti: new Set<string>(), notizie: new Set<string>() };
   const notizieNonRiesci = new Set<string>();
-  const leggi = (c: Condizione) => {
+  const leggi = (c: Condition) => {
     if ("fact" in c) lette.fatti.add(c.fact);
     if ("notFact" in c) lette.fatti.add(c.notFact);
     if ("clue" in c) lette.notizie.add(c.clue);
     if ("notClue" in c) lette.notizie.add(c.notClue);
   };
-  const leggiTutto = (c: Condizione | undefined) => {
+  const leggiTutto = (c: Condition | undefined) => {
     for (const x of condizioni(c)) leggi(x);
     leggiTratti(c);
   };
@@ -456,7 +456,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       // Controllo 11: una prova che può essere allo scoperto ha un rovescio. Lo sono tutte, salvo il Fondo e le tabelle: lo chiediamo sempre.
       if (!p.reversal) err("11", qui, "Manca il rovescio.");
       // Controllo 4: una prova che può uccidere lo dice nella posta.
-      const uccide = provaUccide(p, (id) => scene.get(id));
+      const uccide = checkCanKill(p, (id) => scene.get(id));
       if (uccide && !/vita/i.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
       if (!p.stake) err("4", qui, "Manca la posta.");
       // Controllo 28: al coperto il dado non può rovinarti; in vista il peggio è una complicazione.
@@ -535,7 +535,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   // Controllo 41, avviso: una presenza chiesta dove la routine non porta mai la persona. Vale anche per le prove fatte con lei.
   for (const s of storia.scenes) {
     const chieste = new Set<string>();
-    const raccogli = (c: Condizione | undefined) => {
+    const raccogli = (c: Condition | undefined) => {
       for (const x of condizioni(c)) if ("here" in x) chieste.add(x.here);
     };
     condizioniDelTesto(s.text).forEach(raccogli);
@@ -614,4 +614,4 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
   return r;
 }
 
-export type { Scelta };
+export type { Choice as Scelta };

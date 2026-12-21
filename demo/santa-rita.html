@@ -183,9 +183,9 @@
     transition: background .4s, border-color .4s, color .4s, box-shadow .4s; }
   .anello b { font: 2.75em/1 'IM Fell English', Georgia, serif; font-weight: 400; }
   .anello.sicuro b { font-size: 2.2em; }
-  .anello.f-pieno, .anello.f-riesci { border-color: #A9D49A; color: #C9E8BC; background: rgba(40, 70, 40, .65); box-shadow: 0 0 1.2em rgba(110, 156, 98, .45); }
-  .anello.f-quasi { border-color: #EAC46E; color: #F3DA9E; background: rgba(80, 60, 20, .65); box-shadow: 0 0 1.2em rgba(201, 151, 58, .45); }
-  .anello.f-non { border-color: #EE8E80; color: #F5B7AC; background: rgba(80, 30, 25, .65); box-shadow: 0 0 1.2em rgba(168, 72, 60, .45); }
+  .anello.f-full, .anello.f-success { border-color: #A9D49A; color: #C9E8BC; background: rgba(40, 70, 40, .65); box-shadow: 0 0 1.2em rgba(110, 156, 98, .45); }
+  .anello.f-almost { border-color: #EAC46E; color: #F3DA9E; background: rgba(80, 60, 20, .65); box-shadow: 0 0 1.2em rgba(201, 151, 58, .45); }
+  .anello.f-failure { border-color: #EE8E80; color: #F5B7AC; background: rgba(80, 30, 25, .65); box-shadow: 0 0 1.2em rgba(168, 72, 60, .45); }
   .p-col { position: absolute; top: 24.5%; width: 28%; }
   .p-col.sx { left: 4%; } .p-col.dx { right: 4%; text-align: right; }
   .p-col h4 { margin: 0 0 .18em; font: 1em 'IM Fell English SC', Georgia, serif; color: #D2B888; }
@@ -211,7 +211,7 @@
   .fasce span { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; }
   .fasce b { font: 600 .9em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; }
   .fasce i { font-style: normal; font: 500 .56em 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-  .fasce .f-pieno { background: var(--pieno); } .fasce .f-riesci { background: var(--riesci); } .fasce .f-quasi { background: var(--quasi); } .fasce .f-non { background: var(--non); }
+  .fasce .f-full { background: var(--pieno); } .fasce .f-success { background: var(--riesci); } .fasce .f-almost { background: var(--quasi); } .fasce .f-failure { background: var(--non); }
 
   /* i dadi: cubi d'osso invecchiato in prospettiva */
   .tavolo { position: absolute; left: 50%; top: 66%; width: 0; height: 0; perspective: 38em; }
@@ -226,7 +226,7 @@
   .somma b { font-size: 1.3em; }
   .p-esito { position: absolute; left: 25%; right: 25%; top: 40.5%; display: grid; justify-items: center; gap: .35em; text-shadow: 0 0 .5em #000; }
   .timbro { font: 3.1em/1 'IM Fell English SC', Georgia, serif; padding: .12em .48em .16em; border: .07em double currentColor; background: rgba(8, 6, 4, .78); transform: rotate(-4deg); text-shadow: none; box-shadow: 0 .35em 1em rgba(0, 0, 0, .6); animation: timbra .32s cubic-bezier(.2, 1.6, .4, 1) both; }
-  .timbro.f-pieno { color: #9ED8B0; } .timbro.f-riesci { color: #BEDCA2; } .timbro.f-quasi { color: #EAC46E; } .timbro.f-non { color: #EE8E80; }
+  .timbro.f-full { color: #9ED8B0; } .timbro.f-success { color: #BEDCA2; } .timbro.f-almost { color: #EAC46E; } .timbro.f-failure { color: #EE8E80; }
   .p-esito .vista { animation: entra .4s .3s both; }
   @keyframes timbra { from { opacity: 0; transform: rotate(-4deg) scale(2.3); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
   .p-azioni { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(to top, #090807, #050504); display: flex; gap: .65em; align-items: center; justify-content: center; padding: 0 1.25em; }
@@ -269,9 +269,9 @@
   .pagina li, .pagina p { margin: 0; font-style: italic; font-size: 1.1em; line-height: 1.32; }
   .pagina p + p { margin-top: .32em; }
   .pagina small { font-size: .76em; color: #7A6E58; }
-  .notizie .n-verificata { text-decoration: underline; text-decoration-color: #4F6E4A; text-decoration-thickness: .08em; text-underline-offset: .2em; }
-  .notizie .n-smentita { color: #A39780; text-decoration: line-through; text-decoration-color: #A0523F; }
-  .notizie .n-smentita small { color: #ADA28C; }
+  .notizie .n-verified { text-decoration: underline; text-decoration-color: #4F6E4A; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+  .notizie .n-disproved { color: #A39780; text-decoration: line-through; text-decoration-color: #A0523F; }
+  .notizie .n-disproved small { color: #ADA28C; }
   .notizie small, li.dubbio small { white-space: nowrap; }
   li.dubbio { color: #6E624F; }
   .pagina .parole { font: 400 1.05em 'IM Fell English SC', Georgia, serif; letter-spacing: .12em; }
@@ -314,8 +314,8 @@
     background: linear-gradient(to bottom, #EFE6CF, #E3D7BA); color: #2E241C; font: italic 1.02em/1.25 'IM Fell English', Georgia, serif;
     border: 1px solid #B5A078; border-radius: .14em; box-shadow: 0 .3em .85em rgba(0, 0, 0, .58); transform-origin: left bottom; animation: esce .4s cubic-bezier(.2, 1.3, .4, 1) both; }
   .biglietto:nth-child(odd) { rotate: -1.1deg; } .biglietto:nth-child(even) { rotate: .75deg; }
-  .biglietto.ferita, .biglietto.scadenza, .biglietto.traccia, .biglietto.mondo { border-left: .28em solid #8E3B2E; }
-  .biglietto.notizia { border-left: .28em solid #4F6E4A; }
+  .biglietto.wound, .biglietto.deadline, .biglietto.trace, .biglietto.world { border-left: .28em solid #8E3B2E; }
+  .biglietto.clue { border-left: .28em solid #4F6E4A; }
   .biglietto.via { animation: rientra .45s ease-in both; }
   @keyframes esce { from { opacity: 0; transform: translateY(2.5em) scale(.4); } to { opacity: 1; transform: none; } }
   @keyframes rientra { to { opacity: 0; transform: translateY(3em) scale(.3); } }

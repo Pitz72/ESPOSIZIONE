@@ -33,7 +33,7 @@ export function dati() {
 /** Il testo di sr/motore.js e di sr/dati.js come devono essere adesso. */
 export async function fileDellaDemo(eb) {
   const ingresso = `
-export { prepara, nuovaPartita, vista, agisci, parolePersona, vale, passaOre, saltaA } from "./src/index.ts";
+export { prepare, newGame, view, act, describePerson, holds, passHours, jumpTo } from "./src/index.ts";
 `;
   const r = await eb.build({
     stdin: { contents: ingresso, resolveDir: MOTORE, loader: "ts", sourcefile: "ingresso.ts" },
@@ -52,9 +52,9 @@ export { prepara, nuovaPartita, vista, agisci, parolePersona, vale, passaOre, sa
 
 /** La storia come la gioca il motore, con le scelte della mappa e le presenze delle routine. */
 export async function storiaCompleta() {
-  const { prepara } = await import(pathToFileURL(join(MOTORE, "src/stato.ts")).href);
+  const { prepare } = await import(pathToFileURL(join(MOTORE, "src/index.ts")).href);
   const { amb, storia } = dati();
-  return prepara(amb, storia).storia;
+  return prepare(amb, storia).storia;
 }
 
 /** L'impronta di ogni scena: cambia se cambia qualunque cosa della scena (testo, scelte, prove, effetti). */
@@ -83,7 +83,7 @@ export async function puntiSenzaScelta() {
   for (const [id, sc] of Object.entries(S)) {
     const scelte = scene.get(id);
     if (!scelte) { errori.push(`la scena «${id}» della messa in scena non c'è nella storia`); continue; }
-    const usa = (dove, sid) => { if (sid !== "*" && !/^prendi:/.test(sid) && !scelte.has(sid)) errori.push(`${id}, ${dove}: la scelta «${sid}» non c'è`); };
+    const usa = (dove, sid) => { if (sid !== "*" && !/^take:/.test(sid) && !scelte.has(sid)) errori.push(`${id}, ${dove}: la scelta «${sid}» non c'è`); };
     for (const momento of ["alba", "giorno", "sera", "notte"]) {
       let punti = sc.punti;
       if (typeof punti === "function") { try { punti = punti(partita(momento)); } catch { continue; } }

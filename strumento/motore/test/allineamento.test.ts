@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { libro } from "../src/libro.ts";
+import { gamebook } from "../src/libro.ts";
 // @ts-ignore: un modulo JavaScript della demo, senza tipi
 import { DEMO, MOTORE, dati, esbuild, fileDellaDemo, impronte, puntiSenzaScelta } from "../../../demo/strumenti/allineamento.mjs";
 
@@ -27,7 +27,7 @@ test("lo schema dei dati è quello che esce dai tipi di adesso", () => {
 
 test("il librogame è quello che esce dai dati di adesso", () => {
   const { amb, storia } = dati();
-  assert.ok(libro(amb, storia) === leggi(join(MOTORE, "libro/santa-rita.md")), "rifallo: node src/cli.ts libro, poi l'impaginazione con typst/build.ps1");
+  assert.ok(gamebook(amb, storia) === leggi(join(MOTORE, "libro/santa-rita.md")), "rifallo: node src/cli.ts libro, poi l'impaginazione con typst/build.ps1");
 });
 
 test("l'app testuale è quella che esce dai sorgenti di adesso", { skip: senzaEsbuild }, async () => {
