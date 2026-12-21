@@ -109,7 +109,7 @@
       set(P.luna, 'opacity', (0.34 * lu.luna).toFixed(3)); set(P.chiaro, 'opacity', (0.1 * lu.luna).toFixed(3));
       set(L.q('#cor-stelle'), 'opacity', lu.stelle.toFixed(2));
       L.astri.setAttribute('opacity', Math.max(lu.luna, 0.001));
-      var forzato = S.partita && S.partita.mondo.portone && S.partita.mondo.portone.valore === 'forzato';
+      var forzato = S.memoria && S.memoria.mondo.portone && S.memoria.mondo.portone.valore === 'forzato';
       set(L.q('#cor-battenti'), 'transform', forzato ? 'translate(470 0) scale(.82 1) translate(-470 0) rotate(1.5 470 -16)' : '');
       K.lumeAcceso(P.ronda, (P.scena && P.scena.ronda) || 0, S.t);
     }

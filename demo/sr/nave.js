@@ -321,7 +321,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, A = P.attori, sc = P.scena || {}, p = S.partita || { fatti: {} };
+      var t = S.t, lu = S.luce, A = P.attori, sc = P.scena || {}, p = S.memoria || { fatti: {} };
       K.fasciaColore(P.bocca, lu.fascioGrad || 'gFascioCaldo', lu.bocca);
       var mac = L.q('#sti-macchia');
       if (mac) set(mac, 'opacity', (lu.bocca * 0.22).toFixed(2));

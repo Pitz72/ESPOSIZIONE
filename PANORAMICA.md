@@ -2,7 +2,7 @@
 
 *Per chi conosce i giochi di ruolo e vuole darci un parere. 25 settembre 2026, aggiornata il 31 ottobre.*
 
-ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lunghe e ramificate, in cui un personaggio esplora, indaga, tratta e sceglie, e il mondo, gli oggetti e le persone reagiscono. Il ritmo è quello della lettura e della scelta, non del combattimento. Il riferimento di gusto è *Disco Elysium*; i debiti dichiarati sono verso *Powered by the Apocalypse*, *Blades in the Dark*, *Genesys*, *Burning Wheel*, *Fallen London* e *Fabled Lands*. Il documento completo è [`ESPOSIZIONE-DESIGN-3.md`](ESPOSIZIONE-DESIGN-3.md).
+ESPOSIZIONE è il **motore narrativo di un videogioco**: interactive fiction, avventure grafiche, giochi di ruolo narrativi, con la grafica, gli effetti, la musica e le voci che il gioco vuole. Le sue storie sono **romanzi di ruolo**: lunghe e ramificate, in cui un personaggio esplora, indaga, tratta e sceglie, e il mondo, gli oggetti e le persone reagiscono. Il ritmo è quello della lettura e della scelta, non del combattimento. Il riferimento di gusto è *Disco Elysium*; i debiti dichiarati sono verso *Powered by the Apocalypse*, *Blades in the Dark*, *Genesys*, *Burning Wheel*, *Fallen London* e *Fabled Lands*. Il documento completo è [`ESPOSIZIONE-DESIGN-3.md`](ESPOSIZIONE-DESIGN-3.md).
 
 ## Che cosa fa oggi
 
@@ -40,8 +40,8 @@ ESPOSIZIONE è un motore per scrivere e giocare **romanzi di ruolo**: storie lun
 
 ### Scrivere, giocare, verificare
 
-- **Quattro formati dalla stessa fonte:** il librogame da stampare, il tavolo con un narratore, l'app testuale nel browser, e un'interfaccia pensata per giochi grafici.
-- **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco.
+- **Quattro formati dalla stessa fonte:** il gioco grafico, l'app testuale nel browser, il librogame da stampare, il tavolo con un narratore.
+- **Un motore in TypeScript** senza dipendenze, con due funzioni (`vista` e `agisci`); nessun testo generato durante il gioco. La vista dice ogni cosa a parole, pronte da scrivere, e in id e numeri, per chi disegna, anima, suona o fa recitare: il gioco mette in scena, il motore decide. Le regole per chi costruisce un gioco sono in [`AGENTS.md`](AGENTS.md).
 - **Una mappa dei luoghi:** l'autore dichiara le strade fra i luoghi e le ore che costano, e il gioco offre da solo «Vado ai magazzini (un'ora)», o «Torno…» dove sei già stato.
 - **Le routine delle persone:** l'autore dice una volta dove sta ciascuno, e quando (Bressan all'archivio tranne la notte); le prove fatte con una persona si chiudono da sole quando lei non c'è, e il gioco mostra chi c'è.
 - **Uno schema dei dati, con chiavi in inglese:** i file si controllano mentre si scrivono, e gli errori si leggono in italiano, con il punto esatto e la chiave giusta.

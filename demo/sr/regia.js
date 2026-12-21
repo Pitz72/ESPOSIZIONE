@@ -10,7 +10,11 @@
   var gioco = E.prepara(SR_DATI.ambientazione, SR_DATI.storia);
   var semeUrl = /[?&]seme=(\d+)/.exec(location.search);
   var seme = semeUrl ? +semeUrl[1] : Math.floor(Math.random() * 1e9);
-  var partita = E.nuovaPartita(gioco, seme), vista = null;
+  /* La partita è del motore: la demo la conserva e la passa ad agisci, e del mondo sa soltanto
+   * ciò che dice la vista, a parole (scena, stato) e in id e numeri (memoria). */
+  var partita = null, mem = null, vista = null;
+  function tieni(p) { partita = p; mem = E.vista(gioco, p).memoria; }
+  tieni(E.nuovaPartita(gioco, seme));
   var MOMENTI = { alba: 'Alba', giorno: 'Giorno', sera: 'Sera', notte: 'Notte' };
 
   K.monta($('scena'));
@@ -73,20 +77,16 @@
   }
 
   /* ---------- che cosa sa il gioco, detto in breve alla messa in scena ---------- */
-  function statoMondo(id) {
-    if (partita.mondo[id]) return partita.mondo[id].valore;
-    var s = (gioco.storia.states || []).filter(function (x) { return x.id === id; })[0];
-    return s ? s.initial : undefined;
-  }
+  function statoMondo(id) { return mem.mondo[id] ? mem.mondo[id].valore : undefined; }
   function contesto(da) {
     return {
-      v: vista, p: partita, da: da, momento: E.momentoDi(gioco, partita).id,
-      sa: function (n) { return !!partita.notizie[n] && partita.notizie[n] !== 'smentita'; },
-      fatto: function (f) { return !!partita.fatti[f]; },
-      ha: function (c) { return (partita.cose[c] || 0) > 0; },
+      v: vista, p: mem, da: da, momento: mem.momento,
+      sa: function (n) { return !!mem.notizie[n] && mem.notizie[n] !== 'smentita'; },
+      fatto: function (f) { return !!mem.fatti[f]; },
+      ha: function (c) { return (mem.cose[c] || 0) > 0; },
       stato: statoMondo,
-      traccia: function (z) { return partita.traccia[z] || 0; },
-      conosce: function (p) { return !!partita.persone[p] && partita.persone[p].livello >= 1; },
+      traccia: function (z) { return mem.traccia[z] || 0; },
+      conosce: function (p) { return !!mem.persone[p] && mem.persone[p].livello >= 1; },
       vale: function (cond) { return E.vale(gioco, partita, cond); }
     };
   }
@@ -99,7 +99,7 @@
   var seguito = {}, giaCon = {};   // giaCon: chi era già con me, per sapere chi si è appena unito
   function compagni() {
     /* i compagni del motore, più chi la messa in scena fa seguire (Matteo, dopo che l'ho liberato) */
-    var ids = Object.keys(partita.compagni || {}).concat((corrente.ms && corrente.ms.segue) || []), P = K.attivo;
+    var ids = Object.keys(mem.compagni).concat((corrente.ms && corrente.ms.segue) || []), P = K.attivo;
     Object.keys(seguito).forEach(function (id) { if (ids.indexOf(id) < 0 || seguito[id].P !== P) { seguito[id].a.esci(); delete seguito[id]; } });
     ids.forEach(function (id, i) {
       if (seguito[id] || !Costumi[id] || !P) return;
@@ -128,10 +128,10 @@
   /* ---------- le bande ---------- */
   function bande() {
     compagni();
-    var st = vista.stato, sc = gioco.storia.deadlines[0];
-    UI.tempo({ momento: MOMENTI[E.momentoDi(gioco, partita).id], nave: { fatte: partita.scadenze[sc.id] || 0, su: sc.boxes, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
+    var st = vista.stato, sc = SR_DATI.storia.deadlines[0];
+    UI.tempo({ momento: MOMENTI[mem.momento], nave: { fatte: mem.scadenze[sc.id].fatte, su: sc.boxes, testo: st.scadenze[0] }, stati: st.mondo.concat(st.ferite, st.statiAnimo) });
     UI.cose(st.cose);
-    var acc = (partita.cose.lanterna_accesa || 0) > 0;
+    var acc = (mem.cose.lanterna_accesa || 0) > 0;
     if (lanterna.g) lanterna.g.setAttribute('display', acc ? 'inline' : 'none');
     lanterna.accesa = acc;
   }
@@ -177,7 +177,7 @@
     guardia_archivio: 'Passa una guardia della capitaneria. Aspetto che se ne vada.'
   };
   var riscritti = [];
-  gioco.amb.repertoire.forEach(function (v) { if (IMPREVISTI[v.id]) riscritti.push([v.text, IMPREVISTI[v.id]]); });
+  SR_DATI.ambientazione.repertoire.forEach(function (v) { if (IMPREVISTI[v.id]) riscritti.push([v.text, IMPREVISTI[v.id]]); });
   function inPrima(t) { for (var i = 0; i < riscritti.length; i++) if (t.indexOf(riscritti[i][0]) >= 0) return t.replace(riscritti[i][0], riscritti[i][1]); return t; }
 
   /* dopo un'azione: ciò che il motore annota va negli avvisi; ciò che racconta, in didascalia */
@@ -266,7 +266,8 @@
     if (ids === '*') return vista.scelte.map(function (s) { return s.id; });
     ids = ids.concat(domandeDi(pid));
     /* «Ci riprovo» sta sullo stesso punto della prova non riuscita */
-    if (partita.ritento && ids.indexOf(partita.ritento.scelta) >= 0 && scelta('riprova')) return ids.concat(['riprova']);
+    var rp = scelta('riprova');
+    if (rp && ids.indexOf(rp.ripete) >= 0) return ids.concat(['riprova']);
     return ids;
   }
   function guardaDi(pid, c) { var ms = corrente.ms, g = ms && ms.guarda && ms.guarda[pid]; return typeof g === 'function' ? g(c) : g; }
@@ -288,7 +289,7 @@
   function altreScelte() {
     var m = mappa(contesto()), su = {};
     Object.keys(m).forEach(function (pid) { (m[pid] === '*' ? vista.scelte.map(function (s) { return s.id; }) : m[pid].concat(domandeDi(pid))).forEach(function (id) { su[id] = true; }); });
-    if (partita.ritento) su.riprova = true;
+    if (scelta('riprova')) su.riprova = true;
     return vista.scelte.filter(function (s) { return !su[s.id] && s.id.indexOf('combina:') !== 0 && sceglibile(s); });
   }
 
@@ -346,7 +347,7 @@
   }
   function agisci(id) {
     var da = corrente.id, r = E.agisci(gioco, partita, id);
-    partita = r.partita;
+    tieni(r.partita);
     var tiro = r.eventi.filter(function (e) { return e.tipo === 'tiro'; })[0];
     if (tiro && tiro.dati) { UI.avviso(tiro.testo, 'tiro'); gesto(function (t, tm) { return SRPose.reazione(tiro.dati.fascia, t, tm); }, 1.7); }
     return entra(da, annota(r.eventi));
@@ -360,9 +361,9 @@
     rigaT = 0;
     return UI.quadro(s, {
       pensiero: typeof pensa === 'function' ? pensa(contesto()) : pensa,
-      nomeDi: function (id) { var chi = id.split(':')[1], pp = gioco.storia.people.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.name.split(',')[0] : chi; },
+      nomeDi: function (id) { var chi = id.split(':')[1], pp = SR_DATI.storia.people.filter(function (x) { return x.id === chi; })[0]; return pp ? pp.name.split(',')[0] : chi; },
       tira: function (id) {
-        ris = E.agisci(gioco, partita, id); partita = ris.partita;
+        ris = E.agisci(gioco, partita, id); tieni(ris.partita);
         var t = ris.eventi.filter(function (e) { return e.tipo === 'tiro' && e.dati; })[0], es = ris.eventi.filter(function (e) { return e.tipo === 'esito' && e.dati; })[0];
         return { tiro: t ? t.dati : null, fascia: t ? t.dati.fascia : es ? es.dati.fascia : 'riesci', grado: t ? t.dati.grado : es ? es.dati.grado : 0 };
       },
@@ -380,7 +381,7 @@
   /* ---------- le cose in mano ---------- */
   function cosaCliccata(id, nome) {
     if (modo !== 'libero') return;
-    var comb = gioco.storia.combinations.filter(function (k) { return k.from.indexOf(id) >= 0 && sceglibile(scelta('combina:' + k.id)); })[0];
+    var comb = SR_DATI.storia.combinations.filter(function (k) { return k.from.indexOf(id) >= 0 && sceglibile(scelta('combina:' + k.id)); })[0];
     if (comb) { giro++; avvia(scelta('combina:' + comb.id)); return; }
     di(id === 'lettera' ? '«Se non torno, cerca Lucia alla chiesa dei marinai. Non fidarti di nessuno che lavori per Grimani.»' : nome + '.');
   }
@@ -471,7 +472,7 @@
     }
     muoviCompagni(dt);
     K.segui(io.x, dt);
-    K.aggiorna(tempo, dt, { partita: partita, vista: vista });
+    K.aggiorna(tempo, dt, { memoria: mem, vista: vista });
   }
 
   /* ---------- puntatore e tasti ---------- */
@@ -515,8 +516,8 @@
   /* gli strumenti di prova, sotto il riquadro */
   function prova6() {
     if (modo !== 'libero') return;
-    var p2 = E.clona(partita), ev = [];
-    E.avanza(gioco, p2, 3, ev); partita = p2;
+    var r = E.passaOre(gioco, partita, 3), ev = r.eventi;
+    tieni(r.partita);
     UI.avviso('Strumento di prova: passano tre ore.', 'tempo');
     entra(corrente.id, annota(ev));
   }
@@ -546,6 +547,6 @@
     avanti: function () { return avanti(true); },
     punto: punto, scegli: function (id) { return avvia(scelta(id)); }, ore: prova6, tutte: tutteLeScelte,
     /* solo per le prove: porta la partita in una scena senza passare dalle regole (gli effetti d'ingresso non si applicano) */
-    salta: function (id, fatti) { partita = E.clona(partita); partita.scena = id; for (var k in fatti || {}) partita.fatti[k] = fatti[k]; return entra(corrente.id); }
+    salta: function (id, fatti) { tieni(E.saltaA(gioco, partita, id, fatti)); return entra(corrente.id); }
   };
 })();

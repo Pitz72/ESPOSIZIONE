@@ -327,7 +327,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.partita || { fatti: {}, compagni: {} }, sc = P.scena || {}, i, notte = m === 'notte';
+      var t = S.t, lu = S.luce, A = P.attori, m = S.momento, p = S.memoria || { fatti: {}, compagni: {} }, sc = P.scena || {}, i, notte = m === 'notte';
       var vetri = L.g.querySelectorAll('.chi-fuori');
       for (i = 0; i < vetri.length; i++) set(vetri[i], 'fill', lu.fuori);
       for (i = 0; i < P.fasci.length; i++) K.fasciaColore(P.fasci[i], lu.fascioGrad || 'gFascioCaldo', lu.fasci * 0.88);

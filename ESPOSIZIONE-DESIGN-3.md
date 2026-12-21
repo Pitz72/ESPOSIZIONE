@@ -10,16 +10,16 @@
 
 ## Come leggere questo documento
 
-Questo documento descrive ESPOSIZIONE, un motore per scrivere e giocare romanzi di ruolo: storie lunghe e ramificate, in cui un personaggio esplora, indaga, tratta, sceglie, e in cui il mondo, gli oggetti e le persone reagiscono a quello che fa. Contiene le regole, spiegate con esempi, e tutto ciò che serve per costruire una storia.
+Questo documento descrive ESPOSIZIONE, il motore narrativo di un videogioco. Con lo stesso motore si fa un'interactive fiction da leggere, un'avventura grafica, un gioco di ruolo narrativo, con la grafica, le animazioni, gli effetti, la musica e le voci che il gioco vuole avere. Le storie che racconta sono romanzi di ruolo: storie lunghe e ramificate, in cui un personaggio esplora, indaga, tratta, sceglie, e in cui il mondo, gli oggetti e le persone reagiscono a quello che fa. Il documento contiene le regole, spiegate con esempi, e tutto ciò che serve per costruire una storia.
 
 Lo stesso motore funziona in quattro formati, con gli stessi numeri:
 
 - **il librogame**, in cui chi legge gioca da solo, con paragrafi numerati, una scheda a matita e due dadi;
 - **il tavolo**, in cui un narratore conduce e uno o più giocatori decidono;
 - **l'app testuale**, in cui il programma fa i conti e mostra tutto sullo schermo, con parole;
-- **il gioco grafico**: un'avventura illustrata, un punta e clicca, un gioco con una mappa da esplorare.
+- **il gioco grafico**: un'avventura illustrata, un punta e clicca, un gioco di ruolo con una mappa da esplorare, con animazioni, effetti, musica e voci.
 
-Una storia scritta per un formato si porta negli altri senza cambiare le regole. Il motore decide che cosa succede; come mostrarlo lo decide chi costruisce il gioco.
+Una storia scritta per un formato si porta negli altri senza cambiare le regole. Il motore decide che cosa succede e tiene la memoria della storia; come mostrarlo lo decide chi costruisce il gioco (§48.4).
 
 Il documento ha undici parti e cinque appendici. La Parte I racconta l'idea con una scena giocata. La II descrive il personaggio, la III il mondo. La IV spiega come si agisce, con le quattro domande. La V spiega che cosa succede dopo il tiro: le quattro fasce, e quanto si paga. La VI tratta le persone, la VII il pericolo, la VIII la crescita. La IX spiega come si scrive una storia, la X mostra il motore in tre generi lontani dal porto, la XI dice dove non funziona e come lo si mette alla prova. In appendice ci sono le tabelle da tenere sottomano, l'ambientazione d'esempio compilata per intero, il glossario, il confronto con la versione precedente e i modelli che si sono scartati per le fasce.
 
@@ -29,7 +29,7 @@ Il testo dice le regole come sono oggi. Il perché delle scelte meno ovvie sta a
 
 *Lo stato al 21 dicembre 2026.*
 
-**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 95 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
+**Provato.** Il motore esiste, in `strumento/motore/`, e fa quello che questo documento descrive. Passa 99 test, che controllano anche che i numeri del documento siano quelli che il motore produce, e i quarantuno controlli del §47 sui dati. Una storia di prova di 59 scene, *Il registro della Santa Rita*, si gioca nel terminale, nell'app e sul librogame stampato, e le tre versioni escono dagli stessi dati. Dal 21 dicembre i dati hanno le chiavi in inglese e uno schema (§47); nel passaggio il librogame, le simulazioni e trecento partite giocate a caso sono rimasti identici, parola per parola.
 
 I giocatori automatici del §54.2 giocano mille partite per ciascuna di tredici strategie: nessuna partita resta bloccata, non esce nessun errore, tutte le scene vengono raggiunte, e le fasce escono con le frequenze delle tabelle. Le strategie contano: chi gioca per vincere vince 79 partite su 100, chi si prepara sempre 32, chi sceglie a caso 13. Nel *Quasi* scegliere con giudizio vince 79 partite, prendere sempre tutto 64. A volte conviene essere in vista: quando la nave sta per salpare e la strada al coperto costa ore. E chi rischia sempre si fa male in due partite su tre. Tutti e sei i criteri del §54.2 sono superati, e restano superati con la mappa dei luoghi e le routine delle persone, che dal 16 dicembre compongono da sole le scelte per spostarsi e dicono chi c'è (§11.5 e §11.6), con gli snodi e il ricordo nel quadro, arrivati il 21 dicembre (§15.5 e §30.1), e con le domande per argomento e le bugie, arrivate lo stesso giorno (§31.1 e §31.2). Una cosa non va ancora come dovrebbe, e il §54.2 la racconta: chi conosce la strada arriva alla nave con molte ore di margine.
 
@@ -1571,8 +1571,11 @@ Il motore non disegna niente. Tiene la memoria della storia, sa quali scelte son
 | routine | chi trovi in una stanza: le persone che ci sono adesso, e che cambiano con l'ora |
 | memoria della storia | ciò che vedi cambiare nel mondo: una nave che non c'è più, una guardia alla porta |
 
-Per chi costruisce il gioco valgono due regole in più.
+Il motore dice ogni cosa in due modi. A parole, pronte da scrivere a schermo: il testo della scena, il quadro, lo stato del personaggio. E in id e numeri, nella **memoria**: il luogo, la zona e il momento, le ore, le cose e i fatti, le notizie, i legami, la Traccia di ogni zona, le scadenze, gli stati del mondo, chi c'è nella stanza. Il quadro dice anche, come dato, se una prova può uccidere, e il confronto dice la copertura dell'avversario come grado. Il gioco mette in scena con la memoria e scrive con le parole. Non apre la partita, che è del motore e può cambiare forma da una versione all'altra, e non ricava mai un dato da una frase. Se a un gioco serve qualcosa che la vista non dice, è il motore che manca, e lì si aggiunge: la memoria è arrivata il 21 dicembre 2026, dopo che un gioco grafico costruito da fuori aveva dovuto indovinarla dalle parole, e dopo aver visto che lo facevano anche l'app e la demo.
 
+Per chi costruisce il gioco valgono tre regole in più.
+
+- **Il gioco non decide niente.** I dadi li tira il motore: l'animazione mostra un tiro che è già avvenuto. Il momento del giorno, le ore, le probabilità, i gradi e le fasce li calcola il motore, e il gioco non li rifà. Ciò che si legge e ciò che si ascolta, voci comprese, l'ha scritto l'autore (§48.3, punto 10).
 - **Esplorare liberamente è gratis, agire costa.** Il giocatore può muoversi in una stanza, guardare, avvicinarsi, senza che il tempo del motore avanzi.
 - **Nessuna abilità di mani.** Il risultato di un'azione lo decidono il quadro e i dadi, mai la mira o i riflessi di chi gioca.
 

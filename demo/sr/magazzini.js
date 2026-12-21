@@ -380,7 +380,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var lu = S.luce, p = S.partita || { cose: {} }, t = S.t;
+      var lu = S.luce, p = S.memoria || { cose: {} }, t = S.t;
       K.fasciaColore(P.fascio, lu.fascioGrad || 'gFascioCaldo', lu.fasci);
       var mac = L.q('#magd-macchia');
       if (mac) set(mac, 'opacity', (lu.fasci * 0.24).toFixed(2));

@@ -372,7 +372,7 @@
     },
 
     aggiorna: function (S, L, P) {
-      var t = S.t, lu = S.luce, i, A = P.attori, p = S.partita, notte = S.momento === 'notte', alba = S.momento === 'alba';
+      var t = S.t, lu = S.luce, i, A = P.attori, p = S.memoria, notte = S.momento === 'notte', alba = S.momento === 'alba';
       var vetri = L.g.querySelectorAll('.arc-fuori');
       for (i = 0; i < vetri.length; i++) set(vetri[i], 'fill', lu.fuori);
       for (i = 0; i < P.fasci.length; i++) {

@@ -15,6 +15,7 @@ import { completa } from "./completa.ts";
 import { presenza } from "./routine.ts";
 import { condizioni } from "./condizioni.ts";
 import { validaSchema } from "./schema.ts";
+import { provaUccide } from "./motore.ts";
 
 export { condizioni };
 
@@ -455,7 +456,7 @@ export function controlla(amb: Ambientazione, grezza: Storia): Rilievo[] {
       // Controllo 11: una prova che può essere allo scoperto ha un rovescio. Lo sono tutte, salvo il Fondo e le tabelle: lo chiediamo sempre.
       if (!p.reversal) err("11", qui, "Manca il rovescio.");
       // Controllo 4: una prova che può uccidere lo dice nella posta.
-      const uccide = [p.success, p.failure, ...(p.reversal ? [p.reversal] : [])].some((e) => scene.get(e.goTo)?.ending?.kind === "death" || (e.effects ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death")));
+      const uccide = provaUccide(p, (id) => scene.get(id));
       if (uccide && !/vita/i.test(p.stake)) err("4", qui, "Questa prova può uccidere, e la posta non lo dice.");
       if (!p.stake) err("4", qui, "Manca la posta.");
       // Controllo 28: al coperto il dado non può rovinarti; in vista il peggio è una complicazione.

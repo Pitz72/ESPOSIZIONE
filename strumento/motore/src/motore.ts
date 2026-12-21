@@ -80,7 +80,11 @@ export interface Quadro {
   costo: Composizione;
   /** Il grado di esposizione, per comodità: è `costo.grado`. */
   grado: Grado;
-  dopo: { pieno: string; riesci: string; quasi: string[]; nonRiesci: string; posta: string; persone: string[] };
+  /**
+   * `mortale` dice se la prova può costare la vita (§38, controllo 4 del §47): un gioco lo usa per
+   * segnalarla, senza cercarlo nelle parole della posta, che lo dice a chi legge.
+   */
+  dopo: { pieno: string; riesci: string; quasi: string[]; nonRiesci: string; posta: string; mortale: boolean; persone: string[] };
   /** Un nuovo tentativo costa un'ora (§22). */
   ritento: boolean;
   unColpoSolo: boolean;
@@ -107,6 +111,63 @@ export interface VistaScelta {
   /** Per le domande (§31): a chi, e di che cosa. Un gioco grafico le mette sulla persona. */
   persona?: string;
   argomento?: string;
+  /** Per «Ci riprovo» (§22): la scelta che si ritenta, perché un gioco grafico la metta sullo stesso punto. */
+  ripete?: string;
+}
+
+/**
+ * La memoria della storia in id e numeri, per un gioco che disegna, anima, suona o doppia
+ * (§48.4). `scena` e `stato` dicono le cose a parole, pronte da scrivere a schermo; la
+ * memoria dice le stesse cose con gli id dei dati e con i numeri. Un gioco legge qui ciò
+ * che gli serve per mettere in scena: non apre la partita, che è del motore e può cambiare
+ * forma da una versione all'altra, e non ricava mai i dati dalle parole.
+ */
+export interface Memoria {
+  /** La scena, il suo luogo e la zona del luogo: gli id dei dati. */
+  scena: string;
+  luogo: string;
+  zona: string;
+  /** Le ore passate dall'inizio della partita. */
+  ora: number;
+  /** Il momento del giorno (id) e da quante ore è cominciato: 0 nella sua prima ora. */
+  momento: string;
+  oraNelMomento: number;
+  /** Il seme dei dadi: con lo stesso seme e le stesse scelte, gli stessi tiri. */
+  seme: number;
+  /** I fatti veri, per id (le parole chiave della storia). */
+  fatti: Record<string, true>;
+  /** Le cose che porti, per id, e quante. */
+  cose: Record<string, number>;
+  /** Le notizie che hai, per id. */
+  notizie: Record<string, StatoNotizia>;
+  /** Le convinzioni che hai ancora, per id. */
+  convinzioni: Record<string, "salda" | "in dubbio">;
+  /** I tratti che hai, per id. */
+  tratti: string[];
+  /** Il livello di ogni capacità, da 0 (Inesperto) a 3 (Maestro) (§39). */
+  livelli: Record<string, number>;
+  /** Le protezioni che porti e il loro stato: 0 intatta, 1 rovinata, 2 rotta (§36). */
+  protezioni: Record<string, 0 | 1 | 2>;
+  /** Le persone della storia che hai incontrato: quanto le conosci (0, 1, 2) e il legame, dimensione per dimensione (§29). */
+  persone: Record<string, { livello: 0 | 1 | 2; legame: Record<string, number> }>;
+  /** I compagni che viaggiano con te, per id (§33). */
+  compagni: Record<string, true>;
+  /** Chi c'è nella scena adesso, per la sua routine (§11.6): le persone da mettere nella stanza. */
+  presenti: string[];
+  /** Ogni stato del mondo della storia, anche quelli al valore iniziale, con le ore che restano a chi scade (§11.4). */
+  mondo: Record<string, { valore: string; ore?: number }>;
+  /** Ogni scadenza: le caselle piene e quante sono in tutto (§15). */
+  scadenze: Record<string, { fatte: number; su: number }>;
+  /** La Traccia di ogni zona dell'ambientazione, 0 dove nessuno ti ha notato (§37). */
+  traccia: Record<string, number>;
+  /** Lo stadio di ogni logorio, da 1 (§34). */
+  logorio: Record<string, number>;
+  /** Gli stati d'animo che hai, per id (§35). */
+  statiAnimo: string[];
+  /** Le ferite: il nome, la gravità (`light`, `serious`, `mortal`) e l'ambito che toccano (§36). */
+  ferite: Array<{ nome: string; gravita: "light" | "serious" | "mortal"; ambito: string }>;
+  /** Le bugie dette, per id: ci crede ancora, oppure l'ha scoperta (§31.2). */
+  bugie: Record<string, "creduta" | "scoperta">;
 }
 
 export interface Vista {
@@ -139,9 +200,17 @@ export interface Vista {
     capacita: string[];
     protezioni: string[];
   };
-  confronto?: { avversario: string; natura: string; copertura: string; finestra: boolean; inDifesa: boolean };
+  /** La stessa partita in id e numeri, per mettere in scena: vedi `Memoria`. */
+  memoria: Memoria;
+  /** Il confronto in corso (§32): `avversario` e `copertura` a parole, `avversarioId` e `grado` (0, 1, 2) come dati. */
+  confronto?: { avversario: string; avversarioId: string; natura: string; copertura: string; grado: Grado; finestra: boolean; inDifesa: boolean };
   /** Una prova finita nel Quasi, una convinzione su cui si sta ripensando, una cosa per cui non hai posto: le scelte sono quelle. */
-  sospeso?: { tipo: "quasi" | "ripensa" | "posto"; testo: string };
+  sospeso?: {
+    tipo: "quasi" | "ripensa" | "posto";
+    testo: string;
+    /** Per il Quasi: la scelta che ci è finita, a parole e come id, e il grado della prova. */
+    prova?: { scena: string; scelta: string; azione: string; grado: Grado };
+  };
   scelte: VistaScelta[];
   finale?: "vittoria" | "sconfitta" | "morte";
 }
@@ -242,6 +311,8 @@ export interface SpecProva {
   persona?: string;
   aiuto?: string;
   posta: string;
+  /** Se la prova può costare la vita; senza, lo si ricava dalla prova (`provaUccide`). */
+  mortale?: boolean;
   unColpoSolo?: boolean;
   chiave: string;
   prova?: Prova;
@@ -391,6 +462,7 @@ export function quadroProva(g: Gioco, p0: Partita, spec: SpecProva): Quadro {
       quasi,
       nonRiesci,
       posta: spec.posta || (grado === 0 ? "Se va male: niente di peggio che non riuscire." : ""),
+      mortale: spec.mortale ?? (pr ? provaUccide(pr, (id) => g.scene.get(id)) : false),
       persone,
     },
     ritento: (p.tentativi[spec.chiave] ?? 0) > 0,
@@ -602,6 +674,24 @@ function sceltaNormale(g: Gioco, p: Partita, scena: Scena, s: Scelta): VistaScel
   return { id: s.id, testo: s.text, tipo: "vai", disponibile: aperta, ...(perRequisito ?? {}), ripiego: s.fallback, ...(s.noReturn ? { snodo: true } : {}) };
 }
 
+/**
+ * Una prova può uccidere se uno dei suoi esiti porta a un finale di morte, o dà una ferita
+ * mortale o la morte (§38). La stessa regola vale per il controllo 4 e per il quadro.
+ */
+export function provaUccide(pr: Prova, scena: (id: string) => Scena | undefined): boolean {
+  return [pr.success, pr.failure, ...(pr.reversal ? [pr.reversal] : [])].some(
+    (e) => scena(e.goTo)?.ending?.kind === "death" || (e.effects ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death")),
+  );
+}
+
+/** Se l'arma di un avversario, a quel grado, può uccidere (§38). */
+function armaUccide(g: Gioco, avvId: string, grado: Grado): boolean {
+  const avv = g.amb.opponents.find((a) => a.id === avvId)!;
+  const arma = avv.danger.weapon ? g.amb.weapons.find((a) => a.id === avv.danger.weapon) : undefined;
+  if (!arma || grado === 0) return false;
+  return (grado === 1 ? arma.inSight : arma.inTheOpen) === "death";
+}
+
 function postaAvversario(g: Gioco, avvId: string, grado: Grado): string {
   const avv = g.amb.opponents.find((a) => a.id === avvId)!;
   if (avv.danger.weapon) {
@@ -701,6 +791,53 @@ function statoVista(g: Gioco, p: Partita): Vista["stato"] {
   };
 }
 
+/** Le ore passate dall'inizio del momento in corso (§12.2), con lo stesso conto di `momentoDi`. */
+function oraNelMomento(g: Gioco, p: Partita): number {
+  const m = g.amb.periods;
+  const ciclo = m.reduce((s, x) => s + x.hours, 0);
+  let i = m.findIndex((x) => x.id === g.storia.startPeriod);
+  let resto = p.ora % ciclo;
+  while (resto >= m[i].hours) {
+    resto -= m[i].hours;
+    i = (i + 1) % m.length;
+  }
+  return resto;
+}
+
+function memoriaVista(g: Gioco, p: Partita): Memoria {
+  const luogo = luogoDi(g, p);
+  const zone = [...new Set(g.amb.places.map((l) => l.zone))];
+  return {
+    scena: p.scena,
+    luogo: luogo.id,
+    zona: luogo.zone,
+    ora: p.ora,
+    momento: momentoDi(g, p).id,
+    oraNelMomento: oraNelMomento(g, p),
+    seme: p.seme,
+    fatti: { ...p.fatti },
+    cose: Object.fromEntries(Object.entries(p.cose).filter(([, n]) => n > 0)),
+    notizie: { ...p.notizie },
+    convinzioni: { ...p.convinzioni },
+    tratti: Object.keys(p.tratti),
+    livelli: { ...p.livelli },
+    protezioni: { ...p.protezioni },
+    persone: Object.fromEntries(Object.entries(p.persone).map(([id, st]) => [id, { livello: st.livello, legame: { ...st.dim } as Record<string, number> }])),
+    compagni: Object.fromEntries(Object.keys(p.compagni ?? {}).map((id) => [id, true as const])),
+    presenti: g.storia.people.filter((x) => x.routine?.length && !p.compagni?.[x.id] && doveSta(g, p, x.id) === p.scena).map((x) => x.id),
+    mondo: Object.fromEntries((g.storia.states ?? []).map((s) => {
+      const ore = p.mondo[s.id]?.ore;
+      return [s.id, { valore: valoreDi(g, p, s.id).id, ...(ore ? { ore } : {}) }];
+    })),
+    scadenze: Object.fromEntries(g.storia.deadlines.map((s) => [s.id, { fatte: p.scadenze[s.id] ?? 0, su: s.boxes }])),
+    traccia: Object.fromEntries(zone.map((z) => [z, p.traccia[z] ?? 0])),
+    logorio: Object.fromEntries(g.amb.strains.map((l) => [l.id, p.logorio[l.id]?.stadio ?? 1])),
+    statiAnimo: p.statiAnimo.map((s) => s.id),
+    ferite: p.ferite.map((f) => ({ nome: f.nome, gravita: f.gravita, ambito: f.ambito })),
+    bugie: { ...p.bugie },
+  };
+}
+
 /** Le possibilità del Quasi, con quello che costano (§28.3). */
 function scelteQuasi(g: Gioco, p: Partita): VistaScelta[] {
   const q = p.quasi!;
@@ -769,7 +906,7 @@ function sceltePosto(g: Gioco, p: Partita): VistaScelta[] {
 function scelteAutomatiche(g: Gioco, p: Partita, scena: Scena): VistaScelta[] {
   const out: VistaScelta[] = [];
   if (p.ritento && p.ritento.verso === scena.id && p.ritento.scena !== scena.id) {
-    out.push({ id: "riprova", testo: `Ci riprovo (mi costa ${nomeOre(g, 1)})`, tipo: "riprova", disponibile: true });
+    out.push({ id: "riprova", testo: `Ci riprovo (mi costa ${nomeOre(g, 1)})`, tipo: "riprova", disponibile: true, ripete: p.ritento.scelta });
   }
   if (tranquillo(g, p)) {
     for (const d of g.storia.deductions) {
@@ -915,13 +1052,15 @@ export function vista(g: Gioco, p: Partita): Vista {
   if (!p.finita && scena.confrontation && p.confronto) {
     const c = p.confronto;
     const avv = g.amb.opponents.find((a) => a.id === c.avversario)!;
-    confronto = { avversario: avv.name, natura: avv.nature === "advances" ? "chi avanza" : "chi si chiude", copertura: nomeGrado(c.esposizione), finestra: c.esposizione === 2 && !c.inDifesa, inDifesa: c.inDifesa };
+    confronto = { avversario: avv.name, avversarioId: avv.id, natura: avv.nature === "advances" ? "chi avanza" : "chi si chiude", copertura: nomeGrado(c.esposizione), grado: c.esposizione, finestra: c.esposizione === 2 && !c.inDifesa, inDifesa: c.inDifesa };
   }
 
   if (p.finita) {
     /* niente scelte */
   } else if (p.quasi) {
-    sospeso = { tipo: "quasi", testo: "Ti è mancato poco. Scegli tu come va a finire." };
+    const q = p.quasi;
+    const azione = g.scene.get(q.scena)?.choices?.find((x) => x.id === q.scelta)?.text ?? q.scelta;
+    sospeso = { tipo: "quasi", testo: "Ti è mancato poco. Scegli tu come va a finire.", prova: { scena: q.scena, scelta: q.scelta, azione, grado: q.grado } };
     scelte.push(...scelteQuasi(g, p));
   } else if (p.ripensa) {
     const c = g.storia.beliefs.find((x) => x.id === p.ripensa)!;
@@ -940,7 +1079,7 @@ export function vista(g: Gioco, p: Partita): Vista {
       for (const capId of g.amb.defense) {
         const cap = capDi(g, capId);
         const imp = impedimento(g, p, capId);
-        const quadro = quadroProva(g, p, { azione: `Mi difendo (${cap.name})`, capacita: capId, soglia: avv.defenseThreshold!, posta: postaAvversario(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: "il grado della tua ultima azione", grado: c.ultimoGrado } });
+        const quadro = quadroProva(g, p, { azione: `Mi difendo (${cap.name})`, capacita: capId, soglia: avv.defenseThreshold!, posta: postaAvversario(g, avv.id, c.ultimoGrado), mortale: armaUccide(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: "il grado della tua ultima azione", grado: c.ultimoGrado } });
         scelte.push({ id: `difesa:${capId}`, testo: `Mi difendo: ${cap.name}`, tipo: "difesa", disponibile: !imp, richiede: imp, chiusaDa: imp ? "ferita" : undefined, quadro });
       }
       // Se nessuna difesa è possibile, il colpo arriva: chi gioca lo vede e lo accetta, non resta bloccato.
@@ -955,7 +1094,7 @@ export function vista(g: Gioco, p: Partita): Vista {
         if (!aperta && !pd.requiresText) continue;
         const imp = impedimento(g, p, pd.skill);
         const posta = `${postaAvversario(g, avv.id, 2)} Se riesci, lo scopri di ${pd.grades === 1 ? "un grado" : "due gradi"}.`;
-        const quadro = quadroProva(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta, chiave: `${scena.id}:debole:${pd.id}` });
+        const quadro = quadroProva(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta, mortale: armaUccide(g, avv.id, 2), chiave: `${scena.id}:debole:${pd.id}` });
         scelte.push({ id: `debole:${pd.id}`, testo: pd.text, tipo: "prova", disponibile: aperta && !imp, richiede: aperta ? imp : pd.requiresText, chiusaDa: !aperta ? "requisito" : imp ? "ferita" : undefined, quadro });
       }
       const parl = scena.confrontation.talk;
@@ -978,6 +1117,7 @@ export function vista(g: Gioco, p: Partita): Vista {
   return {
     scena: { id: scena.id, titolo: scena.title, testo: testoDi(g, p, scena.text), luogo: luogo.name, momento: mom.name, presentazione: scena.presentation },
     stato: statoVista(g, p),
+    memoria: memoriaVista(g, p),
     confronto,
     sospeso,
     scelte,
@@ -1460,6 +1600,35 @@ function risolviRipensa(g: Gioco, p: Partita, id: string, eventi: Evento[]): Usc
 }
 
 /** Risolve una scelta. Non modifica la partita ricevuta: ne restituisce una nuova. */
+// ---------------------------------------------------------------------------
+// Gli strumenti di prova
+// ---------------------------------------------------------------------------
+
+/**
+ * Solo per le prove di chi costruisce un gioco: fa passare delle ore come se il personaggio
+ * aspettasse, con tutto ciò che il tempo porta (scadenze, logorio, stati che scadono).
+ * Come `agisci`, restituisce una partita nuova e gli eventi.
+ */
+export function passaOre(g: Gioco, p0: Partita, ore: number): { partita: Partita; eventi: Evento[] } {
+  const p = clona(p0);
+  normalizza(p);
+  const eventi: Evento[] = [];
+  avanza(g, p, ore, eventi);
+  return { partita: p, eventi };
+}
+
+/**
+ * Solo per le prove di chi costruisce un gioco: porta la partita in una scena, con i fatti
+ * indicati, senza passare dalle regole. Gli effetti d'ingresso della scena non si applicano.
+ */
+export function saltaA(g: Gioco, p0: Partita, scena: string, fatti: Record<string, true> = {}): Partita {
+  scenaDi(g, scena);
+  const p = clona(p0);
+  p.scena = scena;
+  Object.assign(p.fatti, fatti);
+  return p;
+}
+
 export function agisci(g: Gioco, p0: Partita, sceltaId: string): { partita: Partita; eventi: Evento[] } {
   const p = normalizza(clona(p0));
   const eventi: Evento[] = [];

@@ -7,13 +7,13 @@
 
 <br>
 
-**Un modello per romanzi di ruolo, su carta e su schermo.**
+**Il motore narrativo di un videogioco: interactive fiction, avventure grafiche, giochi di ruolo narrativi. E, dagli stessi dati, il librogame.**
 
 > Ogni azione pone quattro domande: puoi farlo, ci riesci, quanto ti costa, che cosa cambia dopo.
 
-ESPOSIZIONE serve a scrivere e giocare storie lunghe e ramificate, in cui un personaggio esplora, indaga, tratta e sceglie, e in cui il mondo, gli oggetti e le persone reagiscono a quello che fa. Il personaggio è fatto di capacità, tratti detti a parole, cose, notizie e convinzioni, legami con le persone, e condizioni. Prima di ogni azione che conta il gioco mostra il **quadro**: se puoi farla, quanto è probabile riuscirci, quanto ti costa, che cosa può cambiare. I dadi rispondono con quattro fasce: in pieno, riesci, quasi, non riesci. Quando manca poco, chi gioca sceglie come va a finire: prendere tutto e pagarne il prezzo, accontentarsi della metà, oppure ritirarsi e scoprire qualcosa per riprovare. Il costo dipende da dove, quando e come agisci, e i dadi non lo toccano. La violenza è realistica: un colpo può uccidere, e per questo è l'ultima risorsa.
+ESPOSIZIONE è il motore narrativo di un videogioco, con la grafica, le animazioni, gli effetti, la musica e le voci che il gioco vuole avere. Serve a scrivere e giocare storie lunghe e ramificate, in cui un personaggio esplora, indaga, tratta e sceglie, e in cui il mondo, gli oggetti e le persone reagiscono a quello che fa. Il personaggio è fatto di capacità, tratti detti a parole, cose, notizie e convinzioni, legami con le persone, e condizioni. Prima di ogni azione che conta il gioco mostra il **quadro**: se puoi farla, quanto è probabile riuscirci, quanto ti costa, che cosa può cambiare. I dadi rispondono con quattro fasce: in pieno, riesci, quasi, non riesci. Quando manca poco, chi gioca sceglie come va a finire: prendere tutto e pagarne il prezzo, accontentarsi della metà, oppure ritirarsi e scoprire qualcosa per riprovare. Il costo dipende da dove, quando e come agisci, e i dadi non lo toccano. La violenza è realistica: un colpo può uccidere, e per questo è l'ultima risorsa.
 
-Lo stesso motore funziona in quattro formati, con gli stessi numeri: **librogame** in solitaria, **gioco da tavolo** con un narratore, **app testuale**, **gioco grafico**, dall'avventura illustrata al gioco di ruolo con una mappa da esplorare.
+Il motore tiene le regole e la memoria della storia; il gioco le mette in scena, e non decide niente che riguardi le regole. Lo stesso motore funziona in quattro formati, con gli stessi numeri: **gioco grafico**, dall'avventura illustrata al gioco di ruolo con una mappa da esplorare, **app testuale**, **librogame** in solitaria, **gioco da tavolo** con un narratore. Chi costruisce un gioco, persona o intelligenza artificiale, comincia da [`AGENTS.md`](AGENTS.md).
 
 ## Da dove cominciare
 
@@ -25,6 +25,7 @@ Tutto sta in un documento: [`ESPOSIZIONE-DESIGN-3.md`](ESPOSIZIONE-DESIGN-3.md),
 | capire l'idea in dieci minuti | la Parte I, con la scena giocata del §2 |
 | sapere com'è fatto il personaggio | la Parte II |
 | sapere come si gioca | le Parti IV e V: le quattro domande, le quattro fasce e il quadro |
+| costruire un gioco sopra il motore | [`AGENTS.md`](AGENTS.md): le regole, in una pagina; poi [`strumento/motore/README.md`](strumento/motore/README.md), «Per chi costruisce un gioco», e il §48.4 |
 | scrivere una storia | la Parte IX, gli esempi di tre generi nella Parte X, e l'appendice B, un'ambientazione compilata per intero |
 | sapere dove va il progetto | [`ROADMAP.md`](ROADMAP.md): le fasi, dal motore stabile a un sistema per ogni genere |
 | sapere che cosa resta da fare, voce per voce | [`DA-FARE.md`](DA-FARE.md): la prossima sessione, le decisioni aperte, le piccole cose |
@@ -36,6 +37,7 @@ Tutto sta in un documento: [`ESPOSIZIONE-DESIGN-3.md`](ESPOSIZIONE-DESIGN-3.md),
 ```
 ESPOSIZIONE-DESIGN-3.md  il documento di design 3.0: il personaggio, il mondo, le quattro domande,
                          le gradazioni, le persone, la scrittura, tre generi, la verifica
+AGENTS.md                per chi costruisce un gioco con il motore, persona o intelligenza artificiale
 ROADMAP.md               le sei fasi per arrivare a un sistema compiuto, per ogni genere
 DA-FARE.md               che cosa resta da fare, da dove riparte la prossima sessione
 GLOSSARIO-CHIAVI.md      i nomi inglesi delle chiavi dei file di dati, per lo schema della 3.1
@@ -53,7 +55,7 @@ archivio/                il documento di design 2.0, la specifica 1.3, il vecchi
 
 **Documento di design 3.0, settembre 2026, rivisto il 29 ottobre.** Il personaggio in sei parti, i luoghi descritti con proprietà che rispondono a tutte e quattro le domande, le persone con legami a più dimensioni, le notizie che si verificano e si smentiscono, le convinzioni, le quattro fasce, lo stato del mondo. La revisione di ottobre ha messo davanti le regole come sono oggi e ha spostato in appendice la storia delle scelte; l'appendice D dice che cosa è cambiato rispetto al 2.0, che sta in `archivio/`. Il 16 dicembre è cominciata la 3.1 con la mappa dei luoghi (§11.5), in cui l'autore dichiara le strade fra i luoghi e il motore compone da solo le scelte per spostarsi, e con le routine delle persone (§11.6), che dicono una volta sola dove sta ciascuno, e quando.
 
-**Che cosa è provato e che cosa no.** Il motore 3.0 esiste, passa i suoi 95 test (che controllano anche che i numeri del documento siano quelli che il motore produce, e che librogame, app e demo escano dai sorgenti di adesso) e i quarantuno controlli sui dati. Mille partite simulate per ciascuna delle tredici strategie automatiche finiscono tutte, senza blocchi né errori, e superano i sei criteri del §54.2. Il librogame di prova, *Il registro della Santa Rita*, esce dagli stessi dati della partita digitale. L'autore ha giocato per intero la versione 2.0 dell'app; nessuno ha ancora giocato il 3.0. Il progetto va avanti lo stesso: le decisioni si prendono con il ragionamento e con le simulazioni, e le prove con le persone, quando arrivano, le correggono con i criteri del §54.
+**Che cosa è provato e che cosa no.** Il motore 3.0 esiste, passa i suoi 99 test (che controllano anche che i numeri del documento siano quelli che il motore produce, e che librogame, app e demo escano dai sorgenti di adesso) e i quarantuno controlli sui dati. Mille partite simulate per ciascuna delle tredici strategie automatiche finiscono tutte, senza blocchi né errori, e superano i sei criteri del §54.2. Il librogame di prova, *Il registro della Santa Rita*, esce dagli stessi dati della partita digitale. L'autore ha giocato per intero la versione 2.0 dell'app; nessuno ha ancora giocato il 3.0. Il progetto va avanti lo stesso: le decisioni si prendono con il ragionamento e con le simulazioni, e le prove con le persone, quando arrivano, le correggono con i criteri del §54.
 
 Chi prova il gioco riceve l'app, [`strumento/motore/libro/santa-rita.html`](strumento/motore/libro/santa-rita.html), e il foglio [`PER-CHI-PROVA.txt`](PER-CHI-PROVA.txt): che cosa guardare, che cosa annotare, e che cosa mandarci alla fine.
 

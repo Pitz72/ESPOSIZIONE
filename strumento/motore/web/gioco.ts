@@ -6,11 +6,28 @@
 
 import ambJson from "../dati/porto.ambientazione.json" with { type: "json" };
 import storiaJson from "../dati/santa-rita.storia.json" with { type: "json" };
-import type { Ambientazione, Fascia, Storia } from "../src/tipi.ts";
-import { apri, salva as salvaPartita } from "../src/salvataggi.ts";
-import { prepara, nuovaPartita, NOMI_GRAVITA, type DatiEsito, type DatiTiro, type Evento, type Partita } from "../src/stato.ts";
-import { agisci, vista, type Quadro, type Vista, type VistaScelta } from "../src/motore.ts";
-import { numerazione } from "../src/libro.ts";
+// Il motore si usa soltanto dalla sua interfaccia pubblica: la partita si conserva e si passa, ma non si legge.
+import {
+  agisci,
+  apri,
+  nuovaPartita,
+  numerazione,
+  NOMI_GRAVITA,
+  prepara,
+  salva as salvaPartita,
+  vista,
+  type Ambientazione,
+  type DatiEsito,
+  type DatiTiro,
+  type Evento,
+  type Fascia,
+  type Memoria,
+  type Partita,
+  type Quadro,
+  type Storia,
+  type Vista,
+  type VistaScelta,
+} from "../src/index.ts";
 import { CIELI, disegna as disegnaPanorama } from "./panorama.ts";
 import * as suono from "./suono.ts";
 
@@ -122,19 +139,8 @@ function prosa(s: string): string {
     .join("");
 }
 
-const oreGiorno = amb.periods.reduce((s, m) => s + m.hours, 0);
-
-const momentoId = (p: Partita) => {
-  let resto = p.ora % oreGiorno;
-  let i = amb.periods.findIndex((m) => m.id === storia.startPeriod);
-  while (resto >= amb.periods[i].hours) {
-    resto -= amb.periods[i].hours;
-    i = (i + 1) % amb.periods.length;
-  }
-  return amb.periods[i].id;
-};
-
-const luogoId = (p: Partita) => g.scene.get(p.scena)!.place;
+/** La partita in id e numeri, come la dà il motore: luogo, momento, ore, Traccia, scadenze. */
+const memoria = (p: Partita): Memoria => vista(g, p).memoria;
 
 // ---------------------------------------------------------------------------
 // Il panorama
@@ -167,11 +173,10 @@ function anima(): void {
 }
 
 function aggiornaPanorama(p: Partita): void {
-  const luogo = luogoId(p);
-  const momento = momentoId(p);
-  const zona = amb.places.find((l) => l.id === luogo)!.zone;
+  const m = memoria(p);
+  const { luogo, momento } = m;
   const cambia = luogo !== panoramaStato.luogo || momento !== panoramaStato.momento;
-  panoramaStato = { luogo, momento, tensione: p.traccia[zona] ?? 0 };
+  panoramaStato = { luogo, momento, tensione: m.traccia[m.zona] ?? 0 };
   document.documentElement.style.setProperty("--acc", CIELI[momento]?.accento ?? "#8ccde2");
   if (cambia && moto()) {
     const pan = $(".panorama");
@@ -339,7 +344,10 @@ function pip(n: number, pieni: number, cls = ""): string {
 const STATO_NOTIZIA: Record<string, string> = { sentita: "sentita dire", verificata: "verificata", smentita: "smentita" };
 
 function disegnaScheda(v: Vista): void {
-  const nelGiorno = partita.ora % oreGiorno;
+  const m = v.memoria;
+  // A che ora della giornata siamo, contando i momenti nell'ordine dell'ambientazione: quelli prima di adesso, più le ore di questo.
+  const iMomento = amb.periods.findIndex((x) => x.id === m.momento);
+  const nelGiorno = amb.periods.slice(0, iMomento).reduce((s, x) => s + x.hours, 0) + m.oraNelMomento;
   let k = 0;
   const tempo = amb.periods
     .map((m) => `<div class="giornata-m" data-m="${m.id}" style="grid-template-columns: repeat(${m.hours}, 1fr)">${Array.from({ length: m.hours }, () => { const c = k < nelGiorno ? "fatto" : k === nelGiorno ? "ora" : ""; k++; return `<span class="${c}"></span>`; }).join("")}<em>${esc(m.name.split(",")[0].replace(/^(l'|il |la )/, ""))}</em></div>`)
@@ -347,7 +355,7 @@ function disegnaScheda(v: Vista): void {
   // La prima scadenza è quella che chiude la storia; le altre annunciano che cosa sta per cambiare (§11.4).
   const scadenza = storia.deadlines
     .map((sc, i) => {
-      const pieno = partita.scadenze[sc.id];
+      const pieno = m.scadenze[sc.id].fatte;
       if (i > 0 && pieno >= sc.boxes) return "";
       return `<div class="scadenza${i === 0 && pieno >= sc.boxes - 2 ? " urgente" : ""}${i > 0 ? " annuncio" : ""}"><div class="sez"><span>${esc(sc.name)}</span><span>${pieno} / ${sc.boxes}</span></div><span class="pips nave" style="grid-template-columns: repeat(${sc.boxes}, 1fr)">${Array.from({ length: sc.boxes }, (_, k) => `<i class="${k < pieno ? "on" : ""}"></i>`).join("")}</span></div>`;
     })
@@ -360,22 +368,22 @@ function disegnaScheda(v: Vista): void {
   ].join("");
   const logorio = amb.strains
     .map((l) => {
-      const st = partita.logorio[l.id].stadio;
+      const st = m.logorio[l.id];
       return `<div class="metro" data-s="${st}"><span class="nome">${esc(l.name)}</span><span class="stato">${esc(l.stages[st - 1])}</span>${pip(3, st, "stadio")}</div>`;
     })
     .join("");
   const umori = v.stato.statiAnimo.map((s) => `<li class="umore"><span>${esc(s)}</span></li>`).join("");
-  const ferite = partita.ferite.length
-    ? partita.ferite.map((f) => `<li class="ferita" data-g="${NOMI_GRAVITA[f.gravita]}"><span>${esc(f.nome)}</span><b>${NOMI_GRAVITA[f.gravita]}</b></li>`).join("")
+  const ferite = m.ferite.length
+    ? m.ferite.map((f) => `<li class="ferita" data-g="${NOMI_GRAVITA[f.gravita]}"><span>${esc(f.nome)}</span><b>${NOMI_GRAVITA[f.gravita]}</b></li>`).join("")
     : '<li class="vuoto">Nessuna ferita</li>';
-  const prot = Object.entries(partita.protezioni).map(([id, s]) => `<li><span>${esc(amb.protections.find((x) => x.id === id)?.name ?? id)}</span><b>${["intatta", "rovinata", "rotta"][s]}</b></li>`).join("");
-  const qui = luogoId(partita);
+  const prot = Object.entries(m.protezioni).map(([id, s]) => `<li><span>${esc(amb.protections.find((x) => x.id === id)?.name ?? id)}</span><b>${["intatta", "rovinata", "rotta"][s]}</b></li>`).join("");
+  const qui = m.luogo;
   const traccia = amb.places
-    .map((l) => `<li class="${l.id === qui ? "qui" : ""}"><span>${esc(l.name.replace(/^(La |L'|I |Il )/, ""))}</span>${pip(3, partita.traccia[l.zone] ?? 0, "occhi")}</li>`)
+    .map((l) => `<li class="${l.id === qui ? "qui" : ""}"><span>${esc(l.name.replace(/^(La |L'|I |Il )/, ""))}</span>${pip(3, m.traccia[l.zone] ?? 0, "occhi")}</li>`)
     .join("");
   const capacita = amb.skills
     .map((c) => {
-      const liv = partita.livelli[c.id] ?? 0;
+      const liv = m.livelli[c.id] ?? 0;
       return `<li><span>${esc(c.name)}</span><span class="liv">${["Inesperto", "Pratico", "Esperto", "Maestro"][liv]}</span>${pip(3, liv, "liv")}</li>`;
     })
     .join("");
@@ -400,7 +408,7 @@ function disegnaScheda(v: Vista): void {
 
   // Ciò che cambia a ogni scelta sta sempre sotto gli occhi; ciò che si consulta sta nelle linguette.
   const adesso = `
-    <section class="carta-ora"><div class="sez"><span>La giornata</span><span>ora ${partita.ora}</span></div><div class="giornata">${tempo}</div></section>
+    <section class="carta-ora"><div class="sez"><span>La giornata</span><span>ora ${m.ora}</span></div><div class="giornata">${tempo}</div></section>
     <section class="carta-ora">${scadenza}${mondo ? `<ul class="righe-scheda mondo-lista">${mondo}</ul>` : ""}</section>
     <section class="carta-ora"><div class="sez"><span>Come stai</span></div>${logorio}<ul class="righe-scheda">${umori}${ferite}${prot}</ul></section>
     <section class="carta-ora"><div class="sez"><span>Traccia</span><span>chi ti ha notato</span></div><ul class="righe-scheda">${traccia}</ul></section>`;
@@ -429,8 +437,8 @@ function disegnaScheda(v: Vista): void {
 
   // La striscia sotto il panorama, per chi non ha la colonna di sinistra: la nave e come stai, in una riga.
   const nave = storia.deadlines[0];
-  const fatica = amb.strains.map((l) => ({ l, s: partita.logorio[l.id].stadio })).filter((x) => x.s > 1);
-  $("#striscia").innerHTML = `<span class="st-nave${partita.scadenze[nave.id] >= nave.boxes - 2 ? " urgente" : ""}">${esc(nave.name)} <b>${partita.scadenze[nave.id]}/${nave.boxes}</b></span>${v.stato.mondo.map((m) => `<span class="st-mondo">${esc(m.split(",")[0])}</span>`).join("")}${fatica.map((x) => `<span class="st-male">${esc(x.l.name)}: ${esc(x.l.stages[x.s - 1])}</span>`).join("")}${partita.ferite.length ? `<span class="st-male">${partita.ferite.length === 1 ? "ferito" : `${partita.ferite.length} ferite`}</span>` : ""}`;
+  const fatica = amb.strains.map((l) => ({ l, s: m.logorio[l.id] })).filter((x) => x.s > 1);
+  $("#striscia").innerHTML = `<span class="st-nave${m.scadenze[nave.id].fatte >= nave.boxes - 2 ? " urgente" : ""}">${esc(nave.name)} <b>${m.scadenze[nave.id].fatte}/${nave.boxes}</b></span>${v.stato.mondo.map((m) => `<span class="st-mondo">${esc(m.split(",")[0])}</span>`).join("")}${fatica.map((x) => `<span class="st-male">${esc(x.l.name)}: ${esc(x.l.stages[x.s - 1])}</span>`).join("")}${m.ferite.length ? `<span class="st-male">${m.ferite.length === 1 ? "ferito" : `${m.ferite.length} ferite`}</span>` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -503,7 +511,7 @@ function apriFoglio(s: VistaScelta): void {
       <span>Capitaneria del porto</span>
       <span>Quadro n. ${String(quadri + 1).padStart(4, "0")}</span>
     </header>
-    <p class="carta-quando">${esc(vista(g, partita).scena.momento.split(",")[0])} · ora ${partita.ora} · ${esc(q.capacita)}, ${esc(q.ambito)}</p>
+    <p class="carta-quando">${esc(vista(g, partita).scena.momento.split(",")[0])} · ora ${memoria(partita).ora} · ${esc(q.capacita)}, ${esc(q.ambito)}</p>
     <h3 class="carta-azione">${esc(s.testo)}</h3>
     <section class="sez-carta"><h4>Puoi farlo?</h4><p class="carta-puoi">${q.puoi.aperta ? "Sì" : "No"}${q.puoi.righe.length ? ` · ${esc(q.puoi.righe.join(" · "))}` : ""}</p></section>
     ${sezioneRiesci(q)}
@@ -543,23 +551,22 @@ function misuraLettura(s: VistaScelta, tirato: boolean): void {
   if (apertoAlle === null || !s.quadro) return;
   const secondi = Math.round((performance.now() - apertoAlle) / 100) / 10;
   apertoAlle = null;
-  misure.quadri.push({ n: misure.quadri.length + 1, scena: partita.scena, azione: s.testo, grado: s.quadro.grado, probabilita: s.quadro.riesci.nonSiTira ? 100 : s.quadro.riesci.probabilita, secondi, tirato });
+  misure.quadri.push({ n: misure.quadri.length + 1, scena: memoria(partita).scena, azione: s.testo, grado: s.quadro.grado, probabilita: s.quadro.riesci.nonSiTira ? 100 : s.quadro.riesci.probabilita, secondi, tirato });
 }
 
 /** Registra una scelta nel Quasi, con la situazione in cui la si fa (§54.3, domanda 3). */
 function misuraQuasi(s: VistaScelta): void {
-  const q = partita.quasi;
+  const v = vista(g, partita);
+  const q = v.sospeso?.prova;
   if (!q || s.tipo !== "quasi") return;
   const sc = storia.deadlines[0];
-  const scelta = g.scene.get(q.scena)?.choices?.find((x) => x.id === q.scelta);
-  const zona = amb.places.find((l) => l.id === luogoId(partita))!.zone;
   misure.quasi.push({
     scena: q.scena,
-    azione: scelta?.text ?? q.scelta,
+    azione: q.azione,
     grado: q.grado,
-    ora: partita.ora,
-    nave: `${partita.scadenze[sc.id]} su ${sc.boxes}`,
-    tracciaQui: partita.traccia[zona] ?? 0,
+    ora: v.memoria.ora,
+    nave: `${v.memoria.scadenze[sc.id].fatte} su ${sc.boxes}`,
+    tracciaQui: v.stato.tracciaQui,
     scelto: { "quasi:tutto": "tutto", "quasi:meta": "la metà", "quasi:lascia": "lascio perdere", "quasi:ferita": "di striscio", "quasi:perdi": "perdo terreno" }[s.id] ?? s.id,
   });
 }
@@ -654,7 +661,7 @@ function continua(): void {
 function registra(scelta: string, ev: Evento[], prima: Partita, soloDati = false): void {
   const ultima = diario[diario.length - 1];
   diario[diario.length - 1] = { ...ultima, scelta, eventi: ev };
-  const nuovaVoce = voceDi(partita, partita.scena === prima.scena);
+  const nuovaVoce = voceDi(partita, memoria(partita).scena === memoria(prima).scena);
   diario.push(nuovaVoce);
   if (!soloDati) ultimi = ev;
 }
@@ -742,16 +749,19 @@ function reazioni(ev: Evento[], prima: Partita, dopo: Partita): void {
     else if (e.tipo === "cosa" && /^(Non hai posto|Trovi|Adesso sai|.+ lascia qui)/.test(e.testo)) avviso("inchiostro", "Le cose", e.testo);
     else if (e.tipo === "morte") effetto("ferita");
   }
-  for (const [zona, v] of Object.entries(dopo.traccia)) {
-    if (v > (prima.traccia[zona] ?? 0)) {
+  const mPrima = memoria(prima);
+  const mDopo = memoria(dopo);
+  for (const [zona, v] of Object.entries(mDopo.traccia)) {
+    if (v > (mPrima.traccia[zona] ?? 0)) {
       const nome = amb.places.find((l) => l.zone === zona)?.name ?? zona;
       avviso("occhi", "Ti hanno notato", `${nome}: Traccia ${v}${v >= 2 ? ". Qui ti guardano." : ""}`);
-      if (zona === amb.places.find((l) => l.id === luogoId(dopo))?.zone) effetto("notato");
+      if (zona === mDopo.zona) effetto("notato");
     }
   }
   const sc = storia.deadlines[0];
-  if (dopo.scadenze[sc.id] >= sc.boxes - 2 && dopo.scadenze[sc.id] > prima.scadenze[sc.id]) {
-    avviso("rosso", "Il tempo stringe", `${sc.name}: ${dopo.scadenze[sc.id]} su ${sc.boxes}`);
+  const fatte = mDopo.scadenze[sc.id].fatte;
+  if (fatte >= sc.boxes - 2 && fatte > mPrima.scadenze[sc.id].fatte) {
+    avviso("rosso", "Il tempo stringe", `${sc.name}: ${fatte} su ${sc.boxes}`);
     suono.campana();
   }
 }
@@ -761,16 +771,17 @@ function reazioni(ev: Evento[], prima: Partita, dopo: Partita): void {
 // ---------------------------------------------------------------------------
 
 function controllaFinale(): void {
-  if (!partita.finita) return;
-  const tipo = partita.finita.tipo;
   const v = vista(g, partita);
+  if (!v.finale) return;
+  const tipo = v.finale;
+  const m = v.memoria;
   const tiri = diario.flatMap((d) => d.eventi).filter((e) => e.tipo === "tiro").length;
-  const traccia = Object.values(partita.traccia).reduce((a, b) => a + b, 0);
+  const traccia = Object.values(m.traccia).reduce((a, b) => a + b, 0);
   const iniziali = new Set(storia.protagonist.traits);
   const guadagnati = v.stato.tratti.filter((t) => !iniziali.has(t.id));
-  const persi = storia.protagonist.traits.filter((t) => !(t in partita.tratti)).map((t) => amb.traits.find((x) => x.id === t)?.name ?? t);
-  const lasciate = storia.protagonist.beliefs.filter((c) => !partita.convinzioni[c]).map((c) => storia.beliefs.find((x) => x.id === c)?.text ?? c);
-  const cresciute = amb.skills.filter((c) => (partita.livelli[c.id] ?? 0) > (storia.protagonist.levels[c.id] ?? 0)).map((c) => `${c.name}: ${["Inesperto", "Pratico", "Esperto", "Maestro"][partita.livelli[c.id]]}`);
+  const persi = storia.protagonist.traits.filter((t) => !m.tratti.includes(t)).map((t) => amb.traits.find((x) => x.id === t)?.name ?? t);
+  const lasciate = storia.protagonist.beliefs.filter((c) => !m.convinzioni[c]).map((c) => storia.beliefs.find((x) => x.id === c)?.text ?? c);
+  const cresciute = amb.skills.filter((c) => (m.livelli[c.id] ?? 0) > (storia.protagonist.levels[c.id] ?? 0)).map((c) => `${c.name}: ${["Inesperto", "Pratico", "Esperto", "Maestro"][m.livelli[c.id]]}`);
   const cambio = [
     ...cresciute.map((x) => `<li>${esc(x)}</li>`),
     ...guadagnati.map((t) => `<li>Adesso: <b>${esc(t.nome)}</b>${t.origine ? `, ${esc(t.origine)}` : ""}</li>`),
@@ -780,11 +791,11 @@ function controllaFinale(): void {
   ].join("");
   $("#finale").dataset.tipo = tipo;
   $("#finale-corpo").innerHTML = `
-    <p class="fin-sopra">${{ vittoria: "Vittoria", sconfitta: "Sconfitta", morte: "Morte" }[tipo]} · ${esc(v.scena.momento.split(",")[0])} · ora ${partita.ora}</p>
+    <p class="fin-sopra">${{ vittoria: "Vittoria", sconfitta: "Sconfitta", morte: "Morte" }[tipo]} · ${esc(v.scena.momento.split(",")[0])} · ora ${m.ora}</p>
     <h2>${{ vittoria: "Ce l'hai fatta.", sconfitta: "La storia finisce qui.", morte: "La tua storia finisce qui." }[tipo]}</h2>
     <p class="fin-titolo">${esc(v.scena.titolo)}</p>
     <dl class="fin-conti">
-      <div><dt>Ore</dt><dd>${partita.ora}</dd></div>
+      <div><dt>Ore</dt><dd>${m.ora}</dd></div>
       <div><dt>Dadi tirati</dt><dd>${tiri}</dd></div>
       <div><dt>Traccia lasciata</dt><dd>${traccia}</dd></div>
       <div><dt>Nel taccuino</dt><dd>${v.stato.notizie.length} / ${storia.clues.length}</dd></div>
@@ -810,10 +821,12 @@ function testoMisure(): string {
   const mediana = (xs: number[]) => (xs.length ? (xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2) : 0);
   const primi = misure.quadri.slice(0, 5).map((q) => q.secondi).sort((a, b) => a - b);
   const sc = storia.deadlines[0];
+  const v = vista(g, partita);
+  const m = v.memoria;
   const righe = [
     "————————————————————————————————————————",
     "PER CHI STUDIA LA PARTITA (§54.3 del documento di design)",
-    `Seme ${partita.seme} · ora ${partita.ora} · ${sc.name}: ${partita.scadenze[sc.id]} su ${sc.boxes}${partita.finita ? ` · finale: ${partita.finita.tipo}` : " · partita non finita"}`,
+    `Seme ${m.seme} · ora ${m.ora} · ${sc.name}: ${m.scadenze[sc.id].fatte} su ${sc.boxes}${v.finale ? ` · finale: ${v.finale}` : " · partita non finita"}`,
     "",
     `Quadri aperti: ${misure.quadri.length} · tempo di lettura, mediana: ${virgola(Math.round(mediana(tempi) * 10) / 10)} s · nei primi cinque: ${virgola(Math.round(mediana(primi) * 10) / 10)} s`,
     ...misure.quadri.map((q) => `  ${q.n}. ${virgola(q.secondi)} s · ${q.azione} · ${GRADI[q.grado]}, ${q.probabilita}% · ${q.tirato ? "tirato" : "un'altra via"}`),
@@ -863,7 +876,7 @@ function disegnaCofano(v: Vista): void {
 function disegnaTutto(): void {
   const v = vista(g, partita);
   aggiornaPanorama(partita);
-  $("#sopra").textContent = `${v.scena.momento.split(",")[0]} · ora ${partita.ora}`;
+  $("#sopra").textContent = `${v.scena.momento.split(",")[0]} · ora ${v.memoria.ora}`;
   $("#luogo").textContent = v.scena.luogo;
   disegnaDiario();
   disegnaScelte(v);
@@ -882,9 +895,10 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
     diario = salvata.diario.length ? salvata.diario : [voceDi(partita)];
     quadri = salvata.quadri;
     misure = salvata.misure ?? { quadri: [], quasi: [] };
-    $("#continua-partita").hidden = !!partita.finita;
-    $("#inizia").textContent = partita.finita ? "Comincia la storia" : "Nuova partita";
-    if (!partita.finita) $("#inizia").className = "secondario";
+    const finita = !!vista(g, partita).finale;
+    $("#continua-partita").hidden = finita;
+    $("#inizia").textContent = finita ? "Comincia la storia" : "Nuova partita";
+    if (!finita) $("#inizia").className = "secondario";
   } else nuova();
 
   document.body.classList.add("in-titolo");
@@ -900,7 +914,7 @@ function avvia(dati: { partita?: Partita; diario?: VoceDiario[]; quadri?: number
     if (!b) return;
     switch (b.id) {
       case "inizia":
-        if ((salvata && !partita.finita) || partita.finita) nuova();
+        if (salvata || vista(g, partita).finale) nuova();
         iniziata = true;
         document.body.classList.remove("in-titolo");
         sovrapposto("#titolo", false);

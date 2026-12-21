@@ -22,14 +22,11 @@ var Esposizione = (() => {
   var ingresso_exports = {};
   __export(ingresso_exports, {
     agisci: () => agisci,
-    avanza: () => avanza,
-    clona: () => clona,
-    luogoDi: () => luogoDi,
-    momentoDi: () => momentoDi,
     nuovaPartita: () => nuovaPartita,
     parolePersona: () => parolePersona,
+    passaOre: () => passaOre,
     prepara: () => prepara,
-    testoDi: () => testoDi,
+    saltaA: () => saltaA,
     vale: () => vale,
     vista: () => vista
   });
@@ -1318,6 +1315,7 @@ var Esposizione = (() => {
         quasi,
         nonRiesci,
         posta: spec.posta || (grado === 0 ? "Se va male: niente di peggio che non riuscire." : ""),
+        mortale: spec.mortale ?? (pr ? provaUccide(pr, (id) => g.scene.get(id)) : false),
         persone
       },
       ritento: (p.tentativi[spec.chiave] ?? 0) > 0,
@@ -1511,6 +1509,17 @@ var Esposizione = (() => {
     }
     return { id: s.id, testo: s.text, tipo: "vai", disponibile: aperta, ...perRequisito ?? {}, ripiego: s.fallback, ...s.noReturn ? { snodo: true } : {} };
   }
+  function provaUccide(pr, scena) {
+    return [pr.success, pr.failure, ...pr.reversal ? [pr.reversal] : []].some(
+      (e) => scena(e.goTo)?.ending?.kind === "death" || (e.effects ?? []).some((x) => "wound" in x && (x.wound.severity === "mortal" || x.wound.severity === "death"))
+    );
+  }
+  function armaUccide(g, avvId, grado) {
+    const avv = g.amb.opponents.find((a) => a.id === avvId);
+    const arma = avv.danger.weapon ? g.amb.weapons.find((a) => a.id === avv.danger.weapon) : void 0;
+    if (!arma || grado === 0) return false;
+    return (grado === 1 ? arma.inSight : arma.inTheOpen) === "death";
+  }
   function postaAvversario(g, avvId, grado) {
     const avv = g.amb.opponents.find((a) => a.id === avvId);
     if (avv.danger.weapon) {
@@ -1601,6 +1610,50 @@ var Esposizione = (() => {
       protezioni: Object.entries(p.protezioni).map(([id, s]) => `${g.amb.protections.find((x) => x.id === id)?.name ?? id}: ${STATI_COSA[s]}`)
     };
   }
+  function oraNelMomento(g, p) {
+    const m = g.amb.periods;
+    const ciclo = m.reduce((s, x) => s + x.hours, 0);
+    let i = m.findIndex((x) => x.id === g.storia.startPeriod);
+    let resto = p.ora % ciclo;
+    while (resto >= m[i].hours) {
+      resto -= m[i].hours;
+      i = (i + 1) % m.length;
+    }
+    return resto;
+  }
+  function memoriaVista(g, p) {
+    const luogo = luogoDi(g, p);
+    const zone = [...new Set(g.amb.places.map((l) => l.zone))];
+    return {
+      scena: p.scena,
+      luogo: luogo.id,
+      zona: luogo.zone,
+      ora: p.ora,
+      momento: momentoDi(g, p).id,
+      oraNelMomento: oraNelMomento(g, p),
+      seme: p.seme,
+      fatti: { ...p.fatti },
+      cose: Object.fromEntries(Object.entries(p.cose).filter(([, n]) => n > 0)),
+      notizie: { ...p.notizie },
+      convinzioni: { ...p.convinzioni },
+      tratti: Object.keys(p.tratti),
+      livelli: { ...p.livelli },
+      protezioni: { ...p.protezioni },
+      persone: Object.fromEntries(Object.entries(p.persone).map(([id, st]) => [id, { livello: st.livello, legame: { ...st.dim } }])),
+      compagni: Object.fromEntries(Object.keys(p.compagni ?? {}).map((id) => [id, true])),
+      presenti: g.storia.people.filter((x) => x.routine?.length && !p.compagni?.[x.id] && doveSta(g, p, x.id) === p.scena).map((x) => x.id),
+      mondo: Object.fromEntries((g.storia.states ?? []).map((s) => {
+        const ore = p.mondo[s.id]?.ore;
+        return [s.id, { valore: valoreDi(g, p, s.id).id, ...ore ? { ore } : {} }];
+      })),
+      scadenze: Object.fromEntries(g.storia.deadlines.map((s) => [s.id, { fatte: p.scadenze[s.id] ?? 0, su: s.boxes }])),
+      traccia: Object.fromEntries(zone.map((z) => [z, p.traccia[z] ?? 0])),
+      logorio: Object.fromEntries(g.amb.strains.map((l) => [l.id, p.logorio[l.id]?.stadio ?? 1])),
+      statiAnimo: p.statiAnimo.map((s) => s.id),
+      ferite: p.ferite.map((f) => ({ nome: f.nome, gravita: f.gravita, ambito: f.ambito })),
+      bugie: { ...p.bugie }
+    };
+  }
   function scelteQuasi(g, p) {
     const q = p.quasi;
     const su = (gr) => gr < 2 ? "+1 Traccia e il prezzo" : "+1 Traccia e il rovescio";
@@ -1658,7 +1711,7 @@ var Esposizione = (() => {
   function scelteAutomatiche(g, p, scena) {
     const out = [];
     if (p.ritento && p.ritento.verso === scena.id && p.ritento.scena !== scena.id) {
-      out.push({ id: "riprova", testo: `Ci riprovo (mi costa ${nomeOre(g, 1)})`, tipo: "riprova", disponibile: true });
+      out.push({ id: "riprova", testo: `Ci riprovo (mi costa ${nomeOre(g, 1)})`, tipo: "riprova", disponibile: true, ripete: p.ritento.scelta });
     }
     if (tranquillo(g, p)) {
       for (const d of g.storia.deductions) {
@@ -1778,11 +1831,13 @@ var Esposizione = (() => {
     if (!p.finita && scena.confrontation && p.confronto) {
       const c = p.confronto;
       const avv = g.amb.opponents.find((a) => a.id === c.avversario);
-      confronto = { avversario: avv.name, natura: avv.nature === "advances" ? "chi avanza" : "chi si chiude", copertura: nomeGrado(c.esposizione), finestra: c.esposizione === 2 && !c.inDifesa, inDifesa: c.inDifesa };
+      confronto = { avversario: avv.name, avversarioId: avv.id, natura: avv.nature === "advances" ? "chi avanza" : "chi si chiude", copertura: nomeGrado(c.esposizione), grado: c.esposizione, finestra: c.esposizione === 2 && !c.inDifesa, inDifesa: c.inDifesa };
     }
     if (p.finita) {
     } else if (p.quasi) {
-      sospeso = { tipo: "quasi", testo: "Ti \xE8 mancato poco. Scegli tu come va a finire." };
+      const q = p.quasi;
+      const azione = g.scene.get(q.scena)?.choices?.find((x) => x.id === q.scelta)?.text ?? q.scelta;
+      sospeso = { tipo: "quasi", testo: "Ti \xE8 mancato poco. Scegli tu come va a finire.", prova: { scena: q.scena, scelta: q.scelta, azione, grado: q.grado } };
       scelte.push(...scelteQuasi(g, p));
     } else if (p.ripensa) {
       const c = g.storia.beliefs.find((x) => x.id === p.ripensa);
@@ -1799,7 +1854,7 @@ var Esposizione = (() => {
         for (const capId of g.amb.defense) {
           const cap = capDi(g, capId);
           const imp = impedimento(g, p, capId);
-          const quadro = quadroProva(g, p, { azione: `Mi difendo (${cap.name})`, capacita: capId, soglia: avv.defenseThreshold, posta: postaAvversario(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: "il grado della tua ultima azione", grado: c.ultimoGrado } });
+          const quadro = quadroProva(g, p, { azione: `Mi difendo (${cap.name})`, capacita: capId, soglia: avv.defenseThreshold, posta: postaAvversario(g, avv.id, c.ultimoGrado), mortale: armaUccide(g, avv.id, c.ultimoGrado), chiave: `${scena.id}:difesa`, gradoFisso: { testo: "il grado della tua ultima azione", grado: c.ultimoGrado } });
           scelte.push({ id: `difesa:${capId}`, testo: `Mi difendo: ${cap.name}`, tipo: "difesa", disponibile: !imp, richiede: imp, chiusaDa: imp ? "ferita" : void 0, quadro });
         }
         if (!scelte.some((s) => s.disponibile)) {
@@ -1813,7 +1868,7 @@ var Esposizione = (() => {
           if (!aperta && !pd.requiresText) continue;
           const imp = impedimento(g, p, pd.skill);
           const posta = `${postaAvversario(g, avv.id, 2)} Se riesci, lo scopri di ${pd.grades === 1 ? "un grado" : "due gradi"}.`;
-          const quadro = quadroProva(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta, chiave: `${scena.id}:debole:${pd.id}` });
+          const quadro = quadroProva(g, p, { azione: pd.text, capacita: pd.skill, soglia: pd.threshold, persona: avv.person, posta, mortale: armaUccide(g, avv.id, 2), chiave: `${scena.id}:debole:${pd.id}` });
           scelte.push({ id: `debole:${pd.id}`, testo: pd.text, tipo: "prova", disponibile: aperta && !imp, richiede: aperta ? imp : pd.requiresText, chiusaDa: !aperta ? "requisito" : imp ? "ferita" : void 0, quadro });
         }
         const parl = scena.confrontation.talk;
@@ -1835,6 +1890,7 @@ var Esposizione = (() => {
     return {
       scena: { id: scena.id, titolo: scena.title, testo: testoDi(g, p, scena.text), luogo: luogo.name, momento: mom.name, presentazione: scena.presentation },
       stato: statoVista(g, p),
+      memoria: memoriaVista(g, p),
       confronto,
       sospeso,
       scelte,
@@ -2270,6 +2326,20 @@ var Esposizione = (() => {
       return { verso: p.scena, tempo: applica(g, p, c.keep.effects, eventi) };
     }
     throw new Error(`Scelta inesistente: ${id}`);
+  }
+  function passaOre(g, p0, ore) {
+    const p = clona(p0);
+    normalizza(p);
+    const eventi = [];
+    avanza(g, p, ore, eventi);
+    return { partita: p, eventi };
+  }
+  function saltaA(g, p0, scena, fatti = {}) {
+    scenaDi(g, scena);
+    const p = clona(p0);
+    p.scena = scena;
+    Object.assign(p.fatti, fatti);
+    return p;
   }
   function agisci(g, p0, sceltaId) {
     const p = normalizza(clona(p0));

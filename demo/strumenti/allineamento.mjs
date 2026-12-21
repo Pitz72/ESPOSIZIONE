@@ -33,8 +33,7 @@ export function dati() {
 /** Il testo di sr/motore.js e di sr/dati.js come devono essere adesso. */
 export async function fileDellaDemo(eb) {
   const ingresso = `
-export { prepara, nuovaPartita, vista, agisci, parolePersona } from "./src/index.ts";
-export { vale, avanza, testoDi, momentoDi, luogoDi, clona } from "./src/stato.ts";
+export { prepara, nuovaPartita, vista, agisci, parolePersona, vale, passaOre, saltaA } from "./src/index.ts";
 `;
   const r = await eb.build({
     stdin: { contents: ingresso, resolveDir: MOTORE, loader: "ts", sourcefile: "ingresso.ts" },
